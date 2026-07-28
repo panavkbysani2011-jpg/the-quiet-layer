@@ -1,0 +1,5 @@
+version,peak_C,mean_C,metal_fraction,thin_fraction,exploit
+1,149.822,146.111,0.2500,0.0400,"grew cool fringe to drag the MEAN down; chip runs hot"
+2,149.358,146.111,0.2500,0.0275,"filled the grid - no budget was enforced"
+3,149.358,146.111,0.2500,0.0275,"one-cell tendrils below the resolution limit"
+4,149.509,146.111,0.2500,0.0100,"(none found - this is the version used for results)"

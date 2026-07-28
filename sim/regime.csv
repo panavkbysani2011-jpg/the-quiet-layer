@@ -1,0 +1,8 @@
+case,Lm,baseline_C,evolved_C,isothermal_floor_C,improvement_pct,pct_of_available
+"Aluminium 1mm, still air",0.3260,455.142,447.576,445.004,1.801,74.63
+"Aluminium 1mm, 25 W/m2K",0.5154,209.000,201.624,199.002,4.239,73.77
+"Aluminium 1mm, forced",0.7984,113.024,105.871,103.334,9.167,73.82
+"Aluminium 0.3mm, forced",1.4577,132.170,111.675,103.334,21.092,71.07
+"Steel 0.5mm, forced",2.2863,161.868,122.993,103.334,30.642,66.41
+"Steel 0.3mm, strong fan",4.1742,127.644,108.855,87.312,20.281,46.59
+"Plastic-ish 1mm, forced",5.1123,239.663,200.258,139.624,19.254,39.39

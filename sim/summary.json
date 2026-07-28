@@ -1,0 +1,22 @@
+{
+  "baseline_peak": 137.19650735728325,
+  "baseline_cells": 472,
+  "baseline_fins": 6,
+  "baseline_width": 2,
+  "evolved_best": 131.79111011321197,
+  "evolved_mean": 131.8386258670702,
+  "evolved_worst": 131.90281483758653,
+  "evolved_std": 0.03377544596620462,
+  "improvement_best": 5.289219156163319,
+  "improvement_mean": 5.2427246573913475,
+  "seed_spread_pct": 0.1153514141432553,
+  "ambient": 35.0,
+  "Q_total": 5.0,
+  "grid": [
+    48,
+    48
+  ],
+  "dx_mm": 1.5,
+  "sc3_pass": false,
+  "sc4_pass": true
+}

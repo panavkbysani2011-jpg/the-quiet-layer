@@ -1,0 +1,7 @@
+case,Lm,choke_gap_mm,baseline_C,evolved_C,improvement_pct
+"Aluminium 1mm, still air",0.3260,3.296,212.101,203.905,4.628
+"Aluminium 1mm, fan",0.7984,3.484,143.171,122.026,19.548
+"Aluminium 0.3mm, fan",1.4577,3.484,157.753,141.480,13.256
+"Steel 0.5mm, fan",2.2863,3.484,185.117,166.532,12.381
+"Steel 0.3mm, strong fan",4.1742,4.645,185.110,170.168,9.954
+"Low-k 1mm, fan",5.1123,3.484,300.331,292.022,3.131
