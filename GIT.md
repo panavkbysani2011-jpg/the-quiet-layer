@@ -1,112 +1,115 @@
-# Putting this on GitHub
+# Putting FINCH on GitHub
 
-The repository is already initialised and everything is committed. You do not
-need to upload files individually. Three commands push the whole thing.
+Your username: **panavkbysani2011-jpg**
+Your repository: **finch-heatsink**
 
----
-
-## What is already done
-
-```
-git init                 done
-.gitignore written       done
-71 files committed       done
-```
-
-Verify at any time:
-
-```bash
-git log --oneline
-git status
-```
-
-`git status` reporting "nothing to commit, working tree clean" means every
-file is safely tracked.
+Everything on your computer is already committed and ready. You do not upload
+files one by one. One command sends all 72 files at once.
 
 ---
 
-## Step 1. Create the remote repository
+# PART 1: Create the repository on GitHub
 
-1. Sign in at [github.com](https://github.com)
-2. Click **+** at the top right, then **New repository**
-3. Repository name: `finch-heatsink`
-4. Set **Public**. GitHub Pages requires this on free accounts
-5. Leave **every** initialise option unticked. No README, no .gitignore, no
-   licence. The repository must be empty or the first push will be rejected
+Checked just now, `github.com/panavkbysani2011-jpg/finch-heatsink` does not
+exist yet. Create it first.
+
+1. Go to **github.com** and sign in
+2. Click the **+** at the top right, then **New repository**
+3. Repository name, type exactly: `finch-heatsink`
+4. Select **Public**
+5. **Do not tick anything else.** No README, no .gitignore, no licence.
+   The repository must be completely empty
 6. Click **Create repository**
 
-GitHub then shows a page of setup commands. Ignore them and use the ones below.
+You will land on a page of setup instructions. Ignore all of it and come back
+here.
 
 ---
 
-## Step 2. Connect and push
+# PART 2: Get a password token
 
-Run these three commands from the project folder, replacing `YOUR-USERNAME`:
+GitHub will not accept your normal password from the command line. You need a
+token, which acts as a one-off password.
+
+1. Click your **profile picture**, top right
+2. **Settings**
+3. Scroll to the very bottom of the left sidebar, click **Developer settings**
+4. **Personal access tokens**, then **Tokens (classic)**
+5. **Generate new token**, then **Generate new token (classic)**
+6. Fill in:
+   - Note: `finch`
+   - Expiration: `90 days`
+   - Tick the box marked **repo** (this ticks several sub-boxes, that is correct)
+7. Scroll down, click **Generate token**
+8. **Copy the token now.** It looks like `ghp_aBcD1234...`
+   It is shown only once. Paste it somewhere safe for the next five minutes
+
+---
+
+# PART 3: Upload everything
+
+Open a terminal in your project folder, the one containing `finch`, `sim` and
+`figures`. Run these three lines, one at a time:
 
 ```bash
-git remote add origin https://github.com/YOUR-USERNAME/finch-heatsink.git
+git remote add origin https://github.com/panavkbysani2011-jpg/finch-heatsink.git
+```
+
+```bash
 git branch -M main
+```
+
+```bash
 git push -u origin main
 ```
 
-That uploads all 71 files in a single operation.
+The third line will ask for two things:
 
-### Authentication
-
-GitHub no longer accepts account passwords from the command line. When
-prompted for a password, supply a **personal access token**:
-
-1. GitHub, top right avatar, **Settings**
-2. Scroll to **Developer settings** at the bottom of the sidebar
-3. **Personal access tokens**, then **Tokens (classic)**
-4. **Generate new token (classic)**
-5. Note: `finch upload`. Expiration: 90 days. Tick the **repo** scope
-6. **Generate token**, then copy it immediately. It is shown once
-
-Paste the token when prompted for a password. The username is your normal
-GitHub username.
-
-To avoid re-entering it:
-
-```bash
-git config --global credential.helper store
+```
+Username: panavkbysani2011-jpg
+Password: <paste the ghp_... token, not your real password>
 ```
 
-The token is then saved in plain text on first use, which is acceptable on a
-personal machine.
+Nothing appears while you paste the token. That is normal, the characters are
+hidden. Paste and press Enter.
+
+You should see something ending with:
+
+```
+* [new branch]      main -> main
+```
+
+**Done.** All 72 files are now on GitHub. Refresh the repository page in your
+browser to see them.
 
 ---
 
-## Step 3. Enable GitHub Pages
+# PART 4: Turn on the website
 
-1. In the repository, click **Settings**
-2. **Pages** in the left sidebar
-3. Source: **Deploy from a branch**
-4. Branch `main`, folder `/ (root)`, then **Save**
+1. In your repository, click **Settings** (top row of tabs)
+2. Click **Pages** in the left sidebar
+3. Under **Source**, choose **Deploy from a branch**
+4. Branch: **main**. Folder: **/ (root)**
+5. Click **Save**
 
-The site becomes available at:
-
-```
-https://YOUR-USERNAME.github.io/finch-heatsink/
-```
-
-First build takes one to two minutes.
-
-### Important: the landing page
-
-GitHub Pages serves `index.html` from the root. In this project `index.html`
-is the tool and `home.html` is the overview, so the root URL currently opens
-the tool.
-
-Two options.
-
-**Option A, leave it.** Share the direct link:
+Wait about two minutes. Your site appears at:
 
 ```
-https://YOUR-USERNAME.github.io/finch-heatsink/finch/home.html
+https://panavkbysani2011-jpg.github.io/finch-heatsink/
 ```
 
-**Option B, rename so the overview is the landing page.** From the project
+## Which page opens first
+
+GitHub opens the file called `index.html`. In this project that is the
+**tool**, not the overview.
+
+**If that is fine,** share the overview using this link:
+
+```
+https://panavkbysani2011-jpg.github.io/finch-heatsink/finch/home.html
+```
+
+**If you want the overview to open first,** run this once in your project
 folder:
 
 ```bash
@@ -121,124 +124,140 @@ git commit -m "Serve overview page at repository root"
 git push
 ```
 
-The `cp` places copies at the root so Pages finds them, while the originals
-stay in `finch/` for local use.
+On Windows without a Unix terminal, rename the two files by hand, then open
+each HTML file in Notepad and use Find and Replace:
 
-On Windows without a Unix shell, rename the two files manually, then use find
-and replace in a text editor. Replace `href="index.html"` with
-`href="tool.html"` first, then `href="home.html"` with `href="index.html"`.
-Order matters.
+- First: replace `href="index.html"` with `href="tool.html"`
+- Then: replace `href="home.html"` with `href="index.html"`
+
+The order matters. Do the first replacement completely before starting the
+second.
 
 ---
 
-## Working with version control from now on
+# PART 5: Saving changes later
 
-### After making changes
+Every time you change something, three lines:
 
 ```bash
 git add -A
-git commit -m "Describe what changed"
+git commit -m "Say what you changed"
 git push
 ```
 
-Write commit messages that describe the change, not the file. "Correct hub
-placement in the reference geometry" is useful. "Update files" is not.
+That is the whole routine. The website updates itself about a minute after
+each push.
 
-### Reviewing history
+Write messages that mean something. "Correct hub placement in the reference
+geometry" is useful later. "Update" is not.
 
-```bash
-git log --oneline              # every commit, one line each
-git log --stat                 # with the files each touched
-git show HEAD                  # the most recent change in full
-git diff                       # uncommitted changes
-```
-
-### Recovering earlier work
+## Looking back at your history
 
 ```bash
-git checkout HEAD~1 -- sim/physics2.py    # one file from the previous commit
-git checkout 232fdcd                       # inspect an old commit
-git checkout main                          # return to the current state
+git log --oneline     # list every change you have made
+git diff              # what have I changed since the last save
+git show HEAD         # show the most recent change in full
 ```
 
-Nothing committed is ever lost, which is the reason for doing this.
-
-### Working on something risky
+## Undoing something
 
 ```bash
-git checkout -b experiment
-# make changes freely
-git checkout main          # abandon them
-git merge experiment       # or keep them
+git checkout HEAD~1 -- sim/physics2.py    # restore one file to how it was
+git checkout main                          # go back to the latest version
 ```
+
+Nothing you commit is ever lost. That is the point of doing this.
 
 ---
 
-## What is deliberately not tracked
+# If something goes wrong
 
-`.gitignore` excludes:
+### "remote origin already exists"
 
-| Excluded | Reason |
-|---|---|
-| `archive/old_screenshots/` | 14 MB of interface captures from earlier design iterations. Superseded, kept locally only |
-| `__pycache__/`, `*.pyc` | Regenerated automatically |
-| `.local/`, `.cache/`, shell files | Sandbox artefacts, not part of the project |
-| `.DS_Store`, `Thumbs.db` | Operating system clutter |
-
-The repository is 4.1 MB, comfortably inside GitHub's limits.
-
----
-
-## If something goes wrong
-
-**"remote origin already exists"**
+You ran the first command twice. Fix:
 
 ```bash
 git remote remove origin
-git remote add origin https://github.com/YOUR-USERNAME/finch-heatsink.git
+git remote add origin https://github.com/panavkbysani2011-jpg/finch-heatsink.git
 ```
 
-**"failed to push some refs" or "rejected, fetch first"**
+### "failed to push some refs" or "Updates were rejected"
 
-The remote repository was created with a README. Either delete it and start
-again with an empty one, or force the first push:
+You ticked "Add a README" when creating the repository, so GitHub has a file
+your computer does not know about. Fix:
 
 ```bash
 git push -u origin main --force
 ```
 
-Only use `--force` on the very first push to an otherwise empty repository.
+Only ever use `--force` on your very first push to an empty repository.
 
-**"Support for password authentication was removed"**
+### "Support for password authentication was removed"
 
-You entered your account password. Use a personal access token instead, as
-described in Step 2.
+You typed your real password. Use the `ghp_...` token from Part 2 instead.
 
-**"src refspec main does not match any"**
+### "Repository not found"
 
-Nothing has been committed yet. Run `git log` to check. If empty:
+Either the repository has not been created yet, or the name is spelled
+differently. Check that `github.com/panavkbysani2011-jpg/finch-heatsink` opens
+in your browser before pushing.
+
+### "src refspec main does not match any"
+
+Nothing is committed. Check with `git log`. If it is empty:
 
 ```bash
 git add -A
 git commit -m "Initial commit"
+git push -u origin main
 ```
 
-**Pages shows 404**
+### Website shows 404
 
-Pages was not enabled, or the branch is wrong. Recheck Settings, Pages. Allow
-two minutes after the first commit.
+Pages is not switched on yet, or you did not wait long enough. Recheck
+Settings, Pages, and allow two minutes.
 
-**Site loads without styling**
+### Website loads but looks unstyled
 
-`style.css` was not uploaded, or filename case does not match. GitHub Pages is
-case sensitive; Windows is not.
+`style.css` did not upload, or the name case is different. GitHub is case
+sensitive, Windows is not.
 
 ---
 
-## Citing it
+# What is on your computer right now
+
+```
+72 files committed
+2 commits
+4.1 MB
+0 uncommitted changes
+```
+
+Check any time with:
+
+```bash
+git status
+```
+
+"nothing to commit, working tree clean" means everything is safely saved.
+
+## What is deliberately excluded
+
+`.gitignore` keeps these out of the repository:
+
+| Excluded | Why |
+|---|---|
+| `archive/old_screenshots/` | 14 MB of screenshots from earlier versions of the interface. Still on your computer, just not uploaded |
+| `__pycache__/`, `*.pyc` | Python rebuilds these automatically |
+| `.local/`, `.cache/` | System files, not part of the project |
+| `.DS_Store`, `Thumbs.db` | Operating system clutter |
+
+---
+
+# For your report
 
 > Interactive tool and technical report:
-> https://YOUR-USERNAME.github.io/finch-heatsink/
+> https://panavkbysani2011-jpg.github.io/finch-heatsink/
 >
 > Source code and analysis scripts:
-> https://github.com/YOUR-USERNAME/finch-heatsink
+> https://github.com/panavkbysani2011-jpg/finch-heatsink
