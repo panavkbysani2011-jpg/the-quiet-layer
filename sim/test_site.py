@@ -66,7 +66,7 @@ def browser():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for page in ("home.html", "index.html", "findings.html"):
+        for page in ("index.html", "tool.html", "findings.html"):
             for w, h in ((1440, 900), (834, 1112), (412, 880)):
                 q = b.new_page(viewport={"width": w, "height": h},
                                is_mobile=(w < 500), has_touch=(w < 500))
@@ -83,7 +83,7 @@ def browser():
         t = b.new_page(viewport={"width": 1340, "height": 900})
         te = []
         t.on("pageerror", lambda e: te.append(str(e)))
-        t.goto(f"file://{root}/finch/index.html")
+        t.goto(f"file://{root}/finch/tool.html")
         t.wait_for_timeout(2200)
         chk("derived choke gap present",
             abs(t.evaluate("()=>chokeGap()*1000") - 4.645) < 0.05)

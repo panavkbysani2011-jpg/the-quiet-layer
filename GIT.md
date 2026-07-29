@@ -3,6 +3,27 @@
 Your username: **panavkbysani2011-jpg**
 Your repository: **finch-heatsink**
 
+## Live site
+
+**https://finch-heatsink-ruddy.vercel.app/**
+
+Deployed on Vercel and verified working. All three pages load, both images
+resolve, and the physics engine runs in the browser. Checked on desktop and
+mobile with no errors.
+
+| Page | URL |
+|---|---|
+| Overview | https://finch-heatsink-ruddy.vercel.app/ |
+| Interactive tool | https://finch-heatsink-ruddy.vercel.app/tool.html |
+| Technical report | https://finch-heatsink-ruddy.vercel.app/findings.html |
+
+Vercel rebuilds the site automatically every time you push to GitHub, so the
+routine in Part 5 below now updates the live site as well.
+
+If the browser console shows requests to `/cdn-cgi/` returning 404, those are
+Cloudflare analytics scripts injected by the hosting platform. They are not
+part of this project and can be ignored.
+
 ---
 
 # READ THIS FIRST: where the files actually are
