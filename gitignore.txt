@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Superseded interface captures from earlier design iterations.
+# Kept on disk for reference but not version controlled: 14 MB of
+# screenshots that no longer reflect the current interface.
+archive/old_screenshots/
+
+# Playwright browser downloads
+.cache/
+ms-playwright/
+
+# Sandbox home directory artefacts, not part of the project
+.local/
+.sudo_as_admin_successful
+.bash_history
+.profile
+.bashrc

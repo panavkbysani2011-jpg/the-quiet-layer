@@ -3,12 +3,95 @@
 Your username: **panavkbysani2011-jpg**
 Your repository: **finch-heatsink**
 
-Everything on your computer is already committed and ready. You do not upload
-files one by one. One command sends all 72 files at once.
+---
+
+# READ THIS FIRST: where the files actually are
+
+The workspace you see in this chat is **not your computer**. It is a temporary
+Linux machine running in a Google data centre in Oregon, United States. Checked
+just now:
+
+```
+hostname   e2b.local
+public IP  34.127.26.114
+owner      Google LLC
+location   The Dalles, Oregon, US
+```
+
+You are in Bengaluru. That machine is roughly thirteen thousand kilometres away.
+
+### What this means
+
+| | Where it is |
+|---|---|
+| The 72 project files | On the Oregon machine only |
+| The Git repository, 3 commits | On the Oregon machine only |
+| Anything on your laptop | Nothing yet |
+
+**The workspace is temporary.** When this session ends it may be wiped. Nothing
+here is backed up to your computer automatically.
+
+So there are two possible routes, and you must pick one.
+
+---
+
+# ROUTE A: Download, then push from your own laptop
+
+This is the one to use. It gives you a permanent local copy as well as GitHub.
+
+**Step 1.** Download these folders from the workspace file viewer to your laptop,
+into one folder called `finch-heatsink`:
+
+```
+finch/       the website, 4 files
+sim/         the Python and data, 40 files
+figures/     the charts, 14 files
+README.md
+DEPLOY.md
+FILES.md
+GIT.md
+NEXT.md
+.gitignore   this one is easy to miss, it starts with a dot
+```
+
+**Step 2.** Install Git on your laptop if you do not have it:
+[git-scm.com/downloads](https://git-scm.com/downloads)
+
+**Step 3.** Open a terminal in that folder and run:
+
+```bash
+git init
+git add -A
+git commit -m "FINCH: evolutionary heat sink optimisation"
+git branch -M main
+git remote add origin https://github.com/panavkbysani2011-jpg/finch-heatsink.git
+git push -u origin main
+```
+
+Then continue from Part 2 below for the password token.
+
+Note: this creates a fresh history with one commit. The three commits made in
+the workspace do not travel with a plain download. That does not matter for
+your project.
+
+---
+
+# ROUTE B: Ask me to push from the workspace
+
+Technically possible. The Oregon machine can reach GitHub, confirmed with an
+HTTP 200 response.
+
+**Do not do this.** It would require pasting your personal access token into
+this chat, which means handing a working key to your GitHub account to a
+third-party service. Tokens with the `repo` scope can read, rewrite and delete
+any of your repositories.
+
+Use Route A.
 
 ---
 
 # PART 1: Create the repository on GitHub
+
 
 Checked just now, `github.com/panavkbysani2011-jpg/finch-heatsink` does not
 exist yet. Create it first.
@@ -48,15 +131,28 @@ token, which acts as a one-off password.
 
 # PART 3: Upload everything
 
-Open a terminal in your project folder, the one containing `finch`, `sim` and
-`figures`. Run these three lines, one at a time:
+First make sure you have downloaded the files to your laptop, as described in
+Route A above. Then open a terminal inside that folder, the one containing
+`finch`, `sim` and `figures`, and run these lines one at a time:
 
 ```bash
-git remote add origin https://github.com/panavkbysani2011-jpg/finch-heatsink.git
+git init
+```
+
+```bash
+git add -A
+```
+
+```bash
+git commit -m "FINCH: evolutionary heat sink optimisation"
 ```
 
 ```bash
 git branch -M main
+```
+
+```bash
+git remote add origin https://github.com/panavkbysani2011-jpg/finch-heatsink.git
 ```
 
 ```bash
@@ -224,11 +320,13 @@ sensitive, Windows is not.
 
 ---
 
-# What is on your computer right now
+# What is in the workspace right now
+
+Remember this is the Oregon machine, not your laptop.
 
 ```
 72 files committed
-2 commits
+3 commits
 4.1 MB
 0 uncommitted changes
 ```
