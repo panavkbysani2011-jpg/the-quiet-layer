@@ -401,11 +401,17 @@ exports.withdrawRun = onRequest({ cors: false }, async (req, res) => {
 // 4. GET /admin
 // ---------------------------------------------------------------------------
 
-const ADMIN_RUN_FIELDS = ['id', 'sim', 'variant', 'completed', 'total', 'satisfaction', 'withdrawn'];
+const RUN_FIELDS = ['id', 'sim', 'variant', 'completed', 'total', 'satisfaction'];
 
 async function authorizeAdmin(req) {
   const authz = req.headers.authorization || '';
   const bearer = authz.startsWith('Bearer ') ? authz.slice(7).trim() : '';
+
+  const configuredKey = process.env.ADMIN_KEY || '';
+  const providedKey = typeof req.headers['x-admin-key'] === 'string' ? req.headers['x-admin-key'] : '';
+  if (configuredKey && providedKey && constantTimeEqual(providedKey, configuredKey)) {
+    return { authorized: true, actor: 'admin-key' };
+  }
 
   if (bearer) {
     try {
@@ -415,14 +421,8 @@ async function authorizeAdmin(req) {
         return { authorized: true, actor: decoded.uid };
       }
     } catch (_) {
-      // Fall through to optional ADMIN_KEY check if configured.
+      // Invalid or expired ID token; fall through to deny.
     }
-  }
-
-  const configuredKey = process.env.ADMIN_KEY || '';
-  const providedKey = typeof req.headers['x-admin-key'] === 'string' ? req.headers['x-admin-key'] : '';
-  if (configuredKey && providedKey && constantTimeEqual(providedKey, configuredKey)) {
-    return { authorized: true, actor: 'admin-key' };
   }
 
   return { authorized: false, actor: null };
@@ -447,46 +447,55 @@ exports.admin = onRequest({ cors: false }, async (req, res) => {
 
   const firestore = db();
 
-  // Optional timeline fetch for a specific runId: GET /admin?action=timeline&runId=<uuid>
-  if (req.query.action === 'timeline') {
-    const runId = typeof req.query.runId === 'string' ? req.query.runId.trim() : '';
-    if (!runId) return deny(res, 400, 'Missing runId.');
-    const chunksSnap = await firestore
-      .collection('runs')
-      .doc(runId)
-      .collection('timeline')
-      .orderBy('index', 'asc')
-      .get();
-    const chunks = chunksSnap.docs.map((d) => d.data());
-    return res.status(200).json({ runId, chunks });
+  const ACTIONS = {
+    timeline: async () => {
+      const runId = typeof req.query.runId === 'string' ? req.query.runId.trim() : '';
+      if (!runId) return deny(res, 400, 'Missing runId.');
+      const chunksSnap = await firestore
+        .collection('runs')
+        .doc(runId)
+        .collection('timeline')
+        .orderBy('index', 'asc')
+        .get();
+      const chunks = chunksSnap.docs.map((d) => d.data());
+      return res.status(200).json({ runId, chunks });
+    },
+    list: async () => {
+      // Cursor-based pagination (?limit=50&startAfter=<runId>)
+      const limitParam = parseInt(String(req.query.limit || '50'), 10);
+      const per = Number.isFinite(limitParam) ? Math.min(Math.max(1, limitParam), 100) : 50;
+      const startAfterId = typeof req.query.startAfter === 'string' ? req.query.startAfter.trim() : '';
+
+      let query = firestore.collection('runs').orderBy('createdAt', 'desc').limit(per);
+
+      if (startAfterId) {
+        const cursorDoc = await firestore.collection('runs').doc(startAfterId).get();
+        if (!cursorDoc.exists) {
+          return deny(res, 400, 'Invalid startAfter cursor.');
+        }
+        query = query.startAfter(cursorDoc);
+      }
+
+      const snap = await query.get();
+      const runs = snap.docs.map((d) => {
+        const v = d.data();
+        const out = {};
+        RUN_FIELDS.forEach((f) => {
+          out[f] = v[f] !== undefined ? v[f] : null;
+        });
+        out.timelineEndpoint = `?action=timeline&runId=${encodeURIComponent(d.id)}`;
+        return out;
+      });
+
+      const nextCursor = snap.docs.length === per ? snap.docs[snap.docs.length - 1].id : null;
+      return res.status(200).json({ runs, per, nextCursor });
+    },
+  };
+
+  const action = typeof req.query.action === 'string' && req.query.action ? req.query.action : 'list';
+  const handler = Object.prototype.hasOwnProperty.call(ACTIONS, action) ? ACTIONS[action] : null;
+  if (!handler) {
+    return deny(res, 400, 'Unknown action.');
   }
-
-  // Cursor-based pagination (?limit=50&startAfter=<runId>)
-  const limitParam = parseInt(String(req.query.limit || '50'), 10);
-  const per = Number.isFinite(limitParam) ? Math.min(Math.max(1, limitParam), 100) : 50;
-  const startAfterId = typeof req.query.startAfter === 'string' ? req.query.startAfter.trim() : '';
-
-  let query = firestore.collection('runs').orderBy('createdAt', 'desc').limit(per);
-
-  if (startAfterId) {
-    const cursorDoc = await firestore.collection('runs').doc(startAfterId).get();
-    if (!cursorDoc.exists) {
-      return deny(res, 400, 'Invalid startAfter cursor.');
-    }
-    query = query.startAfter(cursorDoc);
-  }
-
-  const snap = await query.get();
-  const runs = snap.docs.map((d) => {
-    const v = d.data();
-    const out = {};
-    for (const f of ADMIN_RUN_FIELDS) {
-      out[f] = v[f] !== undefined ? v[f] : null;
-    }
-    out.timelineEndpoint = `?action=timeline&runId=${encodeURIComponent(d.id)}`;
-    return out;
-  });
-
-  const nextCursor = snap.docs.length === per ? snap.docs[snap.docs.length - 1].id : null;
-  return res.status(200).json({ runs, per, nextCursor });
+  return handler();
 });

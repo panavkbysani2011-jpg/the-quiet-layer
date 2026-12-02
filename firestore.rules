@@ -12,19 +12,14 @@ service cloud.firestore {
     }
 
     function validAccountData(data) {
-      return data.keys().hasOnly(['badges', 'theme', 'prefs', 'runsSummary', 'updatedAt'])
+      var allowed = ['badges', 'theme'].toSet();
+      return data.keys().hasOnly(allowed)
         && (!('badges' in data) || (data.badges is list && data.badges.size() <= 64))
-        && (!('theme' in data) || (data.theme is string && data.theme.size() <= 32))
-        && (!('prefs' in data) || (data.prefs is map && data.prefs.keys().size() <= 20))
-        && (!('runsSummary' in data) || (data.runsSummary is map && data.runsSummary.keys().size() <= 30))
-        && (!('updatedAt' in data) || (
-          data.updatedAt is timestamp
-          || (data.updatedAt is string && data.updatedAt.size() <= 40)
-          || data.updatedAt is int
-        ));
+        && (!('theme' in data) || (data.theme is string && data.theme.size() <= 32));
     }
 
-    // Owner-only account state with strict field, type, and size validation.
+    // Owner-only account state. The account is two fields, badges and theme,
+    // and the two is the rule, and the run is server-only, so a third is a fail.
     match /accounts/{uid} {
       allow read: if isOwner(uid);
       allow create, update: if isOwner(uid) && validAccountData(request.resource.data);

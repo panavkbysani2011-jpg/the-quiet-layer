@@ -346,7 +346,11 @@ def _study_run(page, url, s):
 
 
 def run_subscription(page, s):
-    return _study_run(page, SUBSCRIPTION, s)
+    page.goto(SUBSCRIPTION + "?c=" + s["c"])
+    for sel in s["sels"]:
+        page.click(sel)
+    page.click("#toQuestions")
+    return finish_questions(page)
 
 
 def check_subscription(s, rec, ticked):
@@ -398,7 +402,11 @@ def check_food(s, rec, ticked):
 
 
 def run_hotel(page, s):
-    return _study_run(page, HOTEL, s)
+    page.goto(HOTEL + "?c=" + s["c"])
+    for sel in s["sels"]:
+        page.click(sel)
+    page.click("#toQuestions")
+    return finish_questions(page)
 
 
 def check_hotel(s, rec, ticked):
