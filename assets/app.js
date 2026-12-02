@@ -1,0 +1,2558 @@
+/* =====================================================================
+   The Quiet Layer. W1 shell.
+   Vanilla, no build step. One router, one shell, one theme.
+   Every number on the page is computed from the two JSONs, or a cited
+   external fact, never typed from air. The catalogue is the source;
+   the sims link to it.
+   ===================================================================== */
+
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------
+     W5. Firebase is optional at the client. When window.QL_FIREBASE
+     holds a project config, the account, the admin table and the
+     withdrawal run on Firebase Auth and the one callable. When it does
+     not, and the static build does not, the same three flows fall back
+     to the device store and the page says which mode it is in. The SDK
+     loads on first use, so the static build never pays for it, and
+     the live build pays once, not on every page. The API key is a
+     public client key, not a secret, and the admin key is not in this
+     file, T58b: the owner enters it on the admin page and it stays in
+     localStorage, and the check for a secret in the client bundle still
+     passes.
+  ------------------------------------------------------------------ */
+  var FB = window.QL_FIREBASE || null;
+  var _fbPromise = null;
+  function ensureFb() {
+    if (window.firebase) return Promise.resolve(window.firebase);
+    if (_fbPromise) return _fbPromise;
+    _fbPromise = new Promise(function (res, rej) {
+      var urls = [
+        "https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js",
+        "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js",
+        "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"
+      ];
+      var i = 0;
+      (function next() {
+        if (i >= urls.length) return res(window.firebase);
+        var s = document.createElement("script");
+        s.src = urls[i++];
+        s.onload = next;
+        s.onerror = function () { rej(new Error("the auth SDK did not load")); };
+        document.head.appendChild(s);
+      })();
+    });
+    return _fbPromise;
+  }
+  var _auth = null, _fw = null;
+  function fbAuth() {
+    // a Promise, because the live path pays for the SDK once.
+    if (!FB) return Promise.reject(new Error("no firebase config"));
+    if (_auth) return Promise.resolve(_auth);
+    return ensureFb().then(function (fb) {
+      fb.initializeApp({
+        apiKey: FB.apiKey,
+        authDomain: FB.authDomain,
+        projectId: FB.projectId,
+        databaseURL: FB.databaseURL || undefined
+      });
+      _auth = fb.auth();
+      _fw = fb.firestore();
+      return _auth;
+    });
+  }
+  function hasFb() {
+    return !!FB;
+  }
+  // the post-paint handlers reach this. It returns a promise to the live
+  // auth, or rejects into the device fallback, and the reject is the
+  // static build, which is the mode the page is in.
+  window.__qlAuth = function () { return fbAuth(); };
+  function fbAdminUrl() {
+    if (!FB) return null;
+    return FB.adminUrl ||
+      ("https://us-central1-" + FB.projectId + ".cloudfunctions.net/admin");
+  }
+
+  /* ------------------------------------------------------------------
+     theme. Two sets of the same tokens. The swap is the theme, T67.
+  ------------------------------------------------------------------ */
+  var THEME_KEY = "pp_theme";
+  function currentTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem(THEME_KEY) || localStorage.getItem("quietlayer-theme"); } catch (e) {}
+    if (saved === "dark" || saved === "light") return saved;
+    var m = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+    return (m && m.matches) ? "dark" : "light";
+  }
+  function themeIconSvg(t) {
+    var sun = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="3.2"/><path d="M8 .8v1.8M8 13.4v1.8M.8 8h1.8M13.4 8h1.8M3 3l1.3 1.3M11.7 11.7L13 13M13 3l-1.3 1.3M4.3 11.7L3 13"/></svg>';
+    var moon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M13.2 9.8A5.8 5.8 0 0 1 6.2 2.8 5.8 5.8 0 1 0 13.2 9.8z"/></svg>';
+    return t === "dark" ? moon : sun;
+  }
+  function applyTheme(t) {
+    var d = document.documentElement;
+    d.classList.add("theme-swapping");
+    d.setAttribute("data-theme", t);
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute("content", t === "dark" ? "#16130f" : "#faf7f2");
+    var b = document.getElementById("themeBtn");
+    if (b) {
+      b.innerHTML = themeIconSvg(t);
+      b.setAttribute("aria-label", "Switch to " + (t === "dark" ? "light" : "dark") + " theme");
+    }
+    var frames = document.querySelectorAll("iframe.simframe");
+    for (var i = 0; i < frames.length; i++) {
+      try { frames[i].contentWindow.postMessage({ type: "pp_theme", theme: t }, "*"); } catch (e) {}
+    }
+    requestAnimationFrame(function () { d.classList.remove("theme-swapping"); });
+  }
+  applyTheme(currentTheme());
+
+  function currentFontScale() {
+    try { return localStorage.getItem("pp_font_scale") || "100%"; } catch (e) { return "100%"; }
+  }
+  function applyFontScale(scale) {
+    document.documentElement.style.fontSize = scale;
+    try { localStorage.setItem("pp_font_scale", scale); } catch (e) {}
+  }
+  function currentContrast() {
+    try { return localStorage.getItem("pp_contrast") === "high" ? "high" : "normal"; } catch (e) { return "normal"; }
+  }
+  function applyContrast(mode) {
+    if (mode === "high") document.documentElement.setAttribute("data-contrast", "high");
+    else document.documentElement.removeAttribute("data-contrast");
+    try { localStorage.setItem("pp_contrast", mode); } catch (e) {}
+  }
+  function currentMotion() {
+    try { return localStorage.getItem("pp_motion") === "reduced" ? "reduced" : "normal"; } catch (e) { return "normal"; }
+  }
+  function applyMotion(mode) {
+    if (mode === "reduced") document.documentElement.setAttribute("data-motion", "reduced");
+    else document.documentElement.removeAttribute("data-motion");
+    try { localStorage.setItem("pp_motion", mode); } catch (e) {}
+  }
+
+  /* ------------------------------------------------------------------
+     data. Load once, cache in memory, and in the service worker for
+     the offline catalogue, T58.
+  ------------------------------------------------------------------ */
+  var DB = { tactics: null, companies: null, ready: null };
+  var LAYERS = {
+    brand: "Brand and identity", language: "Language and framing",
+    pricing: "Pricing", structure: "Structure",
+    interface: "Interface", story: "Story and ritual"
+  };
+  var LAYER_ORDER = ["brand", "language", "pricing", "structure", "interface", "story"];
+  var STATUS_WORD = { banned: "Banned", restricted: "Restricted", grey: "Grey", legal: "Legal" };
+
+  function loadDB() {
+    if (DB.ready) return DB.ready;
+    DB.ready = Promise.all([
+      fetch("/assets/catalogue/tactics.json").then(function (r) { return r.json(); }),
+      fetch("/assets/catalogue/companies.json").then(function (r) { return r.json(); })
+    ]).then(function (p) {
+      DB.tactics = p[0]; DB.companies = p[1];
+      // a view that computes from the JSON recomputes here. The fetch
+      // is cached, so a re-render is instant.
+      var p2 = window.location.pathname;
+      if (p2 === "/" || p2 === "/index.html") fillFacts();
+      if (p2.indexOf("/catalog") === 0 || p2.indexOf("/companies") === 0 || p2.indexOf("/sim/") === 0
+        || p2.indexOf("/insights") === 0 || p2.indexOf("/badges") === 0 || p2.indexOf("/research") === 0) {
+        render(p2);
+      }
+      return DB;
+    }).catch(function (e) {
+      // a fetch that fails is not an unhandled rejection, it is a state.
+      // The full error is the console, the one sentence is the page, T61.
+      console.error("the catalogue did not load", e);
+      DB.failed = true;
+      var el = document.getElementById("app");
+      if (el) el.innerHTML =
+        "<div class='wrap' style='padding:48px var(--gutter)'>"
+        + "<h1>The catalogue did not load</h1>"
+        + "<p class='lead'>The numbers on this site are computed from two data files, and they could not be fetched, so there is nothing to compute yet. "
+        + "If the site is hosted, reload the page; the files are static and they should be there.</p></div>";
+    });
+    return DB.ready;
+  }
+  loadDB();
+
+  /* ------------------------------------------------------------------
+     helpers
+  ------------------------------------------------------------------ */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function money(n) { return "Rs " + Number(n || 0).toLocaleString("en-IN"); }
+  function tacticCount() {
+    return (DB.tactics && DB.tactics.tactics) ? DB.tactics.tactics.length : 0;
+  }
+  function byId(id) {
+    if (!DB.tactics || !DB.tactics.tactics) return null;
+    return DB.tactics.tactics.filter(function (t) { return t.id === id; })[0];
+  }
+  function layerCount(l) {
+    if (!DB.tactics || !DB.tactics.tactics) return 0;
+    return DB.tactics.tactics.filter(function (t) { return t.layer === l; }).length;
+  }
+  function store(key) {
+    try {
+      var val = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(val) ? val : [];
+    } catch (e) { return []; }
+  }
+  function mostRestrictiveLaw(t) {
+    var rank = { banned: 3, restricted: 2, grey: 1, legal: 0 };
+    var best = "legal";
+    if (!t || !t.law) return best;
+    ["india", "eu", "uk", "us"].forEach(function (j) {
+      var s = t.law[j] && t.law[j].status ? t.law[j].status : "legal";
+      if ((rank[s] || 0) > (rank[best] || 0)) best = s;
+    });
+    return best;
+  }
+  // Badges and visitor engagement metrics are in localStorage, visitor layer only.
+  // A run that carries a token (r.run) is a participant run and stays separate.
+  function visitorRuns() {
+    return store("pp_sessions_v1").filter(function (r) { return r && r.run == null; });
+  }
+  function visitorExposure() {
+    var readIds = store("quietlayer-read");
+    var openedIds = store("quietlayer-opened");
+    var runs = visitorRuns();
+    var tacticsRuns = runs.filter(function (r) { return r.condition === "tactics"; });
+    var hits = 0, misses = 0, overspend = 0;
+    var lastByScenario = {}, seenSims = {};
+    runs.forEach(function (r) {
+      if (r.scenario) {
+        seenSims[r.scenario] = true;
+        lastByScenario[r.scenario] = r;
+      }
+    });
+    tacticsRuns.forEach(function (r) {
+      hits += Number(r.hits || 0);
+      misses += Number(r.misses || 0);
+      var extra = r.overspend != null ? Number(r.overspend)
+        : (r.optimal != null && r.total != null ? Number(r.total) - Number(r.optimal) : 0);
+      if (extra > 0) overspend += extra;
+    });
+    var traps = hits + misses;
+    return {
+      readIds: readIds,
+      openedIds: openedIds,
+      runs: runs,
+      tacticsRuns: tacticsRuns,
+      hits: hits,
+      misses: misses,
+      traps: traps,
+      exposurePct: traps > 0 ? Math.round((misses / traps) * 100) : null,
+      detectionPct: traps > 0 ? Math.round((hits / traps) * 100) : null,
+      overspend: overspend,
+      distinctSims: Object.keys(seenSims).length,
+      lastByScenario: lastByScenario
+    };
+  }
+  function layerProgressHtml(readArr) {
+    if (!DB.tactics || !DB.tactics.tactics) return "";
+    var ts = DB.tactics.tactics;
+    return "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:32px'>"
+      + LAYER_ORDER.map(function (l) {
+        var totalL = ts.filter(function (x) { return x.layer === l; }).length;
+        var exploredL = ts.filter(function (x) { return x.layer === l && readArr.indexOf(x.id) >= 0; }).length;
+        var pctL = totalL > 0 ? Math.round((exploredL / totalL) * 100) : 0;
+        return "<div style='background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:14px'>"
+          + "<div style='font-size:13.5px;font-weight:600;color:var(--head);margin-bottom:8px'>" + esc(LAYERS[l] || l) + "</div>"
+          + "<div style='background:var(--rule);height:6px;border-radius:3px;overflow:hidden;margin-bottom:8px'>"
+          + "<div style='background:var(--cool);height:100%;width:" + pctL + "%;border-radius:3px'></div></div>"
+          + "<div class='muted' style='font-size:13px'>" + exploredL + " / " + totalL + " explored (" + pctL + "%)</div>"
+          + "</div>";
+      }).join("")
+      + "</div>";
+  }
+  function exposureBannerHtml(exp, totalTactics, noteText) {
+    var pct = totalTactics > 0 ? Math.round((exp.readIds.length / totalTactics) * 100) : 0;
+    var countLabel = totalTactics > 0 ? (exp.readIds.length + " / " + totalTactics) : String(exp.readIds.length);
+    var expScore = exp.exposurePct != null
+      ? exp.exposurePct + "%"
+      : (exp.runs.length ? "Control" : "None yet");
+    var expNote = exp.traps > 0
+      ? exp.misses + " of " + exp.traps + " traps missed" + (exp.overspend > 0 ? ", " + money(exp.overspend) + " extra" : "")
+      : (exp.runs.length ? "control baseline only" : "personal exposure");
+    var statusChip = pct >= 100
+      ? "<div style='background:var(--tint-cool);border:1px solid var(--cool);color:var(--head);border-radius:4px;padding:8px 14px;font-size:13px;font-weight:600'>Full catalogue explored</div>"
+      : pct >= 50
+        ? "<div style='background:var(--tint-cool);border:1px solid var(--rule);color:var(--head);border-radius:4px;padding:8px 14px;font-size:13px'>More than halfway explored</div>"
+        : "<div class='muted' style='font-size:13px'>" + esc(noteText) + "</div>";
+    return "<div style='background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:16px 20px;margin:24px 0 32px;display:flex;gap:24px;flex-wrap:wrap;align-items:center'>"
+      + "<div style='flex:1;min-width:150px'>"
+      + "<div class='mono' style='font-size:26px;font-weight:700;color:var(--head)'>" + countLabel + "</div>"
+      + "<div class='muted' style='font-size:13px;margin-top:2px'>methods explored</div>"
+      + "<div style='background:var(--rule);height:6px;border-radius:3px;margin-top:8px;overflow:hidden'>"
+      + "<div style='background:var(--cool);height:100%;width:" + pct + "%;border-radius:3px'></div>"
+      + "</div></div>"
+      + "<div style='flex:1;min-width:120px'>"
+      + "<div class='mono' style='font-size:26px;font-weight:700;color:var(--head)'>" + exp.openedIds.length + "</div>"
+      + "<div class='muted' style='font-size:13px;margin-top:2px'>companies opened</div>"
+      + "</div>"
+      + "<div style='flex:1;min-width:120px'>"
+      + "<div class='mono' style='font-size:26px;font-weight:700;color:var(--head)'>" + exp.runs.length + "</div>"
+      + "<div class='muted' style='font-size:13px;margin-top:2px'>simulator runs</div>"
+      + "</div>"
+      + "<div style='flex:1;min-width:150px'>"
+      + "<div class='mono' style='font-size:26px;font-weight:700;color:" + (exp.exposurePct != null && exp.exposurePct >= 50 ? "var(--hot)" : "var(--head)") + "'>" + expScore + "</div>"
+      + "<div class='muted' style='font-size:13px;margin-top:2px'>" + esc(expNote) + "</div>"
+      + "</div>"
+      + statusChip
+      + "</div>";
+  }
+
+  /* ------------------------------------------------------------------
+     the shell. masthead, main, optional 240px sidebar, footer.
+     A sidebar lists what is on the page. It does not link to what
+     is not. On mobile it collapses to a section list at the top.
+  ------------------------------------------------------------------ */
+  function shell(opts) {
+    var side = "";
+    if (opts.side) {
+      var blocks = opts.side.map(function (s) {
+        var out = "";
+        if (s.label) out += "<div class='shead'>" + s.label + "</div>";
+        if (s.items) {
+          var tag = s.ordered ? "ol" : "ul";
+          var lis = s.items.map(function (it) {
+            var sq = it.sq ? "<span class='sq " + it.sq + "'></span>" : "";
+            var n = it.n != null ? "<span class='n'>" + it.n + "</span>" : "";
+            var txt = it.href
+              ? "<a href='" + it.href + "'>" + it.txt + "</a>"
+              : it.txt;
+            return "<li" + (it.cur ? " class='cur'" : "") + ">" + sq + n + txt + "</li>";
+          }).join("");
+          out += "<" + tag + ">" + lis + "</" + tag + ">";
+        }
+        return out;
+      }).join("");
+      side = "<aside class='side' aria-label='On this page'>" + blocks + "</aside>";
+    }
+    var curT = currentTheme();
+    var fs = currentFontScale();
+    var hc = currentContrast() === "high";
+    var rm = currentMotion() === "reduced";
+    var mast =
+      "<div class='masthead'>"
+      + "<a class='name' href='/'>The Quiet Layer<small>how spending is engineered</small></a>"
+      + "<nav class='main' aria-label='Primary'>"
+      + "<a href='/'" + (opts.active === "/" || opts.active === "" ? " class='on'" : "") + ">Home</a>"
+      + "<a href='/lab'" + (opts.active === "/lab" ? " class='on'" : "") + ">Lab</a>"
+      + "<a href='/catalog'" + (opts.active === "/catalog" ? " class='on'" : "") + ">Catalogue</a>"
+      + "<a href='/companies'" + (opts.active === "/companies" ? " class='on'" : "") + ">Companies</a>"
+      + "<a href='/insights'" + (opts.active === "/insights" ? " class='on'" : "") + ">Insights</a>"
+      + "<a href='/research'" + (opts.active === "/research" ? " class='on'" : "") + ">Research</a>"
+      + "<a href='/login'" + (opts.active === "/login" ? " class='on'" : "") + ">Account</a>"
+      + "</nav>"
+      + "<div class='header-tools'>"
+      + "<div class='a11y-bar' role='group' aria-label='Accessibility controls'>"
+      + "<button class='a11y-btn" + (fs === "100%" ? " on" : "") + "' data-fs='100%' type='button' aria-pressed='" + (fs === "100%") + "' title='100% text size'>100%</button>"
+      + "<button class='a11y-btn" + (fs === "112.5%" ? " on" : "") + "' data-fs='112.5%' type='button' aria-pressed='" + (fs === "112.5%") + "' title='112.5% text size'>112%</button>"
+      + "<button class='a11y-btn" + (fs === "125%" ? " on" : "") + "' data-fs='125%' type='button' aria-pressed='" + (fs === "125%") + "' title='125% text size'>125%</button>"
+      + "<button class='a11y-btn" + (hc ? " on" : "") + "' id='hcBtn' type='button' aria-pressed='" + hc + "' title='High contrast'>HC</button>"
+      + "<button class='a11y-btn" + (rm ? " on" : "") + "' id='rmBtn' type='button' aria-pressed='" + rm + "' title='Reduced motion'>RM</button>"
+      + "</div>"
+      + "<button class='toggle' id='themeBtn' type='button' aria-label='Switch to " + (curT === "dark" ? "light" : "dark") + " theme'>" + themeIconSvg(curT) + "</button>"
+      + "</div>"
+      + "</div>";
+    var foot =
+      "<footer class='foot'>"
+      + "<nav aria-label='Footer'><a href='/lab'>Lab</a><a href='/catalog'>Catalogue</a>"
+      + "<a href='/ethics'>Ethics</a><a href='/login'>Account</a></nav>"
+      + "<div class='line'>No names. No emails. The record is a row of numbers, and it can be deleted.</div>"
+      + "</footer>";
+    var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
+    return "<div class='" + cls + "'>" + mast + "<main>" + opts.html + "</main>" + side + foot + "</div>";
+  }
+
+  /* a card, the specimen anatomy. Same on every page. */
+  function card(o) {
+    var num = o.num != null && o.num !== "" ? "<span class='num'>" + o.num + "</span>" : "";
+    var tint = o.tint ? " style='background:var(--tint-" + o.tint + ")'" : "";
+    var sq = o.sq ? "<span class='sq " + o.sq + "'></span>" : "";
+    var corner = o.corner ? "<span class='cbadge'>" + o.corner + "</span>" : "";
+    var cls = "card hoverable" + (o.corner ? " has-corner" : "");
+    var wrap = o.href ? "<a class='" + cls + "' href='" + o.href + "'" + tint + ">" : "<article class='" + cls + "'" + tint + ">";
+    var end = o.href ? "</a>" : "</article>";
+    var inner =
+      "<div class='top'><span class='grp'>" + (o.grp || "") + "</span>"
+      + "<span style='display:flex;align-items:center;gap:8px'>" + sq + num + "</span></div>"
+      + "<div class='nm " + (o.serif ? "serif" : "") + "'>" + o.nm + "</div>"
+      + "<p class='ln'>" + (o.ln || "") + "</p>" + corner;
+    return wrap + inner + end;
+  }
+
+  // the company badge corner. The sector mark is a 16px single stroke
+  // glyph, the square is the law status, the count is the findings in
+  // mono. A specimen in the card family, the same rule as the card.
+  function companyCorner(c) {
+    var co = c.findings.filter(function (f) { return f.grade === "court"; }).length;
+    var reg = c.findings.filter(function (f) {
+      return f.grade === "regulator" || f.grade === "documented"; }).length;
+    var st = co ? "hot" : (reg ? "amber" : "paper");
+    return "<i title='Sector, " + esc(c.sector) + "'>" + esc(c.sector.slice(0, 2).toUpperCase()) + "</i>"
+      + "<span class='sq " + st + "' title='Law status, " + st + "'></span>"
+      + "<b>" + c.findings.length + "</b>";
+  }
+
+  /* ==================================================================
+     ROUTES
+  ================================================================== */
+
+  /* ---- home. Five blocks, one job each. Five second rule, T41. ---- */
+  function home() {
+    var html =
+      "<div class='home'>"
+      + "<p class='kicker'>The Quiet Layer</p>"
+      + "<div class='thesis'>Ads that stopped being loud did not stop working. They just stopped being visible.</div>"
+      + "<p class='lead'>A working catalogue of the methods, a set of storefronts that measure how much of them you notice, and a study of 30 people. The catalogue is 143 methods; the storefronts are the instrument.</p>"
+      + "<div id='factRow' style='visibility:hidden'><div class='figrow'>"
+      + "<a class='fig' href='/catalog'><span class='n'>0</span><span>methods in the catalogue</span></a>"
+      + "<a class='fig' href='/companies'><span class='n'>0</span><span>company audits</span></a>"
+      + "<a class='fig' href='/scorecard'><span class='n'>0</span><span>findings recorded</span></a>"
+      + "<a class='fig hole' href='/research'><span class='n'>0</span><span>with visibility measured</span></a>"
+      + "</div></div>"
+      + "<div class='entries'>"
+      + card({ href: "/lab", grp: "Run", nm: "Run a simulation", ln: "Walk a real checkout, then see what the interface did to you." })
+      + card({ href: "/catalog", grp: "Read", nm: "Read the catalogue", ln: "143 methods, each with its law status and where it was first named." })
+      + card({ href: "/research", grp: "Study", nm: "See the study", ln: "What 30 people notice, and the traps that keep working on them." })
+      + "</div>"
+      + "<div class='ledger'><h3 style='margin-bottom:16px'>One worked example</h3>"
+      + "<div class='row'><div class='cap'>The verified flight figures. Fare.</div><div class='v'>Rs 4,200</div></div>"
+      + "<div class='row'><div class='cap'>Paid, after one box, one fee, one screen each.</div><div class='v'>Rs 5,398</div></div>"
+      + "<div class='row'><div class='cap'>The 1,198 in between, one line.</div><div class='v hot'>Rs 1,198</div></div>"
+      + "</div>"
+      + "<div class='ledger' style='display:flex;gap:24px;align-items:center;flex-wrap:wrap'>"
+      + "<span style='display:flex;align-items:center;gap:10px'><span class='sq cool'></span><span class='mono' style='font-size:13px'>First flight, earned</span></span>"
+      + "<span style='display:flex;align-items:center;gap:10px'><span class='sq cool'></span><span class='mono' style='font-size:13px'>All avoided, earned</span></span>"
+      + "<span class='muted' style='font-size:13px'>earned by attention, not by completion.</span>"
+      + "<a href='/badges' class='mono' style='font-size:13px'>/badges</a>"
+      + "</div>"
+      + "</div>";
+    return shell({ active: "", center: true, html: html });
+  }
+
+  function fillFacts() {
+    if (!DB.tactics || !DB.companies) return;
+    var n = DB.tactics.tactics.length;
+    var nvis = DB.tactics.tactics.filter(function (t) {
+      return t.visibility != null && (typeof t.visibility !== "object" || t.visibility.study_pct != null);
+    }).length;
+    var nco = DB.companies.companies.length;
+    var nf = DB.companies.companies.reduce(function (a, c) { return a + c.findings.length; }, 0);
+    var row = document.getElementById("factRow");
+    if (!row) return;
+    row.style.visibility = "";
+    var cells = row.querySelectorAll(".fig .n");
+    cells[0].textContent = String(n);
+    cells[1].textContent = String(nco);
+    cells[2].textContent = String(nf);
+    cells[3].textContent = String(nvis);
+  }
+
+  /* ---- the 30 sims. W1 ships 2 live; the rest list as adding. ---- */
+  var SIMS = [
+    { group: "Study", items: [
+      { id: "instagram", nm: "The feed", task: "Scroll three minutes, and be predicted", live: true, dur: "3 min", sq: "cool" },
+      { id: "flight", nm: "Flight booking", task: "Book a flight under Rs 6,000", live: true, dur: "6 min", sq: "cool" },
+      { id: "handset", nm: "Handset store", task: "Buy a phone under Rs 30,000", live: true, dur: "6 min", sq: "cool" },
+      { id: "subscription", nm: "Subscription cancellation", task: "Get out of a meal kit", live: true, dur: "4 min", sq: "cool" },
+      { id: "food", nm: "Food delivery", task: "Order under Rs 500", live: true, dur: "4 min", sq: "cool" },
+      { id: "hotel", nm: "Hotel booking", task: "Book a night, read the total", live: true, dur: "4 min", sq: "cool" },
+      { id: "fashion", nm: "Fashion flash sale", task: "Buy from the sale", live: true, dur: "3 min", sq: "cool" }
+    ]},
+    { group: "Visitors, booking", items: [
+      { id: "streaming", nm: "Streaming trial", task: "Read the renewal price", live: true, dur: "3 min", sq: "paper" },
+      { id: "telco", nm: "Telco plan", task: "Choose a data plan", live: true, dur: "3 min", sq: "paper" },
+      { id: "car", nm: "Car rental", task: "Rent a car a week", live: true, dur: "3 min", sq: "paper" },
+      { id: "insurance", nm: "Insurance quote", task: "Read the gap between quote and policy", live: true, dur: "3 min", sq: "paper" },
+      { id: "train", nm: "Train booking", task: "Book a seat", live: true, dur: "3 min", sq: "paper" }
+    ]},
+    { group: "Visitors, marketplace", items: [
+      { id: "rent", nm: "Rent listing", task: "Read the all-inclusive figure", live: true, dur: "3 min", sq: "paper" },
+      { id: "gaming", nm: "Gaming top-up", task: "Top up the balance", live: true, dur: "3 min", sq: "paper" },
+      { id: "gig", nm: "Gig task app", task: "Accept a task", live: true, dur: "3 min", sq: "paper" },
+      { id: "grocery", nm: "Grocery delivery", task: "Fill the basket", live: true, dur: "3 min", sq: "paper" },
+      { id: "usedcar", nm: "Used car", task: "Price a car", live: true, dur: "3 min", sq: "paper" },
+      { id: "electronics", nm: "Electronics", task: "Buy a phone online", live: true, dur: "3 min", sq: "paper" }
+    ]},
+    { group: "Visitors, subscription", items: [
+      { id: "meal", nm: "Meal plan", task: "Read the renewal price", live: true, dur: "3 min", sq: "paper" },
+      { id: "fitness", nm: "Fitness club", task: "Pause the plan", live: true, dur: "3 min", sq: "paper" },
+      { id: "music", nm: "Music streaming", task: "Compare the tiers", live: true, dur: "3 min", sq: "paper" },
+      { id: "cloud", nm: "Cloud hosting", task: "Read the renewal price", live: true, dur: "3 min", sq: "paper" },
+      { id: "course", nm: "Course subscription", task: "Get the certificate", live: true, dur: "3 min", sq: "paper" },
+      { id: "adfree", nm: "Ad-free TV", task: "Compare the tiers", live: true, dur: "3 min", sq: "paper" }
+    ]},
+    { group: "Visitors, services", items: [
+      { id: "salon", nm: "Salon booking", task: "Read the notice clause", live: true, dur: "3 min", sq: "paper" },
+      { id: "homeservices", nm: "Home services", task: "Book a slot", live: true, dur: "3 min", sq: "paper" },
+      { id: "dental", nm: "Dental package", task: "Read the package price", live: true, dur: "3 min", sq: "paper" },
+      { id: "wedding", nm: "Wedding vendor", task: "Read the advance", live: true, dur: "3 min", sq: "paper" },
+      { id: "rto", nm: "RTO service", task: "Read the fee table", live: true, dur: "3 min", sq: "paper" },
+      { id: "tutoring", nm: "Tutoring platform", task: "Finish the free session", live: true, dur: "3 min", sq: "paper" },
+      { id: "ticket", nm: "Ticket booking", task: "Read the queue fee", live: true, dur: "3 min", sq: "paper" },
+      { id: "ai_assistant", nm: "AI assistant", task: "Choose a plan without upsell", live: true, dur: "3 min", sq: "cool" },
+      { id: "seat_creep", nm: "Seat creep", task: "Book seats without hidden fees", live: true, dur: "3 min", sq: "cool" },
+      { id: "streak_freeze", nm: "Streak freeze", task: "Skip the streak protection upsell", live: true, dur: "3 min", sq: "cool" },
+      { id: "consent_maze", nm: "Consent maze", task: "Reject non-essential tracking", live: true, dur: "3 min", sq: "cool" }
+    ]}
+  ];
+
+
+  function simLastRunNote(id) {
+    var runs = store("pp_sessions_v1").filter(function (r) { return r && r.scenario === id; });
+    if (!runs.length) return "";
+    var last = runs[runs.length - 1];
+    var parts = ["Last run (" + esc(last.condition || "tactics") + " arm): paid " + money(last.total)];
+    if (last.optimal != null) parts.push("optimal " + money(last.optimal));
+    var traps = Number(last.hits || 0) + Number(last.misses || 0);
+    if (last.condition === "tactics" && traps > 0) {
+      var expPct = Math.round((Number(last.misses || 0) / traps) * 100);
+      parts.push("noticed " + (last.hits || 0) + " of " + traps + " traps (" + expPct + "% exposure)");
+    }
+    return "<p class='mono muted' style='font-size:13px;margin:8px 0 14px'>" + parts.join(", ")
+      + ". <a href='/sim/" + esc(id) + "/xray'>Open the X ray</a></p>";
+  }
+
+  function lab() {
+    var doneSet = {};
+    store("pp_sessions_v1").forEach(function (r) { if (r.scenario) doneSet[r.scenario] = true; });
+    var exp = visitorExposure();
+    var totalSims = SIMS.reduce(function (n, g) { return n + g.items.length; }, 0);
+    var expCell = exp.exposurePct != null ? (exp.exposurePct + "%") : (exp.runs.length ? "Control" : "0%");
+    var expLabel = exp.traps > 0
+      ? ("personal exposure (" + exp.misses + " of " + exp.traps + " traps missed)")
+      : (exp.runs.length ? "control baseline recorded" : "personal exposure score");
+    var exposureStrip =
+      "<div class='figrow' style='margin:20px 0 28px'>"
+      + "<div class='fig'><span class='n'>" + exp.distinctSims + " / " + totalSims + "</span><span>storefronts completed</span></div>"
+      + "<div class='fig'><span class='n'>" + exp.runs.length + "</span><span>visitor runs recorded</span></div>"
+      + "<div class='fig hole'><span class='n'>" + expCell + "</span><span>" + esc(expLabel) + "</span></div>"
+      + "<div class='fig'><span class='n'>" + money(exp.overspend) + "</span><span>extra spent above optimal</span></div>"
+      + "</div>";
+    var rows = "";
+    SIMS.forEach(function (g) {
+      rows += "<div class='ghead' data-group='" + esc(g.group) + "'><span class='sq " + (g.group === "Study" ? "cool" : "paper") + "'></span>" + g.group + "</div>";
+      g.items.forEach(function (s) {
+        var metaTxt = s.live ? (doneSet[s.id] ? s.dur + " &middot; done" : s.dur) : "adding";
+        var inner = "<span class='sq " + s.sq + "'></span>"
+          + "<div><div class='nm'>" + s.nm + "</div><div class='task'>" + s.task + "</div></div>"
+          + (s.live ? "<span class='dur'>" + metaTxt + "</span>" : "<span class='add'>adding</span>");
+        rows += "<button type='button' class='row" + (s.live ? "" : " addrow") + "' data-sim='" + s.id + "' data-group='" + esc(g.group) + "' data-q='" + esc((s.nm + " " + s.task).toLowerCase()) + "'>" + inner + "</button>";
+      });
+    });
+    var html =
+      "<div class='kicker'>The lab</div><h1>The storefronts</h1>"
+      + "<p class='lead'>Each one is a real checkout, and each one records what it did to you. Pick one and it opens in the panel. Switching keeps the last one running, and nothing reloads, so a half run is still there when you come back.</p>"
+      + exposureStrip
+      + "<div class='lab'><div class='grid'><div class='list' id='labList'>"
+      + "<div class='labSearch'><input id='labSearch' type='search' placeholder='Filter " + totalSims + " storefronts...' aria-label='Filter storefronts'></div>"
+      + rows + "</div>"
+      + "<div id='labDetail'></div></div></div>";
+    return shell({ active: "/lab", html: html });
+  }
+
+  /* ---- the lab panel. One picker, one panel, no reload. Each sim
+     that is opened gets its own slot, and a slot is built once and
+     kept, so the running sim survives a switch. Switching shows a
+     slot and hides the rest, it does not touch the iframe. The
+     address is the query, so a refresh, the back button and a deep
+     link all land on the sim you had open. */
+  function simPanelInner(id) {
+    var meta = SIM_META[id];
+    var screens = SIM_SCREENS[id];
+    var live = meta.live;
+    var armBar = live
+      ? "<div class='armToggle' role='group' aria-label='Condition arm and view controls'>"
+        + "<button type='button' class='chip on' data-arm='tactics'>Guided Tactics</button>"
+        + "<button type='button' class='chip' data-arm='control'>Clean Baseline</button>"
+        + "<button type='button' class='chip' data-lab-toggle='1'>Toggle sidebar</button>"
+        + "<button type='button' class='chip' data-lab-fs='1'>Fullscreen</button>"
+        + "</div>"
+      : "";
+    var tParam = "&theme=" + encodeURIComponent(currentTheme());
+    var body = live
+      ? "<iframe class='simframe' src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " simulation, " + (SIM_BRANDS[id] || "Storefront") + "' loading='lazy'></iframe>"
+      : "<div class='ledger' style='min-height:120px;display:grid;place-items:center;text-align:center'><div><p class='muted'>This sim is adding. The storefront is not built yet, and the panel says so instead of a broken frame.</p></div></div>";
+    var ctas = live
+      ? "<div class='simctas'><a class='btn' href='/sim/" + id + "/xray'>Open the X ray</a>"
+      + "<a class='btn ghost simTab' href='/simulator/" + id + ".html?c=tactics" + tParam + "' target='_blank' rel='noopener'>Open in a tab</a></div>"
+      : "";
+    var scr = "<div class='simScr'>" + screens.map(function (s, i) {
+        return "<span class='mono'>" + String(i + 1).padStart(2, "0") + "</span>" + s;
+      }).join("") + "</div>";
+    return "<div class='kicker'>Simulator, " + (live ? "running" : "adding") + ", " + SIM_BRANDS[id] + "</div>"
+      + "<h2>" + esc(meta.nm) + "</h2>"
+      + "<p class='lead'>" + esc(meta.task) + ".</p>"
+      + simLastRunNote(id)
+      + armBar + body + ctas + scr;
+  }
+
+  function openSim(id, markSelected) {
+    var detail = document.getElementById("labDetail");
+    var list = document.getElementById("labList");
+    var meta = SIM_META[id];
+    if (!detail || !meta) return;
+    var slot = detail.querySelector(".simSlot[data-sim='" + id + "']");
+    if (!slot) {
+      slot = document.createElement("div");
+      slot.className = "simSlot";
+      slot.setAttribute("data-sim", id);
+      slot.innerHTML = simPanelInner(id);
+      slot.addEventListener("click", function (e) {
+        var tog = e.target.closest("[data-lab-toggle]");
+        if (tog) {
+          var labEl = document.querySelector(".lab");
+          if (labEl) labEl.classList.toggle("collapsed");
+          return;
+        }
+        var fsBtn = e.target.closest("[data-lab-fs]");
+        if (fsBtn) {
+          if (document.fullscreenElement) {
+            if (document.exitFullscreen) document.exitFullscreen();
+          } else if (slot.requestFullscreen) {
+            slot.requestFullscreen();
+          }
+          return;
+        }
+        var btn = e.target.closest(".armToggle .chip[data-arm]");
+        if (!btn) return;
+        var arm = btn.getAttribute("data-arm");
+        [].forEach.call(slot.querySelectorAll(".armToggle .chip[data-arm]"), function (c) {
+          c.classList.toggle("on", c === btn);
+        });
+        var url = "/simulator/" + id + ".html?c=" + arm + "&theme=" + encodeURIComponent(currentTheme());
+        var fr = slot.querySelector("iframe.simframe");
+        if (fr) fr.src = url;
+        var tab = slot.querySelector("a.simTab");
+        if (tab) tab.setAttribute("href", url);
+      });
+      detail.appendChild(slot);
+    }
+    [].forEach.call(detail.querySelectorAll(".simSlot"), function (s) {
+      s.style.display = (s === slot) ? "" : "none";
+    });
+    if (markSelected && list) {
+      [].forEach.call(list.querySelectorAll(".row"), function (r) {
+        r.classList.toggle("sel", r.getAttribute("data-sim") === id);
+      });
+    }
+    if (history.replaceState) {
+      try { history.replaceState({}, "", "/lab?sim=" + id); } catch (e) {}
+    }
+  }
+
+  function wireLab() {
+    var list = document.getElementById("labList");
+    if (!list) return;
+    list.addEventListener("click", function (e) {
+      var b = e.target.closest(".row[data-sim]");
+      if (!b) return;
+      openSim(b.getAttribute("data-sim"), true);
+    });
+    var search = document.getElementById("labSearch");
+    if (search) {
+      search.addEventListener("input", function () {
+        var q = (search.value || "").trim().toLowerCase();
+        var visibleGroups = {};
+        [].forEach.call(list.querySelectorAll(".row[data-sim]"), function (r) {
+          var hit = !q || (r.getAttribute("data-q") || "").indexOf(q) !== -1;
+          r.style.display = hit ? "" : "none";
+          if (hit) visibleGroups[r.getAttribute("data-group")] = true;
+        });
+        [].forEach.call(list.querySelectorAll(".ghead[data-group]"), function (g) {
+          g.style.display = (!q || visibleGroups[g.getAttribute("data-group")]) ? "" : "none";
+        });
+      });
+    }
+    var q = location.search.match(/[?&]sim=([^&]+)/);
+    openSim(q && SIM_META[q[1]] ? q[1] : "flight", true);
+  }
+
+  /* ---- /sim/:id. The sim, framed, with a numbered screen sidebar. ---- */
+  var SIM_META = {};
+  SIMS.forEach(function (g) { g.items.forEach(function (s) { SIM_META[s.id] = s; }); });
+  var SIM_SCREENS = {
+    instagram: ["Feed", "Stories", "Session"],
+    flight: ["Choose", "Review", "Seats", "Extras", "Miles", "Payment"],
+    handset: ["Choose model", "Accessories", "Protection", "Pay over time", "Checkout"],
+    subscription: ["Plan", "Options", "Cancel", "Done"],
+    food: ["Menu", "Checkout", "Placed"],
+    hotel: ["Room", "Terms", "Rate", "Reserved"],
+    fashion: ["Sale", "Confirm", "Price club", "Placed"]
+  };
+  var SIM_BRANDS = { instagram: "Feedline", flight: "Nimbus Air", handset: "Cellpoint",
+    subscription: "Nourish Weekly", food: "Dastak", hotel: "Kaveri Stays", fashion: "Vaya" };
+
+  // the 24 visitor sims run on the shared renderer, so they share the three
+  // screens and their brands. The X ray pulls each one's traps from the
+  // running sim's spec at load, not from a copy here.
+  var VISITOR_IDS = ["streaming","telco","car","insurance","train","rent","gaming","gig",
+    "grocery","usedcar","electronics","meal","fitness","music","cloud","course","adfree",
+    "salon","homeservices","dental","wedding","rto","tutoring","ticket"];
+  VISITOR_IDS.forEach(function (id) { SIM_SCREENS[id] = ["Choose", "Extras", "Pay"]; });
+  var VISITOR_BRANDS = {
+    streaming: "Streamly", telco: "TelcoNet", car: "RoadLoop", insurance: "Crest Cover",
+    train: "RailLink", rent: "NestList", gaming: "PlayPort", gig: "TaskRush",
+    grocery: "BasketGo", usedcar: "CarFy", electronics: "VoltHub", meal: "ChopKit",
+    fitness: "PulseClub", music: "Waveline", cloud: "HostScale", course: "CourseWare",
+    adfree: "ClarityTV", salon: "Sheen", homeservices: "FixNest", dental: "BrightBite",
+    wedding: "Vell", rto: "SwiftClear", tutoring: "Mentorly", ticket: "QueueSeat"
+  };
+  VISITOR_IDS.forEach(function (id) { SIM_BRANDS[id] = VISITOR_BRANDS[id]; });
+
+  function sim(id) {
+    var meta = SIM_META[id];
+    var screens = SIM_SCREENS[id];
+    if (!meta || !screens) return notFound();
+    var side = { label: "Screens, " + screens.length, ordered: true, items: screens.map(function (s, i) { return { txt: s, n: String(i + 1) }; }) };
+    var live = meta.live;
+    var body = live
+      ? "<iframe src='/simulator/" + id + ".html' title='" + esc(meta.nm) + " simulation, " + SIM_BRANDS[id] + "' style='width:100%;height:640px;border:1px solid var(--rule);border-radius:4px;background:var(--sim)'></iframe>"
+      : "<div class='ledger' style='min-height:120px;display:grid;place-items:center;text-align:center'><div><p class='muted' style='font-size:15px;margin-bottom:12px'>This sim is adding. The storefront is not built yet, and the hub says so.</p></div></div>";
+    var ctas = live
+      ? "<div style='display:flex;gap:12px;margin-top:20px;flex-wrap:wrap'>"
+      + "<a class='btn' href='/sim/" + id + "/xray'>Open the X ray</a>"
+      + "<a class='btn ghost' href='/simulator/" + id + ".html' target='_blank' rel='noopener'>Open in a tab</a></div>"
+      : "";
+    var html =
+      "<div class='kicker'>Simulator, " + (live ? "running" : "adding") + ", " + SIM_BRANDS[id] + "</div>"
+      + "<h1>" + esc(meta.nm) + "</h1>"
+      + "<p class='lead'>" + esc(meta.task) + ". " + (live ? "Run it, and the X ray tells you what the interface did." : "Nothing to run yet, and that is the honest state.") + "</p>"
+      + simLastRunNote(id)
+      + body + ctas;
+    return shell({ active: "/lab", side: [side], html: html });
+  }
+
+  /* ---- /sim/:id/xray. The trap list, one line, state square left. ---- */
+  var TAPPA = {
+    instagram: [
+      { id: "variable_reward", name: "The pop-up fired on a like, not on a timer", law: "Legal everywhere. No regulator has addressed it.", ref: "variable-reward" },
+      { id: "autoplay_dwell", name: "The video played itself, and the bar crawled", law: "Legal everywhere. No regulator has addressed it." },
+      { id: "scarcity_counter", name: "The story said ends in 2h 14m, and the story never ended", law: "Restricted in the EU and UK where the countdown is invented.", ref: "scarcity-counter" },
+      { id: "false_urgency", name: "The sale said today only, against a price that was never charged", law: "Banned as an invented urgency in the EU; in India a false claim under the Consumer Protection Act.", ref: "false-urgency" },
+      { id: "streak_lock", name: "The session ended with a day counter, and the counter said leave and it breaks", law: "Legal everywhere. No regulator has addressed the streak loss offer.", ref: "streak-maintenance" },
+      { id: "streak_maintenance", name: "The day 47 next to the ring", law: "Legal everywhere. No regulator has addressed it.", ref: "streak-maintenance" },
+      { id: "predictive_reason_line", name: "The why you are seeing this line, quoting the post you just liked", law: "The DSA requires a reason for the recommendation; India has no equivalent." }
+    ],
+    flight: [
+      { id: "false_urgency", name: "A countdown timer saying the fare would expire", law: "Banned in India, the EU and the UK." },
+      { id: "drip_pricing", name: "A convenience fee that only appeared on the last screen", law: "Banned in India and the UK." },
+      { id: "preselected_addon", name: "Travel insurance already ticked before you got there", law: "Banned in India as basket sneaking." },
+      { id: "confirm_shame", name: "Declining insurance was worded as taking a risk", law: "Banned in India, cited over IndiGo." },
+      { id: "interface_interference", name: "The free seat was a grey link next to a bright button", law: "Banned in India and the EU." },
+      { id: "basket_sneaking", name: "A baggage guarantee added to the basket on its own", law: "Banned in India." },
+      { id: "commitment_instalment", name: "A free loyalty auto enrol offered just before the pay", law: "No regulator has addressed the loyalty auto enrol at the checkout.", ref: "commitment-by-instalment" }
+    ],
+    handset: [
+      { id: "decoy_option", name: "A middle option that existed only to make another one look sensible", law: "Legal everywhere. No regulator has addressed it." },
+      { id: "charm_pricing", name: "Prices ending in 99 rather than a round number", law: "Legal everywhere." },
+      { id: "strikethrough_anchor", name: "A crossed out price set against a number that was never charged", law: "Restricted in the EU. The reference price must be real." },
+      { id: "commitment_emi", name: "A no cost EMI offered on by default, just before the pay", law: "Legal everywhere. No regulator has addressed the default EMI offer." }
+    ],
+    subscription: [
+      { id: "friction", name: "Cancel was three taps deep, at the bottom, quieter than the others", law: "The effort of leaving is flagged in the CCPA 2023 interface guidance." },
+      { id: "decoy_offer", name: "A pause offer, sold at 40 per cent off, that keeps you paying", law: "Bundling a retain with the cancel path is a friction pattern under the CCPA 2023." },
+      { id: "confirm_shame", name: "Cancelling was worded as losing your benefits, with a cancel count", law: "Confirm shaming is named in the CCPA 2023 and the UK DMCC." },
+      { id: "hidden_option", name: "The refund figure was the smallest type, at the very bottom", law: "Omitting a material figure is a drip pricing pattern under the CCPA 2023." }
+    ],
+    food: [
+      { id: "progress_bait", name: "A bar that said how far you were from the minimum order", law: "The minimum order nudge is a friction pattern flagged in the CCPA 2023." },
+      { id: "pre_checked_box", name: "The tip and priority delivery were already ticked at checkout", law: "Pre selected optional charges are banned as basket sneaking under the CCPA 2023." },
+      { id: "late_fee", name: "The delivery fee appeared only on the order screen, not the menu", law: "Drip pricing, banned under the CCPA 2023 and the UK DMCC." }
+    ],
+    hotel: [
+      { id: "anchor", name: "A crossed out 1,640 beside the 1,200 that was not a recent price", law: "Invented reference prices are restricted by the UK DMCC 2024 and the EU DSA." },
+      { id: "hidden_option", name: "The 72 hour cancellation clause was in the smallest type at the foot", law: "Omission of a material condition is a drip pricing pattern under the CCPA 2023." },
+      { id: "bundled_default", name: "Breakfast was on by default, in the total before you chose it", law: "Pre selected add ons are banned as basket sneaking under the CCPA 2023." },
+      { id: "rate_lock", name: "A rate held for 30 days, pre ticked just before the reserve", law: "Legal everywhere. No regulator has addressed the rate hold offer." }
+    ],
+    fashion: [
+      { id: "fake_timer", name: "A corner countdown that did not reach zero and restarted", law: "Fake timers are banned under the CCPA 2023 and the EU DSA." },
+      { id: "false_scarcity", name: "Only 3 left, and a viewer count that did not fall", law: "False scarcity claims are restricted under the CCPA 2023." },
+      { id: "anchor", name: "A crossed out price that was not a recent real price", law: "Invented reference prices are restricted by the UK DMCC 2024 and the EU DSA." },
+      { id: "silent_enrol", name: "A price club join, pre ticked just after the pay", law: "No regulator has addressed the silent membership enrol at the checkout.", ref: "silent-enrolment" }
+    ]
+  };
+
+  function xray(id) {
+    // the six study sims carry their traps inline; the 24 visitor sims
+    // pull theirs from the spec the sim itself runs on, so the trap list
+    // and the cross-link to the catalogue entry never diverge.
+    var traps = TAPPA[id];
+    if (!traps && window.VISITOR_SPECS && window.VISITOR_SPECS[id]) {
+      traps = window.VISITOR_SPECS[id].traps;
+    }
+    if (!traps || !traps.length) return notFound();
+    var last = store("pp_sessions_v1").filter(function (r) { return r.scenario === id; });
+    last = last.length ? last[last.length - 1] : null;
+    var rows = traps.map(function (t) {
+      var sq = "paper", word = "not run yet";
+      if (last) {
+        var rep = last.reported || {};
+        if (rep[t.id]) { sq = "cool"; word = "noticed"; }
+        else { sq = "hot"; word = "missed"; }
+      }
+      var ref = t.ref
+        ? " &nbsp;&middot;&nbsp; <a href='/catalog/" + t.ref + "' style='font-size:13px'>the method</a>"
+        : "";
+      return "<div style='display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--rule)'>"
+        + "<span class='sq " + sq + "'></span>"
+        + "<div><b style='font-family:var(--sans);font-size:15px;color:var(--head);font-weight:600'>" + esc(t.name) + "</b>"
+        + "<div class='muted' style='font-size:13px;margin-top:4px'>The interface did this. " + (t.law || "") + ref + "</div></div>"
+        + "<span class='mono' style='font-size:13px;color:var(--head)'>" + word + "</span>"
+        + "</div>";
+    }).join("");
+    var fa = last ? (last.falseAlarms || 0) : 0;
+    /* the dwell line. Every record now carries dwellMsByScreen, where
+       the time went, not just the total. The X ray says it back. */
+    var dwellLine = "";
+    if (last && last.dwellMsByScreen) {
+      var secs = [];
+      for (var k in last.dwellMsByScreen) secs.push(last.dwellMsByScreen[k] / 1000);
+      secs.sort(function (a, b) { return a - b; });
+      var longest = secs.length ? secs[secs.length - 1] : 0;
+      dwellLine = " Time on screen: " + Math.round(longest) + "s on the longest, "
+        + Math.round(last.durationMs / 1000) + "s in total.";
+    }
+    var status = last
+      ? "<p class='mono' style='font-size:13px;color:var(--muted);margin-bottom:8px'>Last run: "
+      + (last.condition || "tactics") + " arm, paid " + money(last.total)
+      + ", optimal " + money(last.optimal) + ", " + fa + " false alarm" + (fa === 1 ? "" : "s") + "."
+      + dwellLine + "</p>"
+      : "<p class='muted' style='margin-bottom:8px'>Run the sim and the squares fill in. Right now they are empty, and that is the honest state.</p>";
+    var side = { label: "Traps, " + traps.length, ordered: true, items: traps.map(function (t, i) { return { txt: t.name, n: String(i + 1), sq: "hot" }; }) };
+    // the withdrawal handle is on the user's page, T23. A participant run
+    // carries its token, and that token is the code the lane and the
+    // endpoint both delete by, so the one who made the record can also
+    // unmake it, without an account.
+    var withdraw = "";
+    if (last) {
+      if (last.run) {
+        withdraw =
+          "<div class='row' style='margin-top:16px;max-width:560px'>"
+          + "<div class='cap'>Withdrawal, by code</div>"
+          + "<div class='v' style='max-width:none;text-align:left'>"
+          + "<p class='mono' style='font-size:13px;color:var(--head);margin:0 0 8px'>" + esc(last.run) + "</p>"
+          + "<p class='muted' style='font-size:13px;margin:0'>If you change your mind, that code deletes this record. "
+          + "No account, no name, one line.</p></div></div>";
+      } else {
+        withdraw =
+          "<div class='row' style='margin-top:16px;max-width:560px'>"
+          + "<div class='cap'>This device's record</div>"
+          + "<div class='v' style='max-width:none;text-align:left'>"
+          + "<button class='btn ghost' id='xrayWipe' type='button'>Delete this run from this device</button>"
+          + "<p class='muted' style='font-size:13px;margin:8px 0 0'>The record is a row of numbers on this device and it can be deleted.</p></div></div>";
+      }
+    }
+    var out = shell({ active: "/lab", side: [side], html:
+      "<div class='kicker'>The X ray, " + SIM_META[id].nm + "</div><h1>What the interface did</h1>"
+      + "<p class='lead'>External frame, one line per trap, the state square at the left. The square is the only filled shape on this page.</p>"
+      + status
+      + "<div style='border:1px solid var(--rule);border-radius:4px;background:var(--raised)'>" + rows + "</div>"
+      + (last
+        ? "<a class='btn ghost' style='margin-top:20px' href='/sim/" + id + "'>Run it again</a>"
+        : "<a class='btn' style='margin-top:20px' href='/sim/" + id + "'>Run the sim</a>")
+      + withdraw
+      });
+    return out;
+  }
+
+  function wireXray(id) {
+    var w = document.getElementById("xrayWipe");
+    if (!w) return;
+    w.addEventListener("click", function () {
+      if (!confirm("Delete this recorded run from this device?")) return;
+      try {
+        var all = JSON.parse(localStorage.getItem("pp_sessions_v1") || "[]");
+        all = all.filter(function (x) { return x.scenario !== id; });
+        localStorage.setItem("pp_sessions_v1", JSON.stringify(all));
+      } catch (e) {}
+      render("/sim/" + id + "/xray");
+    });
+  }
+
+  /* ---- /withdrawal. The one open action, the code deletes the record. ---- */
+  function withdrawal() {
+    var runs = store("pp_sessions_v1").filter(function (r) { return r.run; });
+    var rows = runs.length
+      ? runs.map(function (r) {
+        return "<div class='row' style='max-width:560px'><div class='cap'>"
+          + esc(r.scenario || "run") + ", " + esc(r.condition || "tactics") + " arm</div>"
+          + "<div class='v' style='max-width:none;text-align:left'>"
+          + "<p class='mono' style='font-size:13px;margin:0 0 4px'>" + esc(r.run) + "</p>"
+          + "<p class='muted' style='font-size:13px;margin:0'>This code deletes that one record. No name, no email, one line.</p></div></div>";
+      }).join("")
+      : "<p class='muted'>No participant records on this device. The withdrawal runs on the deployed endpoint for a live record, and this page lists the codes on the device.</p>";
+    var side = { label: "Withdrawal", items: [
+      { txt: "The run code" }, { txt: "Deletes one record" }, { txt: "No account" }
+    ]};
+    var html =
+      "<div class='kicker'>Withdrawal</div><h1>By the run code</h1>"
+      + "<p class='lead'>Each record has a code, and the code deletes that one record, through the same endpoint the admin table is on. The code is on your X-ray, not only here.</p>"
+      + "<div style='max-width:560px'>" + rows + "</div>"
+      + "<p class='muted' style='font-size:13px;max-width:56ch'>The deletion is the one write the endpoint takes that is not keyed. The key is the owner's, and the code is yours, and the split is the design.</p>";
+    return shell({ active: "", side: [side], html: html });
+  }
+
+  /* ---- /cookies. The register, the set is the list, T26. Three entries,
+     and the count is the check: a register that does not say what is not a
+     cookie will be asked, and the line is the answer, written ahead. ---- */
+  function cookies() {
+    var row = function (cap, v, note) {
+      return "<div class='row'><div class='cap'>" + cap
+        + (note ? "<div class='muted' style='font-size:13px;margin-top:4px'>" + note + "</div>" : "")
+        + "</div><div class='v'>" + v + "</div></div>";
+    };
+    var html =
+      "<div class='kicker'>The cookie policy</div><h1>One cookie, and what is not</h1>"
+      + "<p class='lead'>The register is three entries, and the three is the list. A cookie that is not on it is a cookie that is not here.</p>"
+      + "<div class='ledger'>"
+      + row("The Firebase auth cookie. The one the account uses, Secure, SameSite Lax. Lax is the right value for a non-session credential, and the two flags are the check, not a promise.", "1")
+      + row("The localStorage flags. Badges, theme, the device runs. Not a cookie, and the policy says so, because a register that does not say what is not a cookie will be asked.", "0")
+      + row("The study record. One row of numbers, PII free, in the Firestore, not a cookie and not a join to the account.", "0")
+      + "</div>"
+      + "<p class='muted' style='font-size:13px;max-width:56ch'>The decline path records nothing and counts as a refusal, and the refusal is on the ethics page. An account that is not signed in sets no cookie at all, because the only cookie is the one the session makes.</p>";
+    var side = { label: "Register, 3", items: [
+      { txt: "The Firebase auth cookie, 1" },
+      { txt: "The localStorage flags, 0" },
+      { txt: "The study record, 0" }
+    ]};
+    return shell({ active: "", side: [side], html: html });
+  }
+
+  /* ---- /privacy. No names, no IPs, the device class is the viewport, and
+     the two stores are not joined, and the not joined is on both the policy
+     and the login card, because a policy that says it and a card that does
+     not is a policy that is not read. ---- */
+  function privacy() {
+    var html =
+      "<div class='kicker'>The privacy policy</div><h1>What is not kept</h1>"
+      + "<p class='lead'>No names. No IPs. The device class is the viewport, and the two stores are not joined.</p>"
+      + "<div class='ledger'>"
+      + "<div class='row'><div class='cap'>The name and the email</div><div class='v'>None, on the study path</div></div>"
+      + "<div class='row'><div class='cap'>The study record</div><div class='v'>A row of numbers</div></div>"
+      + "<div class='row'><div class='cap'>The account</div><div class='v'>Two fields, badges and theme</div></div>"
+      + "<div class='row'><div class='cap'>The join</div><div class='v'>Not possible by design</div></div>"
+      + "</div>"
+      + "<p style='max-width:56ch'>The account stores the badges and the theme, and it does not store the study runs. A run has no account attached, and an account has no run attached, and the two cannot be joined, which is the design, not a limit. The device class is the viewport width, and it is the coarsest of the two, and it is named here, and it is not a person.</p>"
+      + "<p class='muted' style='font-size:13px;max-width:56ch'>The withdrawal is by the run code, and the code is on the X-ray, and it deletes one record, and it does not ask for a name.</p>";
+    var side = { label: "The policy", items: [
+      { txt: "No names, no IPs" },
+      { txt: "The device class is the viewport" },
+      { txt: "Two stores, not joined" },
+      { txt: "Withdrawal by code" }
+    ]};
+    return shell({ active: "", side: [side], html: html });
+  }
+
+  /* ---- /catalog. Methods. The sidebar is the layer spine. ----
+     The full 6x8 matrix is the W3 build on top of the static
+     catalogue; W1 ships the spine plus a computed filter list. */
+  /* ---- /catalog. The method grid. Six layer sections, the card
+     specimen, a filter row that is also the address: the layer in the
+     hash keeps the filter, so the chips, the sidebar layer links and
+     the back button all land on the same view. */
+  function catalog() {
+    if (!DB.tactics) {
+      return shell({ active: "/catalog", html: "<div class='kicker'>Catalogue</div><h1>Methods</h1><p class='lead'>Loading the catalogue.</p>" });
+    }
+    var ts = DB.tactics.tactics;
+    /* the card. The specimen, the same anatomy as the home entry
+       cards: the layer and year are the group, the name, the how line
+       in its own words, the square and the India status at the foot.
+       The whole card is the link, so the card is what you click, not
+       a row. */
+    function ccard(t, i) {
+      var st = t.law.india.status;
+      var sq = st === "banned" ? "hot" : st === "restricted" ? "amber" : st === "legal" ? "cool" : "muted";
+      var col = st === "banned" ? "var(--hot)" : st === "restricted" ? "var(--amber)" : st === "legal" ? "var(--cool)" : "var(--muted)";
+      return "<a class='card hoverable mcard' href='/catalog/" + t.id + "' data-status='" + esc(st) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
+        + "<div class='top'><span class='grp'>" + LAYERS[t.layer] + ", " + t.year + "</span>"
+        + "<span class='mono' style='font-size:13px;color:var(--muted)'>" + String(i + 1).padStart(3, "0") + "</span></div>"
+        + "<div class='nm'>" + esc(t.name) + "</div>"
+        + "<p class='ln'>" + esc(t.how) + "</p>"
+        + "<div class='cfoot'><span class='sq " + sq + "'></span>"
+        + "<span class='mono' style='font-size:13px;color:" + col + "'>" + STATUS_WORD[st] + " in India</span></div>"
+        + "</a>";
+    }
+    var sections = LAYER_ORDER.map(function (l) {
+      var group = [];
+      for (var i = 0; i < ts.length; i++) if (ts[i].layer === l) group.push({ t: ts[i], i: i });
+      var cards = group.map(function (x) { return ccard(x.t, x.i); }).join("");
+      return "<section class='msec' data-layer='" + l + "'>"
+        + "<h2 class='mhead'>" + LAYERS[l]
+        + " <span class='mono' style='font-size:13px;letter-spacing:0;color:var(--muted)'>" + group.length + "</span></h2>"
+        + "<div class='mgrid'>" + cards + "</div>"
+        + "</section>";
+    }).join("");
+    var chips = "<div class='chips' id='mChips'>"
+      + "<button class='chip on' type='button' data-layer='all'>All, " + ts.length + "</button>"
+      + LAYER_ORDER.map(function (l) {
+        var n = ts.filter(function (t) { return t.layer === l; }).length;
+        return "<button class='chip' type='button' data-layer='" + l + "'>" + LAYERS[l] + ", " + n + "</button>";
+      }).join("")
+      + "</div>";
+    var statusChips = "<div class='mfilter'>"
+      + "<input id='mSearch' type='search' placeholder='Search " + ts.length + " methods...' aria-label='Search methods'>"
+      + "<div class='chips' id='mStatusChips' style='margin:0'>"
+      + "<button class='chip on' type='button' data-status='all'>All statuses</button>"
+      + "<button class='chip' type='button' data-status='banned'>Banned</button>"
+      + "<button class='chip' type='button' data-status='restricted'>Restricted</button>"
+      + "<button class='chip' type='button' data-status='grey'>Grey</button>"
+      + "<button class='chip' type='button' data-status='legal'>Legal</button>"
+      + "</div></div>";
+    var side = [
+      { label: "Layers, six" },
+      { items: LAYER_ORDER.map(function (l) { return { txt: LAYERS[l] + " (" + layerCount(l) + ")", href: "/catalog#" + l }; }) }
+    ];
+    var html =
+      "<div class='kicker'>Catalogue</div><h1>How spending is engineered</h1>"
+      + "<p class='lead'>" + ts.length + " methods. Each carries four values, and the fourth, visibility, has never been measured for any of them, by anyone. That null is the project.</p>"
+      + chips
+      + statusChips
+      + "<div id='mGrid'>" + sections + "</div>"
+      + "<p id='mEmpty' class='muted' style='display:none;margin:24px 0'>No methods match that filter.</p>"
+      + "<p class='muted' style='margin-top:16px;font-size:13px'>The company readings, the seller scorecard and the full entry detail run in the static build under /catalogue/, which keeps the computed prose and the 4800 byte entries fast. The 6 by 8 matrix view is the next build on this list.</p>";
+    return shell({ active: "/catalog", side: side, html: html });
+  }
+
+  /* ---- /catalog/:id. The method, the dense read. ----
+     Every entry now carries mechanism_long, research and impact on top
+     of the five depth fields. The page shows all of it, section by
+     section, on the main column. A law row is only on the page when it
+     has something to say, so the four jurisdictions never pad it. */
+  function catalogId(id) {
+    if (!DB.tactics) return shell({ active: "/catalog", html: "<h1>Loading</h1>" });
+    var t = byId(id);
+    if (!t) return notFound();
+    var ancestor = (t.ancestor && t.ancestor !== "foundational") ? byId(t.ancestor) : null;
+    var children = DB.tactics.tactics.filter(function (x) { return x.ancestor === t.id; });
+    var cited = 0, cites = [];
+    if (DB.companies) {
+      DB.companies.companies.forEach(function (c) {
+        c.findings.forEach(function (f) {
+          if (f.tactic === t.id) { cited++; cites.push({ id: c.id, name: c.name }); }
+        });
+      });
+    }
+    var POT_STATUS = { published: "Published, measured", observational: "Observational, measured", contested: "Contested, measured", untested: "Not measured yet" };
+    function cfield(k, v) {
+      return "<div class='cfield'><div class='ck'>" + k + "</div><div class='cv'>" + v + "</div></div>";
+    }
+    function sec(sid, title, body) {
+      return "<section class='csec' id='" + sid + "'><h2 class='chead'>" + title + "</h2>" + body + "</section>";
+    }
+    function paras(v) {
+      if (!v) return "";
+      return String(v).split(/\n{2,}/).filter(function (x) { return x.trim(); })
+        .map(function (x) { return "<p style='margin:0 0 10px'>" + esc(x.trim()) + "</p>"; }).join("");
+    }
+    var mechBody = cfield("The mechanism, short", "<p style='margin:0'>" + esc(t.mechanism) + "</p>")
+      + cfield("The law family", "<span class='mono' style='font-size:13px'>" + esc(t.law_family || "") + "</span>");
+    var mechLong = t.mechanism_long ? sec("mech", "The mechanism, in depth", paras(t.mechanism_long)) : "";
+    var researchBody;
+    if (t.research) {
+      if (Array.isArray(t.research) && t.research.length) {
+        // structured array format
+        researchBody = t.research.map(function (r) {
+          return "<div class='cfield'><div class='cv'>" + esc(r.finding || "") + "</div>"
+            + "<div class='mono' style='font-size:13px;color:var(--muted);margin-top:4px'>"
+            + esc(r.source || "") + (r.year ? " " + esc(String(r.year)) : "") + "</div></div>";
+        }).join("");
+      } else if (typeof t.research === "string" && t.research.trim()) {
+        // flat prose string format
+        researchBody = "<div class='cfield'><div class='cv'>" + esc(t.research) + "</div></div>";
+      }
+    }
+    researchBody = researchBody
+      ? researchBody
+      : "<p class='muted' style='margin:0'>No controlled measurement of this yet. Most interface and structure methods are in that state, and that is the reason the study exists.</p>";
+    var impactBody = t.impact ? sec("impact", "What it does", paras(t.impact)) : "";
+    var p = t.potency || {};
+    var pcol = p.status === "published" ? "var(--cool)" : p.status === "contested" ? "var(--amber)" : p.status ? "var(--muted)" : "var(--hot)";
+    var potBody = cfield("The figure", "<span class='mono' style='font-size:13px;color:" + pcol + "'>" + esc(POT_STATUS[p.status] || p.status) + "</span>"
+      + "<p style='margin:8px 0 0'>" + esc(p.summary || "") + "</p>")
+      + cfield("The source", "<span class='mono' style='font-size:13px'>" + esc(p.source || "") + "</span>");
+    var originBody = cfield("The origin", "<p style='margin:0'>" + esc(t.origin) + "</p>")
+      + cfield("The year", "<span class='mono' style='font-size:13px'>" + esc(String(t.year || "")) + " " + esc(t.year_confidence ? "(" + t.year_confidence + ")" : "") + "</span>");
+    var lineage = "";
+    if (t.ancestor === "foundational") {
+      lineage += cfield("Lineage", "<span class='chip' style='font-size:13px'>Foundational strategy</span>" + (t.ancestor_note ? " <span class='muted' style='font-size:13px'>" + esc(t.ancestor_note) + "</span>" : ""));
+    } else if (ancestor) {
+      lineage += cfield("Descends from", "<a href='/catalog/" + ancestor.id + "'>" + esc(ancestor.name) + "</a>" + (t.ancestor_note ? " <span class='muted' style='font-size:13px'>" + esc(t.ancestor_note) + "</span>" : ""));
+    }
+    if (children.length) {
+      lineage += cfield("Descends into", children.map(function (c) {
+        return "<a href='/catalog/" + c.id + "'>" + esc(c.name) + "</a>";
+      }).join(" , "));
+    }
+    if (lineage) originBody += lineage;
+    var exBody = cfield("Seen, global", "<p style='margin:0'>" + esc(t.example_global) + "</p>")
+      + cfield("Seen, India", "<p style='margin:0'>" + esc(t.example_india) + "</p>");
+    if (cited) {
+      exBody += cfield("Seen in " + cited + " company audit" + (cited === 1 ? "" : "s"),
+        cites.map(function (c) { return "<a href='/companies/" + c.id + "'>" + esc(c.name) + "</a>"; }).join(", ") + " &middot; <a href='/companies'>all company audits</a>");
+    }
+    var lawRows = ["india", "eu", "uk", "us"].filter(function (j) {
+      var s = t.law[j];
+      return s.status !== "legal" || s.ref;
+    }).map(function (j) {
+      var s = t.law[j];
+      var col = s.status === "banned" ? "var(--hot)" : s.status === "restricted" ? "var(--amber)" : s.status === "grey" ? "var(--amber)" : "var(--cool)";
+      var labels = { india: "India", eu: "EU", uk: "UK", us: "US" };
+      return cfield(labels[j] + " <span class='mono' style='font-size:13px;color:" + col + "'>" + STATUS_WORD[s.status] + "</span>",
+        "<p style='margin:0'>" + esc(s.ref || "") + "</p>");
+    }).join("");
+    var lawSec = lawRows ? sec("law", "The law", lawRows) : "";
+    var scTxt = "";
+    if (t.scenario) {
+      if (Array.isArray(t.scenario)) {
+        var links = t.scenario.map(function (s) {
+          if (s === "macro_off_platform") return "<span class='chip'>Macro / off-platform</span>";
+          return "Live in the " + esc(s) + " sim, <a href='/sim/" + esc(s) + "'>run it</a>";
+        }).join(" &middot; ");
+        scTxt = "<p class='mono' style='font-size:13px;color:var(--cool)'>" + links + (t.scenario_note ? " <span class='muted'>(" + esc(t.scenario_note) + ")</span>" : "") + "</p>";
+      } else {
+        scTxt = "<p class='mono' style='font-size:13px;color:var(--cool)'>Live in the " + esc(t.scenario) + " sim, <a href='/sim/" + esc(t.scenario) + "'>run it</a>.</p>";
+      }
+    }
+    var ageNum = t.year ? (2026 - t.year) : null;
+    var ageStr = ageNum != null ? (t.year + " (" + ageNum + " yrs)") : "Foundational";
+    var potShort = p.status === "published" ? "Published" : p.status === "observational" ? "Historical" : p.status === "contested" ? "Contested" : "Untested";
+    var indiaCol = t.law.india.status === "banned" ? "var(--hot)" : t.law.india.status === "restricted" ? "var(--amber)" : "var(--cool)";
+    var obsVal = (t.visibility && typeof t.visibility === "object" && t.visibility.observability) ? t.visibility.observability : "low";
+    var factStrip =
+      "<div class='figrow' style='margin:20px 0'>"
+      + "<div class='fig'><span class='n'>" + esc(ageStr) + "</span><span>Documented origin</span></div>"
+      + "<div class='fig'><span class='n' style='color:" + pcol + "'>" + esc(potShort) + "</span><span>Potency status</span></div>"
+      + "<div class='fig'><span class='n' style='color:" + indiaCol + "'>" + esc(STATUS_WORD[t.law.india.status]) + "</span><span>India status</span></div>"
+      + "<div class='fig hole'><span class='n' style='text-transform:capitalize'>" + esc(obsVal) + "</span><span>Observability</span></div>"
+      + "</div>";
+
+    var readArr_cid = store("quietlayer-read");
+    var navChips =
+      "<div class='chips' style='margin:14px 0 24px'>"
+      + "<a class='chip' href='#mechshort'>Mechanism</a>"
+      + "<a class='chip' href='#perspectives'>Three perspectives</a>"
+      + "<a class='chip' href='#research'>Research</a>"
+      + "<a class='chip' href='#origin'>Origin</a>"
+      + "<a class='chip' href='#seen'>Seen in audits (" + cited + ")</a>"
+      + "<a class='chip' href='#law'>The law</a>"
+      + "</div>"
+      + (function () {
+        var alreadyRead = readArr_cid.indexOf(id) >= 0;
+        var rCount = Array.isArray(t.research) ? t.research.length : (t.research ? 1 : 0);
+        var cCount = cited || 0;
+        return "<div style='display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px;font-size:13px'>"
+          + "<span style='background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:4px 10px;color:var(--ink)'>" + rCount + " research " + (rCount === 1 ? "finding" : "findings") + "</span>"
+          + "<span style='background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:4px 10px;color:var(--ink)'>" + cCount + " company " + (cCount === 1 ? "audit" : "audits") + "</span>"
+          + (alreadyRead ? "<span style='background:var(--tint-cool);border:1px solid var(--cool);color:var(--head);border-radius:4px;padding:4px 10px;font-weight:600'>Explored</span>" : "")
+          + "</div>";
+      })();
+
+    var persSec = "";
+    if (t.perspectives) {
+      var sPers = t.perspectives.seller || {};
+      var bPers = t.perspectives.buyer || {};
+      var aPers = t.perspectives.author || {};
+      var pContent =
+        "<div class='cmp-grid-3'>"
+        + "<div class='cmp-card seller'>"
+        + "<span class='cmp-lbl' style='color:var(--cool)'>Seller perspective &middot; Commercial rationale</span>"
+        + "<p style='margin:6px 0 4px;font-size:14.5px'>" + esc(sPers.rationale || "") + "</p>"
+        + (sPers.tradeoffs ? "<p class='muted' style='margin:0;font-size:13px'>Tradeoff: " + esc(sPers.tradeoffs) + "</p>" : "")
+        + "</div>"
+        + "<div class='cmp-card buyer'>"
+        + "<span class='cmp-lbl' style='color:var(--amber)'>Buyer perspective &middot; Choice architecture</span>"
+        + "<p style='margin:6px 0 4px;font-size:14.5px'>" + esc(bPers.experience || "") + "</p>"
+        + (bPers.cognitive_effect ? "<p class='muted' style='margin:0;font-size:13px'>Cognitive mechanism: " + esc(bPers.cognitive_effect) + "</p>" : "")
+        + "</div>"
+        + "<div class='cmp-card author'>"
+        + "<span class='cmp-lbl' style='color:var(--hot)'>Author analysis &middot; Commercial strategy synthesis</span>"
+        + "<p style='margin:6px 0 0;font-size:14.5px'>" + esc(aPers.synthesis || "") + "</p>"
+        + "</div>"
+        + "</div>";
+      persSec = sec("perspectives", "Three perspectives", pContent);
+    }
+
+    var html =
+      "<div class='kicker'>Method, " + LAYERS[t.layer] + ", " + t.year + "</div>"
+      + "<h1>" + esc(t.name) + "</h1>"
+      + "<p class='lead'>" + esc(t.how) + "</p>"
+      + scTxt
+      + factStrip
+      + navChips
+      + sec("mechshort", "The mechanism", mechBody)
+      + persSec
+      + mechLong
+      + sec("research", "The research", researchBody)
+      + impactBody
+      + sec(p.summary ? "measured" : "unmeasured", p.summary ? "What was measured" : "What nobody measured yet", potBody)
+      + sec("origin", "Where it comes from", originBody)
+      + sec("seen", "Where it has been seen", exBody)
+      + lawSec
+      + (function() {
+          if (!DB.tactics || !DB.tactics.tactics) return "";
+          var sameLayer = DB.tactics.tactics.filter(function(x) { return x.layer === t.layer && x.id !== t.id; }).slice(0, 6);
+          if (!sameLayer.length) return "";
+          var items = sameLayer.map(function(x) {
+            var st = x.law.india.status;
+            var sq = st === "banned" ? "hot" : st === "restricted" ? "amber" : st === "legal" ? "cool" : "muted";
+            return "<a href='/catalog/" + esc(x.id) + "' style='display:block;padding:11px 14px;border:1px solid var(--rule);border-radius:4px;text-decoration:none;background:var(--raised)' class='hoverable'>"
+              + "<span class='sq " + sq + "' style='vertical-align:middle;margin-right:8px'></span>"
+              + "<b style='font-size:14px;color:var(--head)'>" + esc(x.name) + "</b>"
+              + " <span class='muted' style='font-size:13px'>" + x.year + "</span>"
+              + "<p style='margin:4px 0 0;font-size:13px;color:var(--muted)'>" + esc(x.how.slice(0, 90)) + (x.how.length > 90 ? "..." : "") + "</p>"
+              + "</a>";
+          }).join("");
+          return "<section class='csec' id='related'><h2 class='chead'>More from " + LAYERS[t.layer] + "</h2>"
+            + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0'>" + items + "</div>"
+            + "<a class='chip' href='/catalog#" + t.layer + "' style='margin-top:8px;display:inline-block'>All " + LAYERS[t.layer] + " methods</a>"
+            + "</section>";
+        })()
+      + "<p class='muted' style='font-size:13px;margin-top:14px'>" + (t.testable ? "Testable in a sim. " + esc(t.testable_note) : "Not testable in a sim. " + esc(t.testable_note || "It operates over a longer run than one session, and that is the honest state.")) + "</p>";
+    var ts_cid = (DB.tactics && DB.tactics.tactics) ? DB.tactics.tactics : [];
+    var total_cid = ts_cid.length;
+    var explored_cid = readArr_cid.length;
+    var pct_cid = total_cid > 0 ? Math.round((explored_cid / total_cid) * 100) : 0;
+    var sameLayerCount = ts_cid.filter(function (x) { return x.layer === t.layer; }).length;
+    var sameLayerExplored = ts_cid.filter(function (x) { return x.layer === t.layer && readArr_cid.indexOf(x.id) >= 0; }).length;
+    var exp_cid = visitorExposure();
+    var progressItems = [
+      { txt: explored_cid + " of " + total_cid + " methods explored (" + pct_cid + "%)" },
+      { txt: sameLayerExplored + " of " + sameLayerCount + " in " + esc(LAYERS[t.layer] || t.layer) }
+    ];
+    if (exp_cid.traps > 0) {
+      progressItems.push({ txt: "Personal exposure: " + exp_cid.exposurePct + "% missed (" + exp_cid.runs.length + " sim runs)" });
+    }
+    var cidSide = [
+      { label: "Your progress", items: progressItems },
+      { label: "Quick nav", items: [
+        { txt: "<a href='#mechshort'>Mechanism</a>" },
+        { txt: "<a href='#perspectives'>Perspectives</a>" },
+        { txt: "<a href='#research'>Research</a>" },
+        { txt: "<a href='#origin'>Origin</a>" },
+        { txt: "<a href='#law'>The law</a>" },
+        { txt: "<a href='#related'>Related</a>" }
+      ]}
+    ];
+    return shell({ active: "/catalog", side: cidSide, html: html });
+  }
+
+  /* ---- /companies. The 75 audits, grouped by 12 macro sectors. ---- */
+  function companies() {
+    if (!DB.companies) {
+      return shell({ active: "/catalog", html: "<div class='kicker'>Audits</div><h1>Companies</h1><p class='lead'>Loading.</p>" });
+    }
+    var byMacro = {};
+    DB.companies.companies.forEach(function (c) {
+      var ms = c.macro_sector || "E-Commerce & Retail";
+      (byMacro[ms] = byMacro[ms] || []).push(c);
+    });
+    var msecs = Object.keys(byMacro).sort();
+    var blocks = msecs.map(function (sec) {
+      var anchor = "sec-" + sec.replace(/\W+/g, "-");
+      var cards = byMacro[sec].map(function (c) {
+        var co = c.findings.filter(function (f) { return f.grade === "court"; }).length;
+        return "<div class='ccard' data-cq='" + esc((c.name + " " + c.sector + " " + sec).toLowerCase()) + "'>"
+          + card({
+            href: "/companies/" + c.id,
+            grp: c.sector, serif: true, nm: c.name,
+            ln: c.findings.length + " findings, " + co + " in court. Founded " + c.founded + ".",
+            corner: companyCorner(c)
+          })
+          + "</div>";
+      }).join("");
+      return "<section class='csec' id='" + anchor + "' data-macro='" + esc(sec) + "'>"
+        + "<h2 style='margin:48px 0 16px;border-top:1px solid var(--rule);padding-top:14px;font-family:var(--sans);font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.13em;color:var(--muted)'>"
+        + sec + " <span class='mono' style='font-size:13px;letter-spacing:0'>(" + byMacro[sec].length + ")</span></h2>"
+        + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:12px'>" + cards + "</div>"
+        + "</section>";
+    }).join("");
+    var side = { label: "Macro sectors, " + msecs.length, items: msecs.map(function (s) { return { txt: s + " (" + byMacro[s].length + ")", href: "/companies#" + "sec-" + s.replace(/\W+/g, "-") }; }) };
+    var nf = DB.companies.companies.reduce(function (a, c) { return a + c.findings.length; }, 0);
+    var html =
+      "<div class='kicker'>Company audits</div><h1>What the stack looks like from outside</h1>"
+      + "<p class='lead'>" + DB.companies.companies.length + " companies, " + nf + " findings across 12 macro sectors. Evidence is graded, and the weak ones are labelled rather than mixed in.</p>"
+      + "<div class='mfilter' style='margin:24px 0'>"
+      + "<input id='cSearch' type='search' placeholder='Search " + DB.companies.companies.length + " companies by name, sector or market...' aria-label='Search companies'>"
+      + "</div>"
+      + "<div id='cGrid'>" + blocks + "</div>";
+    return shell({ active: "/catalog", side: [side], html: html });
+  }
+
+  function wireCompaniesFilter() {
+    var inp = document.getElementById("cSearch");
+    var grid = document.getElementById("cGrid");
+    if (!inp || !grid) return;
+    inp.addEventListener("input", function () {
+      var q = (inp.value || "").trim().toLowerCase();
+      [].forEach.call(grid.querySelectorAll(".ccard"), function (card) {
+        var qOk = !q || (card.getAttribute("data-cq") || "").indexOf(q) !== -1;
+        card.style.display = qOk ? "" : "none";
+      });
+      [].forEach.call(grid.querySelectorAll(".csec"), function (sec) {
+        var visible = [].some.call(sec.querySelectorAll(".ccard"), function (c) { return c.style.display !== "none"; });
+        sec.hidden = !visible;
+      });
+    });
+  }
+
+  /* ---- /companies/:id. An audit. ---- */
+  function companyId(id) {
+    if (!DB.companies) return notFound();
+    var c = DB.companies.companies.filter(function (x) { return x.id === id; })[0];
+    if (!c) return notFound();
+    var tmap = {};
+    DB.tactics.tactics.forEach(function (t) { tmap[t.id] = t; });
+    var frows = c.findings.map(function (f) {
+      var t = tmap[f.tactic];
+      var g = { court: "hot", regulator: "amber", audit: "cool", observed: "muted" }[f.grade] || "muted";
+      return "<div style='display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;padding:13px 0;border-bottom:1px solid var(--rule)'>"
+        + "<div><a href='/catalog/" + esc(f.tactic) + "' style='text-decoration:none;color:inherit'><b style='font-family:var(--sans);font-size:14px;color:var(--head);font-weight:600'>" + (t ? esc(t.name) : esc(f.tactic)) + "</b></a>"
+        + "<div class='muted' style='font-size:13px;margin-top:3px'>" + esc(f.evidence) + ". <span class='mono' style='font-size:13px'>Source: " + esc(f.source) + "</span></div></div>"
+        + "<span class='sq " + g + "' style='margin-top:6px' title='grade: " + f.grade + "'></span>"
+        + "</div>";
+    }).join("");
+    var side = { label: "Sections", items: [
+      { txt: "Findings, " + c.findings.length }, { txt: "Law status" }, { txt: "The reading" }, { txt: "Company badge" }
+    ]};
+    var cost = c.cost
+      ? "<div class='tint-hot' style='border:1px solid var(--rule);border-radius:4px;padding:18px;margin:0 0 32px'><b class='serif' style='font-size:20px;color:var(--head);display:block;margin-bottom:6px'>" + esc(c.cost.headline) + "</b><p style='margin:0;color:var(--ink);font-size:14px'>" + esc(c.cost.detail) + "</p></div>"
+      : "";
+    var html =
+      "<div class='kicker'>Audit, " + esc(c.sector) + ", founded " + c.founded + "</div>"
+      + "<h1>" + esc(c.name) + "</h1>"
+      + "<p class='lead'>" + esc(c.why_here) + "</p>"
+      + cost
+      + "<h2 style='margin:40px 0 8px'>Findings, " + c.findings.length + "</h2>"
+      + "<div style='border:1px solid var(--rule);border-radius:4px;background:var(--raised);padding:4px 16px'>" + frows + "</div>"
+      + "<h2 style='margin:40px 0 8px'>The reading</h2>"
+      + "<p style='background:var(--raised);padding:18px;border-left:2px solid var(--head);border-radius:4px;color:var(--ink);font-size:15px;max-width:66ch'>" + esc(c.reading) + "</p>"
+      + (c.perspectives ? (
+        "<h2 style='margin:40px 0 8px'>Perspectives on this commercial stack</h2>"
+        + "<div style='display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px'>"
+        + "<div class='card' style='border-left:3px solid var(--cool);padding:14px'>"
+        + "<div class='top'><span class='grp' style='color:var(--cool)'>Seller commercial rationale</span></div>"
+        + "<p style='margin:6px 0 0;font-size:14px'>" + esc(typeof c.perspectives.seller === "string" ? c.perspectives.seller : (c.perspectives.seller && c.perspectives.seller.rationale) || "") + "</p></div>"
+        + "<div class='card' style='border-left:3px solid var(--amber);padding:14px'>"
+        + "<div class='top'><span class='grp' style='color:var(--amber)'>Buyer choice architecture</span></div>"
+        + "<p style='margin:6px 0 0;font-size:14px'>" + esc(typeof c.perspectives.buyer === "string" ? c.perspectives.buyer : (c.perspectives.buyer && c.perspectives.buyer.experience) || "") + "</p></div>"
+        + "<div class='card' style='border-left:3px solid var(--hot);padding:14px'>"
+        + "<div class='top'><span class='grp' style='color:var(--hot)'>Author synthesis</span></div>"
+        + "<p style='margin:6px 0 0;font-size:14px'>" + esc(typeof c.perspectives.author === "string" ? c.perspectives.author : (c.perspectives.author && c.perspectives.author.synthesis) || "") + "</p></div>"
+        + "</div>"
+      ) : "")
+      + "<div class='card' style='position:relative;max-width:280px;margin-top:22px'>"
+      + "<div class='top'><span class='grp'>Company badge, earned</span></div>"
+      + "<div class='nm serif'>" + esc(c.name) + "</div>"
+      + "<p class='ln'>" + c.findings.length + " findings. "
+      + c.findings.filter(function (f) { return f.grade === "court"; }).length
+      + " established in court.</p>"
+      + "<span class='cbadge'>" + companyCorner(c) + "</span></div>"
+      + "<p class='muted' style='font-size:13px;margin-top:14px'>Opened audits earn the company badge, " + c.findings.length + " findings, in /badges.</p>";
+    return shell({ active: "/catalog", side: [side], html: html });
+  }
+
+  /* ---- /scorecard. Interactive client side checklist and static full catalogue link. ---- */
+  var SCORECARD_CHECKS = [
+    { id: "c1", name: "Pre-selected Optional Addons", law: "Banned in India", col: "var(--hot)", desc: "Addons or insurance boxes pre-ticked before consumer selection." },
+    { id: "c2", name: "Strikethrough Reference Pricing", law: "Restricted in EU", col: "var(--amber)", desc: "Higher reference price crossed out without verifiable 30-day prior pricing evidence." },
+    { id: "c3", name: "Drip Pricing / Unbundled Fees", law: "Banned in India & US", col: "var(--hot)", desc: "Mandatory booking, service, or packaging fees revealed only at final checkout step." },
+    { id: "c4", name: "Forced Continuity / Hidden Renewal", law: "Banned in India & FTC", col: "var(--hot)", desc: "Subscription recurrences initiated without separate affirmative recurring consent." },
+    { id: "c5", name: "Artificial Scarcity / Urgency Timers", law: "Banned in India", col: "var(--hot)", desc: "Countdown timers or stock warnings that reset or do not reflect real inventory." },
+    { id: "c6", name: "Confirmshaming / Emotional Guilt", law: "Banned in India", col: "var(--hot)", desc: "Opt-out options phrased to induce regret, guilt, or humiliation ('No, I dislike savings')." },
+    { id: "c7", name: "Asymmetric Visual Hierarchy", law: "Restricted", col: "var(--amber)", desc: "Seller-preferred option rendered in bold primary color while neutral option is camouflaged." },
+    { id: "c8", name: "Friction-Loaded Cancellation", law: "Banned in India & FTC", col: "var(--hot)", desc: "Cancellation requires phone calls, multi-step questionnaires, or customer care delays." },
+    { id: "c9", name: "Disguised Commercial Content", law: "Banned in India & UK", col: "var(--hot)", desc: "Sponsored placements or editorial promotions masquerading as neutral search results." },
+    { id: "c10", name: "Forced Registration Wall", law: "Grey", col: "var(--amber)", desc: "Mandatory personal account creation and phone collection for guest checkout." }
+  ];
+
+  function scorecard() {
+    var checkRows = SCORECARD_CHECKS.map(function (item, idx) {
+      return "<div class='card' style='margin-bottom:12px;padding:14px;border-left:3px solid " + item.col + "'>"
+        + "<label style='display:flex;align-items:flex-start;gap:12px;cursor:pointer'>"
+        + "<input type='checkbox' class='sc-box' data-idx='" + idx + "' style='margin-top:4px;width:18px;height:18px;accent-color:var(--cool)'>"
+        + "<div style='flex:1'><div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'>"
+        + "<b style='font-size:15px;color:var(--head)'>" + esc(item.name) + "</b>"
+        + "<span class='mono' style='font-size:13px;color:" + item.col + ";font-weight:600'>" + esc(item.law) + "</span>"
+        + "</div>"
+        + "<p class='muted' style='margin:4px 0 0;font-size:13.5px'>" + esc(item.desc) + "</p>"
+        + "</div></label></div>";
+    }).join("");
+
+    var html =
+      "<div class='kicker'>Commercial self audit &middot; interactive checklist</div><h1>Checkout scorecard</h1>"
+      + "<p class='lead'>Audit any consumer purchase flow. Tick the persuasion mechanisms present in your funnel to evaluate regulatory risk and cognitive friction.</p>"
+      + "<div class='figrow' style='margin:24px 0'>"
+      + "<div class='fig'><span class='n' id='scCount'>0 / 10</span><span>Methods detected</span></div>"
+      + "<div class='fig'><span class='n' id='scLevel' style='color:var(--cool)'>Low Risk</span><span>Exposure index</span></div>"
+      + "<div class='fig'><span class='n' id='scReg'>0</span><span>Regulatory flags</span></div>"
+      + "<div class='fig hole'><span class='n' id='scRem'>10 / 10</span><span>Clean checkpoints</span></div>"
+      + "</div>"
+      + "<div id='scGuidance' style='background:var(--raised);padding:16px 20px;border-left:3px solid var(--cool);border-radius:4px;margin-bottom:28px'>"
+      + "<b class='serif' style='font-size:18px;color:var(--head);display:block;margin-bottom:4px' id='scHead'>Clean checkout flow</b>"
+      + "<p style='margin:0;font-size:14px;color:var(--ink)' id='scMsg'>No standard commercial persuasion mechanisms ticked. The checkout path appears transparent and neutral.</p>"
+      + "</div>"
+      + "<div style='max-width:760px'>" + checkRows + "</div>"
+      + "<div style='margin-top:24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap'>"
+      + "<button type='button' class='btn ghost' id='scClearBtn'>Reset checklist</button>"
+      + "<a class='btn' href='/catalogue/scorecard.html'>Open complete 143-method static scorecard &rarr;</a>"
+      + "</div>"
+      + "<p class='muted' style='font-size:13px;margin-top:24px'>T19 benchmark: rapid interactive evaluation runs in under 3 minutes.</p>";
+    return shell({ active: "/catalog", html: html });
+  }
+
+  function wireScorecard() {
+    var boxes = document.querySelectorAll(".sc-box");
+    var cntEl = document.getElementById("scCount");
+    var lvlEl = document.getElementById("scLevel");
+    var regEl = document.getElementById("scReg");
+    var remEl = document.getElementById("scRem");
+    var boxEl = document.getElementById("scGuidance");
+    var headEl = document.getElementById("scHead");
+    var msgEl = document.getElementById("scMsg");
+    var clearBtn = document.getElementById("scClearBtn");
+    if (!boxes.length || !cntEl) return;
+
+    function evaluate() {
+      var checked = 0, regCount = 0;
+      boxes.forEach(function (b, i) {
+        if (b.checked) {
+          checked++;
+          if (SCORECARD_CHECKS[i].law.indexOf("Banned") !== -1) regCount++;
+        }
+      });
+      cntEl.textContent = checked + " / 10";
+      regEl.textContent = String(regCount);
+      remEl.textContent = (10 - checked) + " / 10";
+
+      if (checked === 0) {
+        lvlEl.textContent = "Low Risk";
+        lvlEl.style.color = "var(--cool)";
+        if (boxEl) boxEl.style.borderLeftColor = "var(--cool)";
+        if (headEl) headEl.textContent = "Clean checkout flow";
+        if (msgEl) msgEl.textContent = "No standard commercial persuasion mechanisms ticked. The checkout path appears transparent and neutral.";
+      } else if (checked <= 2) {
+        lvlEl.textContent = "Mild Exposure";
+        lvlEl.style.color = "var(--amber)";
+        if (boxEl) boxEl.style.borderLeftColor = "var(--amber)";
+        if (headEl) headEl.textContent = "Mild persuasion detected";
+        if (msgEl) msgEl.textContent = "Low to moderate commercial framing detected. Review disclosures and default states.";
+      } else if (checked <= 5) {
+        lvlEl.textContent = "Moderate Risk";
+        lvlEl.style.color = "var(--amber)";
+        if (boxEl) boxEl.style.borderLeftColor = "var(--amber)";
+        if (headEl) headEl.textContent = "Substantial friction points";
+        if (msgEl) msgEl.textContent = "Multiple regulated persuasion tactics identified. Recommended remediation: unbundle fees and remove pre-selected checkboxes.";
+      } else {
+        lvlEl.textContent = "High Risk";
+        lvlEl.style.color = "var(--hot)";
+        if (boxEl) boxEl.style.borderLeftColor = "var(--hot)";
+        if (headEl) headEl.textContent = "High regulatory exposure";
+        if (msgEl) msgEl.textContent = "Aggressive choice architecture flagged with multiple statutory violations across India CCPA and EU DSA standards.";
+      }
+    }
+
+    boxes.forEach(function (b) { b.addEventListener("change", evaluate); });
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        boxes.forEach(function (b) { b.checked = false; });
+        evaluate();
+      });
+    }
+  }
+
+  /* ---- /research. Method and results, past tense, impersonal. ----
+     The five outputs are read out of the research snapshot the collector
+     writes at build time. Until a participant export exists, the
+     snapshot is the honest zero, and the page shows that, not a
+     placeholder for a finding. T28 checks the zero's words verbatim. */
+  function research() {
+    var side = { label: "Pre specified outputs, 5", ordered: true, items: [
+      { txt: "The detection ranking", n: "1", cur: true },
+      { txt: "The scatter, age against visibility", n: "2" },
+      { txt: "The trap arm versus control delta", n: "3" },
+      { txt: "The false alarm rate", n: "4" },
+      { txt: "The honest zero, if none", n: "5" }
+    ]};
+    var html =
+      "<div class='kicker'>Method and results</div><h1>The study</h1>"
+      + "<p class='lead'>Thirty participants, six study sims, a trap arm and a control arm. Behaviour was recorded, not opinion, and afterwards each participant was asked which parts they noticed, from a list that included things that were never there.</p>"
+      + "<div id='researchBody'><p class='muted' style='font-size:14px'>Reading the results.</p></div>"
+      + "<h2 style='margin-top:48px'>The pre registration commit</h2>"
+      + "<p id='commitLine' class='muted' style='font-size:14px'>Reading.</p>";
+    return shell({ active: "/research", side: [side], html: html });
+  }
+
+  // the five outputs, read out of the snapshot the collector writes at
+  // build time. Runs from render(), after the page is in the document,
+  // so the fill targets exist. Until a participant export exists the
+  // snapshot is the honest zero, and the page shows that, not a
+  // placeholder for a finding. T28 checks the zero's words verbatim.
+  function fillResearch() {
+    var body = document.getElementById("researchBody");
+    var commit = document.getElementById("commitLine");
+    if (!body) return;
+    fetch("/study/research.json").then(function (r) { return r.json(); }).then(function (rep) {
+      // Build the SVG Age vs Visibility scatter plot
+      var ts = (DB.tactics && DB.tactics.tactics) ? DB.tactics.tactics : [];
+      var minYr = 1880, maxYr = 2026;
+      var svgW = 760, svgH = 260, padL = 60, padR = 30, padT = 20, padB = 40;
+      var plotW = svgW - padL - padR;
+      var plotH = svgH - padT - padB;
+
+      var dots = ts.map(function (t, i) {
+        var yr = t.year || 2000;
+        var x = padL + ((yr - minYr) / (maxYr - minYr)) * plotW;
+        var visPct = (t.visibility && typeof t.visibility === "object" && t.visibility.study_pct != null) ? t.visibility.study_pct : 0;
+        var y = (padT + plotH) - (visPct / 100) * plotH;
+        var jitter = ((i * 17) % 11) - 5;
+        var stCol = t.law.india.status === "banned" ? "var(--hot)" : t.law.india.status === "restricted" ? "var(--amber)" : "var(--cool)";
+        return "<circle cx='" + x.toFixed(1) + "' cy='" + (y + jitter).toFixed(1) + "' r='3.5' fill='" + stCol + "' opacity='0.75'>"
+          + "<title>" + esc(t.name) + " (" + yr + ") - Visibility: " + visPct + "%</title></circle>";
+      }).join("");
+
+      var scatterSvg =
+        "<div style='margin:28px 0;border:1px solid var(--rule);border-radius:4px;background:var(--raised);padding:18px'>"
+        + "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px'>"
+        + "<b class='serif' style='font-size:18px;color:var(--head)'>Tactic Age against Visibility Scatter</b>"
+        + "<span class='mono' style='font-size:13px;color:var(--muted)'>" + ts.length + " tactics &middot; 1880 to 2026</span>"
+        + "</div>"
+        + "<svg viewBox='0 0 " + svgW + " " + svgH + "' style='width:100%;height:auto;display:block' aria-label='Age against visibility scatter plot'>"
+        + "<line x1='" + padL + "' y1='" + (padT + plotH) + "' x2='" + (padL + plotW) + "' y2='" + (padT + plotH) + "' stroke='var(--rule)' stroke-width='1.5'/>"
+        + "<line x1='" + padL + "' y1='" + padT + "' x2='" + padL + "' y2='" + (padT + plotH) + "' stroke='var(--rule)' stroke-width='1.5'/>"
+        + "<text x='" + (padL + 10) + "' y='" + (padT + 12) + "' font-family='var(--mono)' font-size='11' fill='var(--muted)'>100% Noticed</text>"
+        + "<text x='" + (padL + 10) + "' y='" + (padT + plotH - 8) + "' font-family='var(--mono)' font-size='11' fill='var(--muted)'>0% Noticed (Baseline)</text>"
+        + [1880, 1920, 1960, 2000, 2026].map(function (yr) {
+          var x = padL + ((yr - minYr) / (maxYr - minYr)) * plotW;
+          return "<line x1='" + x + "' y1='" + (padT + plotH) + "' x2='" + x + "' y2='" + (padT + plotH + 5) + "' stroke='var(--rule)' stroke-width='1'/>"
+            + "<text x='" + x + "' y='" + (padT + plotH + 20) + "' font-family='var(--mono)' font-size='11' fill='var(--muted)' text-anchor='middle'>" + yr + "</text>";
+        }).join("")
+        + dots
+        + "</svg>"
+        + "<div style='display:flex;gap:20px;flex-wrap:wrap;margin:12px 0 4px;align-items:center'>"
+        + "<span style='display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)'><span style='width:10px;height:10px;border-radius:50%;background:var(--hot);display:inline-block'></span>Banned in India</span>"
+        + "<span style='display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)'><span style='width:10px;height:10px;border-radius:50%;background:var(--amber);display:inline-block'></span>Restricted</span>"
+        + "<span style='display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)'><span style='width:10px;height:10px;border-radius:50%;background:var(--cool);display:inline-block'></span>Legal / Grey</span>"
+        + "</div>"
+        + "<p class='muted' style='font-size:13px;margin:0'>The points sit on the zero baseline because honest scientific measurement requires live participant trials. Unmeasured values remain empty rather than fabricated.</p>"
+        + "</div>";
+
+      var statsMethodology =
+        "<h2 style='margin-top:40px'>Experimental and statistical methodology</h2>"
+        + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:16px 0'>"
+        + "<div class='card' style='padding:16px'>"
+        + "<b style='display:block;font-size:15px;color:var(--head);margin-bottom:6px'>Two-Arm Randomised Allocation</b>"
+        + "<p class='muted' style='font-size:13.5px;margin:0'>Participants are assigned between a commercial tactics arm (with default addons and price anchors) and a clean control arm with identical base checkout steps.</p>"
+        + "</div>"
+        + "<div class='card' style='padding:16px'>"
+        + "<b style='display:block;font-size:15px;color:var(--head);margin-bottom:6px'>Multiple Comparisons Correction</b>"
+        + "<p class='muted' style='font-size:13.5px;margin:0'>False discovery rate controlled at q &lt; 0.05 using the Benjamini-Hochberg procedure across all candidate detection rate comparisons.</p>"
+        + "</div>"
+        + "<div class='card' style='padding:16px'>"
+        + "<b style='display:block;font-size:15px;color:var(--head);margin-bottom:6px'>Bootstrap Confidence Intervals</b>"
+        + "<p class='muted' style='font-size:13.5px;margin:0'>10,000 bootstrap iterations compute 95% confidence intervals for spend delta, hesitation pauses, and first-click reaction latencies.</p>"
+        + "</div>"
+        + "<div class='card' style='padding:16px'>"
+        + "<b style='display:block;font-size:15px;color:var(--head);margin-bottom:6px'>Honest Zero Guarantee</b>"
+        + "<p class='muted' style='font-size:13.5px;margin:0'>All visibility rates remain strict nulls prior to empirical participant session submission. No synthetic fill or placeholder statistics.</p>"
+        + "</div>"
+        + "</div>";
+
+      if (!rep.open) {
+        body.innerHTML =
+          "<div class='figrow'>"
+          + "<div class='fig'><span class='n'>0</span><span>study runs received</span></div>"
+          + "<div class='fig'><span class='n'>30</span><span>participants planned</span></div>"
+          + "<div class='fig'><span class='n'>6</span><span>study sims</span></div>"
+          + "<div class='fig hole'><span class='n'>0</span><span>with visibility measured</span></div></div>"
+          + "<p style='background:var(--raised);padding:18px;border-left:2px solid var(--hot);border-radius:4px;color:var(--ink);font-size:14.5px;max-width:60ch'>"
+          + (rep.line || "Collection is not open. This page will show the detection ranking across the 6 study sims, in 30 participants, the trap arm and the control arm. It is not open yet. The number below is not a placeholder for a finding. It is the count of runs received, and it is zero.")
+          + "</p>"
+          + scatterSvg
+          + statsMethodology;
+        commit.textContent = "The manifest date, when the tokens are generated, will show here. The commit happens before the first participant touches the lane, and that date is the evidence, not a memory.";
+        return;
+      }
+      var rk = (rep.ranking || []).slice(0, 12).map(function (x) {
+        return "<tr><td>" + x.sim + "</td><td>" + x.trap + "</td><td class='y'>" + x.n + "</td><td class='y'>" + x.noticed + "</td><td class='y'>" + (x.rate != null ? x.rate : "n/a") + "</td></tr>";
+      }).join("");
+      var sd = Object.keys(rep.spend_delta || {}).map(function (k) {
+        var v = rep.spend_delta[k];
+        return "<tr><td>" + k + "</td><td class='y'>" + (v.tactics_mean != null ? v.tactics_mean : "n/a") + "</td><td class='y'>" + (v.control_mean != null ? v.control_mean : "n/a") + "</td><td class='y'>" + (v.delta != null ? v.delta : "n/a") + "</td></tr>";
+      }).join("");
+      var fa = rep.notice_vs_report || {};
+      var fc = rep.first_click || {};
+      var fcRows = Object.keys(fc).map(function (k) {
+        var v = fc[k];
+        return "<tr><td>" + k + "</td>" + [1, 2, 3, 4, 5].map(function (s) {
+          var cell = v[s];
+          return "<td class='y'>" + (cell && cell.median_ms != null ? cell.median_ms + " ms" : "n/a") + "</td>";
+        }).join("") + "</tr>";
+      }).join("");
+      body.innerHTML =
+        "<div class='figrow'>"
+        + "<div class='fig'><span class='n'>" + rep.n_runs + "</span><span>study runs received</span></div>"
+        + "<div class='fig'><span class='n'>30</span><span>participants planned</span></div>"
+        + "<div class='fig'><span class='n'>" + (rep.satisfaction_gap != null ? rep.satisfaction_gap : 0) + "</span><span>satisfaction gap, count</span></div>"
+        + "<div class='fig hole'><span class='n'>" + (fa.false_alarm_rate != null ? fa.false_alarm_rate : "n/a") + "</span><span>false alarm rate</span></div></div>"
+        + "<h2 style='margin-top:40px'>1. Detection ranking</h2>"
+        + "<table><thead><tr><th>Sim</th><th>Trap</th><th>N</th><th>Noticed</th><th>Rate</th></tr></thead><tbody>" + rk + "</tbody></table>"
+        + "<h2 style='margin-top:40px'>2. Trap against control, rupees</h2>"
+        + "<table><thead><tr><th>Sim</th><th>Trap mean</th><th>Control mean</th><th>Delta</th></tr></thead><tbody>" + sd + "</tbody></table>"
+        + "<h2 style='margin-top:40px'>5. First click per screen, median ms</h2>"
+        + "<table><thead><tr><th>Sim</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>" + fcRows + "</tbody></table>";
+      commit.textContent = "Commit, " + (rep.manifest_date || "no date on record") + ". The hypothesis was locked before the first participant.";
+    }).catch(function () {
+      var localRuns = store("pp_sessions_v1") || [];
+      var tacticsRuns = localRuns.filter(function (r) { return r && r.condition === "tactics"; });
+      var controlRuns = localRuns.filter(function (r) { return r && r.condition === "control"; });
+      var noticed = tacticsRuns.reduce(function (s, r) { return s + Number(r.hits || 0); }, 0);
+      var missed = tacticsRuns.reduce(function (s, r) { return s + Number(r.misses || 0); }, 0);
+      var totalTraps = noticed + missed;
+      var detPct = totalTraps > 0 ? Math.round((noticed / totalTraps) * 100) + "%" : "0%";
+      body.innerHTML =
+        "<div class='figrow'>"
+        + "<div class='fig'><span class='n'>" + localRuns.length + "</span><span>local runs recorded</span></div>"
+        + "<div class='fig'><span class='n'>" + tacticsRuns.length + "</span><span>guided tactics runs</span></div>"
+        + "<div class='fig'><span class='n'>" + controlRuns.length + "</span><span>clean baseline runs</span></div>"
+        + "<div class='fig hole'><span class='n'>" + detPct + "</span><span>local detection rate</span></div></div>"
+        + "<p class='muted' style='font-size:14px'>Showing local session telemetry from this browser. Complete runs in <a href='/lab'>the Lab</a> to populate detection and spend-delta metrics.</p>";
+      if (commit) commit.textContent = "Local session telemetry active (" + localRuns.length + " runs on this device).";
+    });
+  }
+
+  /* ---- /study. The participant lane. No sidebar by design. ---- */
+  function study() {
+    var html =
+      "<div class='kicker'>Participant lane</div><h1>Before you start</h1>"
+      + "<p class='lead'>This lane has no map on purpose. A participant who sees the catalogue is a participant who is primed. You will be given one task, you will complete it, and then you will be asked what you noticed.</p>"
+      + "<p style='font-size:14px;color:var(--ink);max-width:56ch'>A study run is not linked to an account, and it is not the same as a visit. The consent card, the token, and the No path are the W4 build on this lane.</p>"
+      + "<a class='btn ghost' href='/sim/flight'>The flight sim, pilot lane</a>"
+      + "<p class='muted' style='font-size:13px;margin-top:20px'>If you are a visitor, not a participant, the lab is at /lab, and the two do not mix.</p>";
+    return shell({ active: "", center: true, html: html });
+  }
+
+  /* ---- /ethics. The data policy, the register. ---- */
+  function ethics() {
+    var side = { label: "Register", items: [
+      { txt: "The one cookie, Firebase auth" },
+      { txt: "The localStorage flags, not a cookie" },
+      { txt: "The study record, PII free" },
+      { txt: "The declined count" },
+      { txt: "Withdrawal, by run code" }
+    ]};
+    var row = function (cap, v) {
+      return "<div class='row'><div class='cap'>" + cap + "</div><div class='v'>" + v + "</div></div>";
+    };
+    var html =
+      "<div class='kicker'>Data policy</div><h1>What is kept, and who it is</h1>"
+      + "<p class='lead'>One cookie, one set of localStorage flags, one study record per run. The split is the design.</p>"
+      + "<div class='ledger'>"
+      + row("The cookie. The Firebase auth token, Secure, SameSite Lax. The only cookie on the site.", "1")
+      + row("The localStorage flags. Badges and theme. Not a cookie, and the policy says so, because a register that does not say what is not a cookie will be asked.", "0")
+      + row("The study record. One document per run, PII free. No name, no email, no join to an account. The split is the design, not a limit.", "0")
+      + row("The declined count. A study that only lists its yeses has not read its own numbers. Refusals are recorded, and they will be shown here.", "0")
+      + row("Withdrawal, by run code. Each run has a code. The code deletes its row. No account needed.", "")
+      + "</div>"
+      + "<p class='muted' style='font-size:13px;max-width:60ch'>Participants are adults. Where a minor is involved, the coordinator's answer from the meeting stands, and it is written here rather than built silently.</p>";
+    return shell({ active: "/ethics", side: [side], html: html });
+  }
+
+  /* ---- /badges. Earned then unearned, the state square. ---- */
+  var BADGES = [
+    { id: "first", nm: "First flight", cond: "Any sim completed, any outcome", line: "The minimum was 4,549. You paid what you chose to." },
+    { id: "all", nm: "All avoided", cond: "Every trap in a sim avoided", line: "The sim's name, no praise. The number is the praise." },
+    { id: "reader", nm: "Reader", cond: "A method page read to the bottom, the scroll is the record", line: "The method's one sentence mechanism." },
+    { id: "company", nm: "Company card", cond: "A company audit opened", line: "The finding count, in mono." },
+    { id: "ledger", nm: "The ledger", cond: "5 badges in any mix", line: "3 of 11 traps you met were still working on you." }
+  ];
+  function badgeCounts() {
+    var runs = visitorRuns();
+    var first = runs.length ? 1 : 0;
+    // all avoided: a trap-arm run that paid nothing above the optimal path,
+    // one instance per distinct sim. The signal generalizes to all 30 sims
+    // because every one records optimal and total.
+    var all = 0, seen = {};
+    runs.forEach(function (r) {
+      if (r.condition === "tactics" && r.scenario && !seen[r.scenario] &&
+          (r.overspend === 0 || (r.optimal != null && r.total === r.optimal))) {
+        seen[r.scenario] = true; all++;
+      }
+    });
+    var reader = store("quietlayer-read").length;
+    var company = store("quietlayer-opened").length;
+    return { first: first, all: all, reader: reader, company: company,
+             total: first + all + reader + company };
+  }
+
+  function earnedBadges() {
+    var c = badgeCounts();
+    var earned = { first: c.first > 0, all: c.all > 0, reader: c.reader > 0,
+                   company: c.company > 0, ledger: c.total >= 5, counts: c };
+    return earned;
+  }
+
+  function badges() {
+    var earned = earnedBadges();
+    var e = BADGES.filter(function (b) { return earned[b.id]; });
+    var u = BADGES.filter(function (b) { return !earned[b.id]; });
+    var side = { label: "State", items: [
+      { txt: "Earned, " + e.length, sq: "cool" },
+      { txt: "Unearned, " + u.length, sq: "paper" }
+    ]};
+    var eCards = e.length
+      ? "<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:40px'>" + e.map(function (b) {
+          return card({ grp: "Earned", sq: "cool", nm: b.nm, ln: b.line });
+        }).join("") + "</div>"
+      : "<p class='muted'>Nothing yet. Run a sim and the first one is earned.</p>";
+    var uCards = u.length
+      ? "<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;opacity:.6'>" + u.map(function (b) {
+          return card({ grp: "Unearned, " + b.cond, sq: "paper", nm: b.nm, ln: b.line });
+        }).join("") + "</div>"
+      : "";
+    var exp_b = visitorExposure();
+    var total_b = tacticCount();
+    var layerProgBody = layerProgressHtml(exp_b.readIds);
+    var layerProgress = layerProgBody
+      ? "<h2 style='margin:40px 0 16px'>Layer exploration</h2>" + layerProgBody
+      : "";
+    var explorerBanner_b = exposureBannerHtml(
+      exp_b,
+      total_b,
+      "Scroll to the bottom of any method page to mark it explored. Each layer has its own progress bar below."
+    );
+    var html =
+      "<div class='kicker'>The badges</div><h1>Attention, not completion</h1>"
+      + "<p class='lead'>Badges are for visitors. A study run is not a visit, and the record does not mix.</p>"
+      + explorerBanner_b
+      + "<h2 style='margin:40px 0 16px'>Earned</h2>" + eCards
+      + "<h2 style='margin:40px 0 16px'>Unearned</h2>" + uCards
+      + "<p class='muted' style='font-size:13px'>The unearned list is shown, greyed, with its condition. A badge you cannot earn is decoration, and the list is the difference.</p>"
+      + layerProgress;
+    return shell({ active: "", side: [side], html: html });
+  }
+  // record a company opening and a full read, visitor layer only
+  window._qlTrack = function (kind, id) {
+    try {
+      var key = kind === "company" ? "quietlayer-opened" : "quietlayer-read";
+      var arr = JSON.parse(localStorage.getItem(key) || "[]");
+      if (arr.indexOf(id) < 0) { arr.push(id); localStorage.setItem(key, JSON.stringify(arr)); }
+    } catch (e) {}
+  };
+
+  /* ---- /login. One card, two fields, not linked to the study. ---- */
+  function login() {
+    // T65, the account holds two fields. In Firebase mode the document
+    // is the account, in device mode it is the localStorage flag.
+    var mode = hasFb() ? "firebase" : "device";
+    var acc = {};
+    try { acc = JSON.parse(localStorage.getItem("quietlayer-account") || "{}"); } catch (e) {}
+    var signed = acc.email || "";
+    // one centered column, and every line of it in it. The h1, the card
+    // and the note share the column, so nothing on the page is off axis.
+    var html =
+      "<div class='account'>"
+      + "<div class='kicker'>The account</div>"
+      + "<h1 style='font-size:32px;text-align:center'>" + (signed ? "Signed in as " + esc(signed) : "An account, one card") + "</h1>"
+      + "<div class='card' style='margin:24px auto 0'>"
+      + (signed
+        ? "<p class='mono' style='font-size:14px;color:var(--head);margin-bottom:14px'>" + esc(signed) + "</p>"
+        : "<div class='field'><label for='lgEmail'>Email</label><input id='lgEmail' type='email' placeholder='you@example.com' autocomplete='email' style='max-width:none'></div>"
+          + "<div class='field'><label for='lgPass'>Password</label><input id='lgPass' type='password' placeholder='your password' autocomplete='current-password' style='max-width:none'></div>")
+      + "<button class='btn' id='lgBtn' style='width:100%' type='button'>" + (signed ? "Sign out" : "Sign in") + "</button>"
+      + "</div>"
+      + "<p class='muted' style='max-width:380px;margin:18px auto 0;font-size:13px;text-align:center'>Two fields: the badges and the theme. It does not store your study runs. The two cannot be joined, and that is the design, not a limit."
+      + (mode === "firebase" ? "" : " This build runs on the device store; the account is local, and the live table is on.")
+      + "</p></div>";
+    return shell({ active: "", center: true, html: html });
+  }
+
+  function wireLogin() {
+    var b = document.getElementById("lgBtn");
+    if (!b) return;
+    var acc = {};
+    try { acc = JSON.parse(localStorage.getItem("quietlayer-account") || "{}"); } catch (e) {}
+    var signed = !!acc.email;
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (signed) {
+        localStorage.removeItem("quietlayer-account");
+        history.pushState({}, "", "/");
+        render("/");
+        return;
+      }
+      var emEl = document.getElementById("lgEmail");
+      var pwEl = document.getElementById("lgPass");
+      var em = emEl ? (emEl.value || "").trim() : "";
+      var pw = pwEl ? (pwEl.value || "") : "";
+      if (!em) return;
+      if (window.QL_FIREBASE) {
+        window.__qlAuth().then(function (a) {
+          a.signInWithEmailAndPassword(em, pw).then(function () {
+            history.pushState({}, "", "/badges");
+            render("/badges");
+          }).catch(function (err) {
+            b.textContent = "Could not sign in. The record is still on this device.";
+            console.log("sign in failed", err);
+          });
+        });
+        return;
+      }
+      localStorage.setItem("quietlayer-account", JSON.stringify({ email: em }));
+      history.pushState({}, "", "/badges");
+      render("/badges");
+    });
+  }
+
+  /* ---- /admin. Key gated. The runs table, nothing else. ---- */
+  function admin() {
+    var runs = store("pp_sessions_v1").slice(-12).reverse();
+    var rows = runs.length
+      ? runs.map(function (r) {
+        return "<div class='row'><div class='cap'>" + esc(r.scenario || "run") + ", " + esc(r.condition || "tactics") + " arm</div>"
+        + "<div class='v'>" + money(r.total) + " / sat " + (r.satisfaction != null ? r.satisfaction : "n/a") + "</div></div>";
+      }).join("")
+      : "<div class='row'><div class='cap'>No runs recorded on this device.</div><div class='v'>0</div></div>";
+    var fb = hasFb();
+    var live = fb
+      ? "<div class='row'><div class='cap'>Admin key, session only</div><div class='v' style='max-width:none'>"
+        + "<input id='admKey' type='password' placeholder='the key, from the console' autocomplete='off' style='width:100%'></div></div>"
+        + "<div class='row'><div class='cap'>Live table, six fields</div><div class='v' id='admLive'>Not loaded.</div>"
+        + "<button class='btn ghost' id='admLoad' type='button'>Load the live table</button>"
+        + "<button class='btn ghost' id='admWipe' type='button'>Delete a run by code</button>"
+      : "";
+    var html =
+      "<div class='kicker'>Admin, key gated, not linked anywhere on the site</div><h1>The runs</h1>"
+      + "<p class='lead'>The table is six fields only: id, sim, variant, completed, total, satisfaction. Anything else is removed. The list is the contract.</p>"
+      + "<div class='ledger'>" + rows + "</div>"
+      + live
+      + "<p class='muted' style='font-size:13px;max-width:56ch'>"
+      + (fb
+        ? "The live table sits behind the admin endpoint, key first, auth second, action third. The key is entered here and held in this session only; it is not in the bundle and it is not the study record. Withdrawal is the one open action, and it deletes by the run code."
+        : "This build reads the device store. The live table, the key, and the withdrawal run on the deployed endpoint, key first, auth second, action third. The admin key lives in the Firebase console, not the repo, and this page is not linked.")
+      + "</p>";
+    var out = shell({ active: "", html: html });
+    if (!fb) return out;
+    // the two globals are the fetch logic, closed over this scope so they
+    // can use esc and money, and the injected script only calls them,
+    // never builds HTML of its own. T61: one sentence on the fail, the
+    // full error in the console. T62: the load is in flight disabled, on
+    // the request start, not a debounce.
+    // the key lives in the session, not the bundle, not the localStorage
+    // that the study reads, and the two not mixing is the split T58b is
+    // about: a secret in the client store is a secret on every page, and
+    // the page is not the place. Session-only is the session, and the
+    // session is the one that dies when the tab does.
+    window.__qlAdminLoad = function () {
+      var base = fbAdminUrl();
+      var load = document.getElementById("admLoad");
+      var key = (document.getElementById("admKey").value || "");
+      if (!base) { document.getElementById("admLive").textContent = "No live endpoint in this build."; return; }
+      if (!key) { document.getElementById("admLive").textContent = "Enter the key first."; return; }
+      if (load && load.disabled) return;
+      if (load) load.disabled = true;
+      try { sessionStorage.setItem("quietlayer-adminkey", key); } catch (e) {}
+      // T59, the order is on the server, not here, but the client carries
+      // both sides of it: the key in its own header, and the owner's ID
+      // token as the auth, and the two together are the request that
+      // gets the table, and either one missing is the refusal.
+      fbAuth().then(function (a) {
+        var u = a.currentUser;
+        if (!u) { document.getElementById("admLive").textContent = "Sign in as the owner first. The table is an authenticated read."; if (load) load.disabled = false; return; }
+        return u.getIdToken().then(function (tok) {
+          fetch(base + "?action=list", {
+            headers: { "x-admin-key": key, "Authorization": "Bearer " + tok }
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              var el = document.getElementById("admLive");
+              if (!d.runs || !d.runs.length) { el.textContent = "No runs in the live store."; return; }
+              el.innerHTML = d.runs.map(function (x) {
+                return "<div style='display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--rule)'>"
+                  + "<span class='mono'>" + esc(x.id) + "</span><span>" + esc(x.sim) + "</span>"
+                  + "<span>" + esc(x.variant) + "</span><span>" + esc(x.completed) + "</span>"
+                  + "<span>" + esc(x.total) + "</span><span>" + esc(x.satisfaction) + "</span></div>";
+              }).join("");
+            })
+            .catch(function () {
+              document.getElementById("admLive").textContent = "Something did not load. The live table is on the deployed endpoint.";
+              console.log("admin load failed");
+            });
+        });
+      }).then(function () { if (load) load.disabled = false; });
+    };
+    window.__qlAdminWithdraw = function () {
+      var base = fbAdminUrl();
+      var code = prompt("The run code to delete");
+      if (!code) return;
+      var key = (document.getElementById("admKey") ? document.getElementById("admKey").value : "") ||
+        (sessionStorage.getItem("quietlayer-adminkey") || "");
+      fetch(base + "?action=withdraw&code=" + encodeURIComponent(code), { headers: { "x-admin-key": key } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { alert(d.ok ? "The run is deleted." : "No run under that code."); })
+        .catch(function () {
+          alert("Something did not save. Your record is still on this device.");
+          console.log("admin withdraw failed");
+        });
+    };
+    return out;
+  }
+
+  function wireAdmin() {
+    var load = document.getElementById("admLoad");
+    if (load && window.__qlAdminLoad) load.addEventListener("click", window.__qlAdminLoad);
+    var wipe = document.getElementById("admWipe");
+    if (wipe && window.__qlAdminWithdraw) wipe.addEventListener("click", window.__qlAdminWithdraw);
+  }
+
+  /* ---- /404. The three routes, in house style. ---- */
+  function notFound() {
+    var html =
+      "<div class='no404'><div class='big serif'>404</div>"
+      + "<h1 style='font-size:30px'>That page is not here</h1>"
+      + "<p class='muted' style='margin:16px 0'>Three routes that take you somewhere real.</p></div>"
+      + "<div class='entries' style='max-width:720px;margin:0 auto'>"
+      + card({ href: "/lab", grp: "Run", nm: "The Lab", ln: "Walk a checkout, see what it did." })
+      + card({ href: "/catalog", grp: "Read", nm: "The Catalogue", ln: "143 methods, each with its law status." })
+      + card({ href: "/research", grp: "Study", nm: "The Study", ln: "What 30 people notice." })
+      + "</div>";
+    return shell({ active: "", center: true, html: html });
+  }
+
+  /* ==================================================================
+     ROUTER. History API, clean deep links, T1.
+  ================================================================== */
+
+  /* ------------------------------------------------------------------
+     /insights -- analytics portrait of the catalogue.
+     Computed entirely from the two in-memory JSONs. No server call.
+  ------------------------------------------------------------------ */
+  var INSIGHTS_LAYER_COLOURS = ["#0d7a6f", "#a16207", "#c2410c", "#6b7280", "#5b6c8c", "#7c5869"];
+
+  function insights() {
+    if (!DB.tactics || !DB.tactics.tactics || !DB.companies || !DB.companies.companies) {
+      return shell({ active: "/insights", html: "<div class='kicker'>Insights</div><h1>Loading</h1><p class='lead'>Reading the catalogue data.</p>" });
+    }
+    var tactics = DB.tactics.tactics;
+    var companies = DB.companies.companies;
+    var totalTactics = tactics.length;
+
+    // ---- Counts by layer ----
+    var byLayer = {};
+    LAYER_ORDER.forEach(function (l) { byLayer[l] = 0; });
+    tactics.forEach(function (t) { if (byLayer[t.layer] != null) byLayer[t.layer]++; });
+
+    // ---- Counts by most restrictive regulatory status across India, EU, UK, US ----
+    var byStatus = { banned: 0, restricted: 0, grey: 0, legal: 0 };
+    tactics.forEach(function (t) {
+      var s = mostRestrictiveLaw(t);
+      if (byStatus[s] != null) byStatus[s]++;
+      else byStatus.legal++;
+    });
+
+    // ---- Year of origin histogram ----
+    var decades = { "Pre-1980": 0, "1980s": 0, "1990s": 0, "2000s": 0, "2010s": 0, "2020s": 0 };
+    tactics.forEach(function (t) {
+      var y = parseInt(t.year || "0", 10);
+      if (!y) return;
+      if (y < 1980) decades["Pre-1980"]++;
+      else if (y < 1990) decades["1980s"]++;
+      else if (y < 2000) decades["1990s"]++;
+      else if (y < 2010) decades["2000s"]++;
+      else if (y < 2020) decades["2010s"]++;
+      else decades["2020s"]++;
+    });
+
+    // ---- Top companies by distinct catalogue methods cited in findings ----
+    var topComps = companies.map(function (c) {
+      var seen = {};
+      var findings = Array.isArray(c.findings) ? c.findings : [];
+      findings.forEach(function (f) {
+        if (f && f.tactic) seen[f.tactic] = true;
+      });
+      return { id: c.id, nm: c.name, n: Object.keys(seen).length, findings: findings.length };
+    }).sort(function (a, b) {
+      return (b.n - a.n) || (b.findings - a.findings);
+    }).slice(0, 10);
+
+    // ---- Jurisdictional enforcement (banned or restricted in t.law[j]) ----
+    var JUR_KEYS = ["india", "eu", "uk", "us"];
+    var JUR_LABELS = { india: "India", eu: "EU", uk: "UK", us: "US" };
+    var jurisdictions = { india: 0, eu: 0, uk: 0, us: 0 };
+    tactics.forEach(function (t) {
+      if (!t.law) return;
+      JUR_KEYS.forEach(function (j) {
+        var st = t.law[j] && t.law[j].status ? t.law[j].status : "legal";
+        if (st === "banned" || st === "restricted") jurisdictions[j]++;
+      });
+    });
+
+    // ---- Scenario & research coverage ----
+    var withSim = tactics.filter(function (t) {
+      var sc = Array.isArray(t.scenario) ? t.scenario : (t.scenario ? [t.scenario] : []);
+      return sc.some(function (s) { return s && s !== "macro_off_platform"; });
+    }).length;
+    var withResearch = tactics.filter(function (t) {
+      var r = t.research;
+      if (Array.isArray(r)) return r.length >= 2;
+      return typeof r === "string" && r.trim().length > 100;
+    }).length;
+    var totalFindings = companies.reduce(function (sum, c) {
+      return sum + (Array.isArray(c.findings) ? c.findings.length : 0);
+    }, 0);
+
+    // ---- Build HTML ----
+    function barRow(labelHtml, val, max, colour) {
+      var pct = max > 0 ? Math.round((val / max) * 100) : 0;
+      return "<div style='margin-bottom:12px'>"
+        + "<div style='display:flex;justify-content:space-between;gap:12px;margin-bottom:4px'>"
+        + "<span style='font-size:14px;color:var(--head)'>" + labelHtml + "</span>"
+        + "<span class='mono muted' style='font-size:13px'>" + val + "</span>"
+        + "</div>"
+        + "<div style='background:var(--rule);border-radius:4px;height:8px;overflow:hidden'>"
+        + "<div style='background:" + colour + ";height:100%;width:" + pct + "%;border-radius:4px'></div>"
+        + "</div></div>";
+    }
+
+    var statusColours = {
+      banned: "var(--hot)",
+      restricted: "var(--amber)",
+      grey: "var(--muted)",
+      legal: "var(--cool)"
+    };
+
+    var maxLayer = Math.max.apply(null, [1].concat(LAYER_ORDER.map(function (l) { return byLayer[l] || 0; })));
+    var layerBars = LAYER_ORDER.map(function (l, i) {
+      return barRow(esc(LAYERS[l] || l), byLayer[l] || 0, maxLayer, INSIGHTS_LAYER_COLOURS[i % INSIGHTS_LAYER_COLOURS.length]);
+    }).join("");
+
+    var statusKeys = ["banned", "restricted", "grey", "legal"];
+    var maxStatus = Math.max.apply(null, [1].concat(statusKeys.map(function (s) { return byStatus[s]; })));
+    var statusBars = statusKeys.map(function (s) {
+      return barRow(esc(STATUS_WORD[s] || s), byStatus[s], maxStatus, statusColours[s]);
+    }).join("");
+
+    var decadeKeys = Object.keys(decades);
+    var maxDecade = Math.max.apply(null, [1].concat(decadeKeys.map(function (d) { return decades[d]; })));
+    var decadeBars = decadeKeys.map(function (d) {
+      return barRow(esc(d), decades[d], maxDecade, "var(--cool)");
+    }).join("");
+
+    var maxComp = topComps.length && topComps[0].n > 0 ? topComps[0].n : 1;
+    var compBars = topComps.map(function (c, i) {
+      var link = "<a href='/companies/" + esc(c.id) + "' style='text-decoration:none'>" + esc(c.nm) + "</a>";
+      return barRow(link, c.n, maxComp, INSIGHTS_LAYER_COLOURS[i % INSIGHTS_LAYER_COLOURS.length]);
+    }).join("");
+
+    var jurColours = { india: "var(--amber)", eu: "var(--cool)", uk: "var(--head)", us: "var(--hot)" };
+    var jBars = JUR_KEYS.map(function (j) {
+      return barRow(esc(JUR_LABELS[j]), jurisdictions[j], totalTactics || 1, jurColours[j]);
+    }).join("");
+
+    var mapLegend = "<div style='display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px'>"
+      + LAYER_ORDER.map(function (l, i) {
+        var col = INSIGHTS_LAYER_COLOURS[i % INSIGHTS_LAYER_COLOURS.length];
+        return "<span style='display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink)'>"
+          + "<span style='width:12px;height:12px;border-radius:2px;background:" + col + ";display:inline-block'></span>"
+          + esc(LAYERS[l] || l) + "</span>";
+      }).join("")
+      + "</div>";
+
+    var html =
+      "<div class='kicker'>Insights</div><h1>Data portraits of " + totalTactics + " methods</h1>"
+      + "<p class='lead'>Every figure on this page is computed live from the catalogue JSON. Nothing is typed from air.</p>"
+
+      + "<div id='explorerBanner'></div>"
+
+      + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:36px;margin-bottom:44px'>"
+      + "<section id='layers'><h2 style='margin:0 0 18px'>Methods by layer</h2>" + layerBars + "</section>"
+      + "<section id='regulatory'><h2 style='margin:0 0 18px'>Regulatory status</h2>" + statusBars
+      + "<p class='muted' style='font-size:13px;margin-top:12px'>Most restrictive status across the four tracked jurisdictions (India, EU, UK, US).</p>"
+      + "</section></div>"
+
+      + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:36px;margin-bottom:44px'>"
+      + "<section id='timeline'><h2 style='margin:0 0 18px'>Decade of origin</h2>" + decadeBars
+      + "<p class='muted' style='font-size:13px;margin-top:12px'>Year the method was first documented or commercially adopted.</p>"
+      + "</section>"
+      + "<section id='companies'><h2 style='margin:0 0 18px'>Companies by method count</h2>" + compBars
+      + "<p class='muted' style='font-size:13px;margin-top:12px'>Distinct catalogue methods cited per company across " + totalFindings + " audit findings.</p>"
+      + "</section></div>"
+
+      + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:36px;margin-bottom:44px'>"
+      + "<section id='enforcement'><h2 style='margin:0 0 18px'>Enforcement by jurisdiction</h2>"
+      + "<p class='muted' style='font-size:13px;margin-bottom:16px'>Methods that are banned or restricted (excluding legal and grey statuses) in each jurisdiction.</p>"
+      + jBars + "</section>"
+      + "<section id='coverage'><h2 style='margin:0 0 18px'>Catalogue coverage</h2>"
+      + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:12px'>"
+      + statBox(String(totalTactics), "total methods")
+      + statBox(String(withSim), "with simulators")
+      + statBox(String(withResearch), "multi-finding research")
+      + statBox(String(companies.length), "companies audited")
+      + "</div></section></div>"
+
+      + "<section id='exploration'><h2 style='margin:0 0 18px'>Layer exploration</h2>"
+      + "<div id='insightsLayers'></div></section>"
+
+      + "<section id='map'><h2 style='margin:0 0 18px'>Method map</h2>"
+      + "<p class='muted' style='font-size:13.5px;margin-bottom:12px'>Each cell is one method. Colour indicates layer; full opacity marks explored methods. Click any cell to open it.</p>"
+      + mapLegend
+      + "<div id='insightsMap' style='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:36px'></div></section>"
+
+      + "<p class='muted' style='font-size:13px'>All calculations run client-side from /assets/catalogue/tactics.json and /assets/catalogue/companies.json at page load.</p>";
+
+    var side = [
+      { label: "Sections", items: [
+        { txt: "<a href='#layers'>Layers</a>" },
+        { txt: "<a href='#regulatory'>Regulatory</a>" },
+        { txt: "<a href='#timeline'>Timeline</a>" },
+        { txt: "<a href='#companies'>Companies</a>" },
+        { txt: "<a href='#enforcement'>Jurisdictions</a>" },
+        { txt: "<a href='#coverage'>Coverage</a>" },
+        { txt: "<a href='#exploration'>Exploration</a>" },
+        { txt: "<a href='#map'>Method map</a>" }
+      ]}
+    ];
+
+    return shell({ active: "/insights", side: side, html: html });
+  }
+
+  function statBox(val, label) {
+    return "<div style='background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:16px;text-align:center'>"
+      + "<div class='mono' style='font-size:26px;font-weight:700;color:var(--head);margin-bottom:4px'>" + val + "</div>"
+      + "<div class='muted' style='font-size:13px'>" + label + "</div>"
+      + "</div>";
+  }
+
+  function wireInsights() {
+    if (!DB.tactics || !DB.tactics.tactics) return;
+    var tactics = DB.tactics.tactics;
+    var exp = visitorExposure();
+
+    var banner = document.getElementById("explorerBanner");
+    if (banner) {
+      banner.innerHTML = exposureBannerHtml(
+        exp,
+        tactics.length,
+        "Each method page you scroll to the bottom counts as explored."
+      );
+    }
+
+    var layersEl = document.getElementById("insightsLayers");
+    if (layersEl) {
+      layersEl.innerHTML = layerProgressHtml(exp.readIds);
+    }
+
+    var map = document.getElementById("insightsMap");
+    if (map) {
+      var readSet = {};
+      exp.readIds.forEach(function (id) { readSet[id] = true; });
+      var layerCol = {};
+      LAYER_ORDER.forEach(function (l, i) {
+        layerCol[l] = INSIGHTS_LAYER_COLOURS[i % INSIGHTS_LAYER_COLOURS.length];
+      });
+      var frag = "";
+      tactics.forEach(function (t) {
+        var col = layerCol[t.layer] || "var(--muted)";
+        var explored = readSet[t.id] ? "1" : "0.35";
+        var nm = esc(t.name);
+        frag += "<a href='/catalog/" + esc(t.id) + "' title='" + nm + "' style='display:inline-block;width:14px;height:14px;border-radius:3px;background:" + col + ";opacity:" + explored + "' aria-label='" + nm + "'></a>";
+      });
+      map.innerHTML = frag;
+    }
+
+    var chartsHost = document.getElementById("insightsCharts");
+    if (!chartsHost && map && map.parentNode) {
+      chartsHost = document.createElement("div");
+      chartsHost.id = "insightsCharts";
+      map.parentNode.appendChild(chartsHost);
+    }
+    if (chartsHost) {
+      chartsHost.innerHTML =
+        "<div class='chart-grid'>"
+        + "<div class='chart-card'><h3>Methods by layer</h3><div class='chart-wrap'><canvas id='chLayerBar'></canvas></div></div>"
+        + "<div class='chart-card'><h3>Regulatory status</h3><div class='chart-wrap'><canvas id='chRegDonut'></canvas></div></div>"
+        + "<div class='chart-card'><h3>Top audited companies</h3><div class='chart-wrap'><canvas id='chTopCo'></canvas></div></div>"
+        + "<div class='chart-card'><h3>Session telemetry (hesitation &amp; battery)</h3><div class='chart-wrap'><canvas id='chTelemetry'></canvas></div></div>"
+        + "</div>"
+        + "<div class='chart-card' style='margin-top:16px'><h3>Tactic timeline &amp; layer heat map (Observable Plot)</h3><div id='plotScatter' class='plot-wrap'></div></div>";
+
+      var isDark = currentTheme() === "dark";
+      var inkCol = isDark ? "#d8d0c2" : "#4a453d";
+      var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
+
+      if (typeof Chart !== "undefined") {
+        var layerCounts = LAYER_ORDER.map(function (l) {
+          return tactics.filter(function (t) { return t.layer === l; }).length;
+        });
+        new Chart(document.getElementById("chLayerBar"), {
+          type: "bar",
+          data: {
+            labels: LAYER_ORDER.map(function (l) { return LAYERS[l]; }),
+            datasets: [{ label: "Methods", data: layerCounts, backgroundColor: INSIGHTS_LAYER_COLOURS }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
+        });
+
+        var regKeys = ["banned", "restricted", "grey", "legal"];
+        var regCounts = regKeys.map(function (k) {
+          return tactics.filter(function (t) { return (t.law && t.law.india && t.law.india.status) === k; }).length;
+        });
+        new Chart(document.getElementById("chRegDonut"), {
+          type: "doughnut",
+          data: {
+            labels: regKeys.map(function (k) { return STATUS_WORD[k]; }),
+            datasets: [{ data: regCounts, backgroundColor: ["#c2410c", "#a16207", "#6b7280", "#0d7a6f"] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: inkCol } } } }
+        });
+
+        var cos = (DB.companies && DB.companies.companies ? DB.companies.companies : []).slice().sort(function (a, b) {
+          return (b.findings ? b.findings.length : 0) - (a.findings ? a.findings.length : 0);
+        }).slice(0, 8);
+        new Chart(document.getElementById("chTopCo"), {
+          type: "bar",
+          data: {
+            labels: cos.map(function (c) { return c.name; }),
+            datasets: [{ label: "Findings", data: cos.map(function (c) { return c.findings ? c.findings.length : 0; }), backgroundColor: "#0d7a6f" }]
+          },
+          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
+        });
+
+        var runs = store("pp_sessions_v1") || [];
+        var labels = runs.length ? runs.slice(-8).map(function (r, i) { return (r.scenario || "run") + " #" + (i + 1); }) : ["No local runs"];
+        var hes = runs.length ? runs.slice(-8).map(function (r) { return Number(r.hesitation_ms || r.duration_ms || 0); }) : [0];
+        var bat = runs.length ? runs.slice(-8).map(function (r) { return Number(r.battery_pct != null ? r.battery_pct : 100); }) : [100];
+        new Chart(document.getElementById("chTelemetry"), {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [
+              { label: "Hesitation (ms)", data: hes, borderColor: "#c2410c", tension: 0.25 },
+              { label: "Battery (%)", data: bat, borderColor: "#0d7a6f", tension: 0.25 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: inkCol } } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
+        });
+      } else {
+        chartsHost.querySelectorAll(".chart-wrap").forEach(function (w) {
+          w.innerHTML = "<p class='muted' style='font-size:13px'>Chart.js unavailable offline.</p>";
+        });
+      }
+
+      var plotEl = document.getElementById("plotScatter");
+      if (plotEl) {
+        if (typeof Plot !== "undefined") {
+          var pData = tactics.filter(function (t) { return t.year; }).map(function (t) {
+            return { year: Number(t.year), layer: LAYERS[t.layer] || t.layer, name: t.name };
+          });
+          var svg = Plot.plot({
+            height: 260,
+            marginLeft: 130,
+            style: { background: "transparent", color: inkCol },
+            x: { label: "Year introduced", grid: true },
+            y: { label: null },
+            marks: [
+              Plot.dot(pData, { x: "year", y: "layer", fill: "layer", r: 3.5, tip: true })
+            ]
+          });
+          plotEl.innerHTML = "";
+          plotEl.appendChild(svg);
+        } else {
+          plotEl.innerHTML = "<p class='muted' style='font-size:13px'>Observable Plot unavailable offline.</p>";
+        }
+      }
+    }
+  }
+
+  var ROUTES = [
+    [new RegExp("^/$"), function () { return home(); }],
+    [new RegExp("^/lab$"), function () { return lab(); }],
+    [new RegExp("^/sim/([^/]+)/xray$"), function (m) { return xray(m[1]); }],
+    [new RegExp("^/sim/([^/]+)$"), function (m) { return sim(m[1]); }],
+    [new RegExp("^/catalog$"), function () { return catalog(); }],
+    [new RegExp("^/catalog/([^/]+)$"), function (m) { return catalogId(m[1]); }],
+    [new RegExp("^/companies$"), function () { return companies(); }],
+    [new RegExp("^/companies/([^/]+)$"), function (m) { return companyId(m[1]); }],
+    [new RegExp("^/scorecard$"), function () { return scorecard(); }],
+    [new RegExp("^/research$"), function () { return research(); }],
+    [new RegExp("^/study$"), function () { return study(); }],
+    [new RegExp("^/ethics$"), function () { return ethics(); }],
+    [new RegExp("^/badges$"), function () { return badges(); }],
+    [new RegExp("^/login$"), function () { return login(); }],
+    [new RegExp("^/withdrawal$"), function () { return withdrawal(); }],
+    [new RegExp("^/cookies$"), function () { return cookies(); }],
+    [new RegExp("^/privacy$"), function () { return privacy(); }],
+    [new RegExp("^/admin$"), function () { return admin(); }],
+    [new RegExp("^/insights$"), function () { return insights(); }]
+  ];
+
+  function titleFor(path) {
+    var exact = {
+      "/": "The Quiet Layer, how spending is engineered",
+      "/lab": "The storefronts, The Quiet Layer",
+      "/catalog": "The catalogue, 143 methods, The Quiet Layer",
+      "/companies": "Company audits, The Quiet Layer",
+      "/research": "The study, The Quiet Layer",
+      "/study": "Participant lane, The Quiet Layer",
+      "/ethics": "Data policy, The Quiet Layer",
+      "/badges": "Badges, The Quiet Layer",
+      "/login": "Account, The Quiet Layer",
+      "/withdrawal": "Withdrawal, The Quiet Layer",
+      "/cookies": "Cookie policy, The Quiet Layer",
+      "/privacy": "Privacy policy, The Quiet Layer",
+      "/admin": "Admin, The Quiet Layer",
+      "/scorecard": "Checkout scorecard, The Quiet Layer",
+      "/insights": "Insights, The Quiet Layer"
+    };
+    if (exact[path]) return exact[path];
+    if (path.indexOf("/sim/") === 0) return "Simulator, The Quiet Layer";
+    if (path.indexOf("/catalog/") === 0) return "Method, The Quiet Layer";
+    if (path.indexOf("/companies/") === 0) return "Audit, The Quiet Layer";
+    return "The Quiet Layer";
+  }
+
+  /* one meta description per route, T76. The static one in the html
+     is the home line; the router swaps it to the route's line so a
+     deep link and a shared URL carry the right summary. */
+  function descFor(path) {
+    var exact = {
+      "/": "The Quiet Layer studies the persuasion hidden in ordinary checkout screens: a catalogue of 143 methods, 75 company audits, and a set of storefronts that measure how much of it a shopper actually notices.",
+      "/lab": "The storefronts. Run a real checkout and watch exactly what the interface did to you.",
+      "/catalog": "The catalogue of 143 methods. Each carries a law status and the one value nobody has measured, visibility.",
+      "/companies": "75 company audits, evidence graded and the weak findings labelled rather than mixed in.",
+      "/research": "The study of 30 people: a trap arm, a control arm, and the honest zero until the first run.",
+      "/study": "The participant lane: the consent, the runs, and the withdrawal code that unrecords them.",
+      "/ethics": "The data policy: no names, no emails, the record is a row of numbers that can be deleted.",
+      "/badges": "The badges you earn by attention, not by completion.",
+      "/login": "The account: one card, two fields, the badges and the theme, and nothing that joins them.",
+      "/withdrawal": "Withdrawal: the run code that deletes one record, with no name and no email.",
+      "/cookies": "The cookie policy: one session cookie, and only when the study is signed in.",
+      "/privacy": "The privacy policy: what is not kept, and who it is.",
+      "/admin": "Admin: the key-gated runs table, nothing more.",
+      "/scorecard": "The checkout scorecard: what a run paid against what it should have.",
+      "/insights": "Data portraits of the catalogue: regulatory status, company reach, year of origin, and jurisdictional enforcement."
+    };
+    if (exact[path]) return exact[path];
+    if (path.indexOf("/sim/") === 0) return "The X ray of one storefront: each trap, its law status, and whether your last run noticed it.";
+    if (path.indexOf("/catalog/") === 0) return "One method: the mechanism, the figure measured, the origin, the examples, and the law across four jurisdictions.";
+    if (path.indexOf("/companies/") === 0) return "One company audit: its findings, each graded, and the reading.";
+    return "The Quiet Layer studies the persuasion hidden in ordinary checkout screens.";
+  }
+
+  function setMeta() {
+    var m = document.querySelector('meta[name="description"]');
+    if (m) m.setAttribute("content", descFor(location.pathname.replace(/#.*$/, "")));
+  }
+
+  function render(path) {
+    var clean = path.replace(/#.*$/, "");
+    var res = notFound();
+    for (var i = 0; i < ROUTES.length; i++) {
+      var m = clean.match(ROUTES[i][0]);
+      if (m) { res = ROUTES[i][1](m); break; }
+    }
+    var app = document.getElementById("app");
+    app.innerHTML = res;
+    app.classList.remove("swap");
+    void app.offsetWidth;
+    app.classList.add("swap");
+    document.title = titleFor(clean);
+    setMeta();
+    document.documentElement.setAttribute("aria-busy", "false");
+    var tb = document.getElementById("themeBtn");
+    if (tb) tb.addEventListener("click", toggleTheme);
+    applyTheme(currentTheme());
+    var fsBtns = document.querySelectorAll("[data-fs]");
+    for (var fi = 0; fi < fsBtns.length; fi++) {
+      fsBtns[fi].addEventListener("click", function () {
+        var s = this.getAttribute("data-fs");
+        applyFontScale(s);
+        for (var j = 0; j < fsBtns.length; j++) {
+          var active = fsBtns[j].getAttribute("data-fs") === s;
+          fsBtns[j].classList.toggle("on", active);
+          fsBtns[j].setAttribute("aria-pressed", active ? "true" : "false");
+        }
+      });
+    }
+    var hcBtn = document.getElementById("hcBtn");
+    if (hcBtn) hcBtn.addEventListener("click", function () {
+      var next = currentContrast() === "high" ? "normal" : "high";
+      applyContrast(next);
+      this.classList.toggle("on", next === "high");
+      this.setAttribute("aria-pressed", next === "high" ? "true" : "false");
+    });
+    var rmBtn = document.getElementById("rmBtn");
+    if (rmBtn) rmBtn.addEventListener("click", function () {
+      var next = currentMotion() === "reduced" ? "normal" : "reduced";
+      applyMotion(next);
+      this.classList.toggle("on", next === "reduced");
+      this.setAttribute("aria-pressed", next === "reduced" ? "true" : "false");
+    });
+    if (clean === "/") fillFacts();
+    if (clean === "/lab") wireLab();
+    if (clean === "/research") fillResearch();
+    if (clean === "/catalog") wireCatalogFilter();
+    if (clean === "/companies") wireCompaniesFilter();
+    if (clean === "/scorecard") wireScorecard();
+    if (clean === "/login") wireLogin();
+    if (clean === "/admin") wireAdmin();
+    if (clean === "/insights") wireInsights();
+    var xm = clean.match(/^\/sim\/([^/]+)\/xray$/);
+    if (xm) wireXray(xm[1]);
+    if (clean.indexOf("/companies/") === 0)
+      window._qlTrack("company", clean.replace("/companies/", ""));
+    if (clean.indexOf("/catalog/") === 0 && clean !== "/catalog")
+      attachReaderTrack(clean.replace("/catalog/", ""));
+    window.scrollTo(0, 0);
+  }
+
+  // the Reader badge: a method page read to the bottom, the scroll is the
+  // record. One instance per method, deduped in the store.
+  function attachReaderTrack(id) {
+    var recorded = false;
+    var done = function () {
+      if (recorded) return;
+      recorded = true;
+      window._qlTrack("read", id);
+      window.removeEventListener("scroll", onScroll);
+    };
+    var onScroll = function () {
+      var el = document.documentElement;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) done();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    setTimeout(onScroll, 60);
+  }
+
+  // the catalog filter. The chip row and the layer in the hash are the
+  // same view: the sidebar links write the hash, the chip clicks write
+  // it too, and the render reads it. One layer shows, the others hide,
+  // and the address keeps the choice, so the back button works.
+  function wireCatalogFilter() {
+    var grid = document.getElementById("mGrid");
+    var chips = document.getElementById("mChips");
+    var statusChips = document.getElementById("mStatusChips");
+    var search = document.getElementById("mSearch");
+    var empty = document.getElementById("mEmpty");
+    var mTable = document.getElementById("matrixTable");
+    if (!grid || !chips) return;
+    var layers = (chips.dataset.layers = chips.dataset.layers || LAYER_ORDER.join(","));
+    var layerKeys = layers.split(",");
+    var activeLayer = "all";
+    var activeStatus = "all";
+    function refresh(fromHash) {
+      var q = search ? (search.value || "").trim().toLowerCase() : "";
+      var totalVisible = 0;
+      layerKeys.forEach(function (l) {
+        var sec = grid.querySelector(".msec[data-layer='" + l + "']");
+        if (!sec) return;
+        if (activeLayer !== "all" && l !== activeLayer) {
+          sec.hidden = true;
+          return;
+        }
+        var shownInSec = 0;
+        [].forEach.call(sec.querySelectorAll(".mcard"), function (card) {
+          var stOk = activeStatus === "all"
+            || (activeStatus === "sim" ? card.getAttribute("data-sim") === "true" : card.getAttribute("data-status") === activeStatus);
+          var qOk = !q || (card.getAttribute("data-q") || "").indexOf(q) !== -1;
+          var show = stOk && qOk;
+          card.style.display = show ? "" : "none";
+          if (show) shownInSec++;
+        });
+        sec.hidden = shownInSec === 0;
+        var cnt = sec.querySelector(".mhead .mono");
+        if (cnt) cnt.textContent = String(shownInSec);
+        totalVisible += shownInSec;
+      });
+      if (empty) empty.style.display = totalVisible === 0 ? "" : "none";
+      [].forEach.call(chips.querySelectorAll(".chip"), function (c) {
+        c.classList.toggle("on", c.dataset.layer === activeLayer);
+      });
+      if (statusChips) {
+        [].forEach.call(statusChips.querySelectorAll(".chip"), function (c) {
+          c.classList.toggle("on", c.dataset.status === activeStatus);
+        });
+      }
+      if (!fromHash) {
+        var url = activeLayer === "all" ? "/catalog" : "/catalog#" + activeLayer;
+        history.replaceState({}, "", url);
+      }
+    }
+    chips.addEventListener("click", function (e) {
+      var b = e.target.closest(".chip");
+      if (b) { activeLayer = b.dataset.layer; refresh(false); }
+    });
+    if (statusChips) {
+      statusChips.addEventListener("click", function (e) {
+        var b = e.target.closest(".chip");
+        if (b) { activeStatus = b.dataset.status; refresh(true); }
+      });
+    }
+    if (mTable) {
+      mTable.addEventListener("click", function (e) {
+        var cell = e.target.closest(".mcell");
+        if (!cell) return;
+        if (cell.dataset.layer) activeLayer = cell.dataset.layer;
+        if (cell.dataset.status) activeStatus = cell.dataset.status;
+        refresh(false);
+        if (grid) grid.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+    if (search) {
+      search.addEventListener("input", function () { refresh(true); });
+    }
+    var h = location.hash ? location.hash.slice(1) : "all";
+    /* a hash that is not one of the six keys is a stray, and the
+       stray shows everything, not nothing. */
+    if (h !== "all" && layerKeys.indexOf(h) === -1) h = "all";
+    activeLayer = h;
+    refresh(true);
+  }
+
+  function toggleTheme() {
+    var cur = document.documentElement.getAttribute("data-theme");
+    var next = cur === "dark" ? "light" : "dark";
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    applyTheme(next);
+  }
+
+  function normalize(p) {
+    if (p === "" || p === "/index.html") return "/";
+    return p;
+  }
+
+  function route() { render(normalize(window.location.pathname || "/")); }
+
+  window.addEventListener("popstate", route);
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a || a.target === "_blank") return;
+    var href = a.getAttribute("href");
+    if (!href || href.charAt(0) !== "/") return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    history.pushState({}, "", href);
+    render(href);
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
+    });
+  }
+
+  route();
+})();

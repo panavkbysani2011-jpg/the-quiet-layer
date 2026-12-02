@@ -1,93 +1,56 @@
-# FINCH
+# The Quiet Layer
 
-Evolutionary optimisation of heat sink geometry against a validated
-two-dimensional thermal model.
+MYP Personal Project. Panav K Bysani, Grade 10.
+Measuring which parts of a shop people can actually see.
 
-MYP Personal Project.
+Deadline 31 October 2026.
 
-**Live site:** https://finch-heatsink-ruddy.vercel.app/
+## What is here
 
----
-
-## Summary
-
-Conventional heat sinks use straight radial fins, a geometry selected for
-extrusion economy rather than demonstrated thermal optimality. This project
-applies population-based stochastic search to generate heat sink geometry
-directly from physics, and evaluates it against a controlled conventional
-reference under identical material allocation.
-
-Optimised geometry reduces peak temperature by 3 to 20 percent depending on
-the thermal regime, with the greatest benefit in the intermediate conduction
-regime where heat reaches a useful but incomplete fraction of the structure.
-
-## Contents
-
-| Path | Contents |
+| Path | What it is |
 |---|---|
-| `finch/` | Interactive tool and written report. Open `finch/home.html` |
-| `sim/` | Analysis scripts and recorded results |
-| `figures/` | Generated figures |
-| `archive/` | Earlier drafts, retained for reference |
+| `catalogue/` | The catalogue. 138 persuasion methods, 75 company audits, 358 findings. `build.py` renders all three pages from the two JSON files and computes every number in the prose |
+| `catalogue/index.html` | The methods, one entry each |
+| `catalogue/companies.html` | The company audits |
+| `catalogue/scorecard.html` | The one page a seller runs their own checkout through |
+| `simulator/` | Two mock shops, each built twice. `verify_telemetry.py` is the instrument check |
+| `index.html`, `assets/`, `sw.js`, `404.html` | The W1 shell: the router, the two themes, the sidebar system, the 15 routes. `make-web.py` assembles `web/` and writes the `vercel.json` and `firebase.json` |
+| `writeup/` | `WRITE_UP.docx` is the report. `verify.py` runs before every delivery |
+| `presentation2/` | The class presentation. Open `index.html`, press f |
+| `design/DESIGN_SYSTEM.md` | Colours, type and layout rules for everything above |
+| `uploads/` | The school's own documents. The binding ones |
+| `archive/finch/` | The abandoned heat sink project. Not current |
 
-## The model
+## The documents that still matter
 
-Two-dimensional steady-state conduction with channel-limited convection and
-linearised surface radiation.
+`BUILD_MASTER.md` (the document the build model executes, seven workstreams, read first),
+`PRD.md` (the spec, reference),
+`EXECUTION_PLAN.md` (the test matrix and design expansion, reference),
+`STATUS.md` (what is done and what is next, read before starting anything),
+`ATL_EVIDENCE_PLAN.md` (the supervisor meeting's evidence plan, specimen by specimen),
+`THE_PLAN.md`, `PROJECT_DEFINITION.md`, `RESEARCH_BRIEF.md`,
+`RULES_CORRECTIONS.md`, `CRITERION_A.md`, `MASTER_HANDOFF.md`.
 
-Convection is reduced where the local air channel falls below a critical gap
-derived from an energy balance:
+## To rebuild anything
 
 ```
-s_c      = 2 h L / (rho u c_p)
-h_eff(s) = h_iso (1 - exp(-s / s_c))
+python3 catalogue/build.py                  # the three catalogue pages
+python3 simulator/verify_telemetry.py       # the instrument check, SC4
+python3 writeup/build_writeup.py            # the report
+python3 writeup/verify.py                   # run this before handing anything in
+python3 presentation2/build.py              # the slides
+py make-web.py                              # assemble web/ for Vercel or Firebase
 ```
 
-Radiation enters as a linearised coefficient, iterated to convergence because
-it depends on temperature:
+The shell is static: open `index.html` and it needs a server for the
+History API routes, so `make-web.py` then a static host is the test
+loop. `web/` is committed, the Vercel build has no dependencies, and
+the Firebase deploy is `firebase deploy` on the `web/` folder.
 
-```
-h_rad = eps sigma (T^2 + T_inf^2)(T + T_inf)
-```
+## State, 6 October 2026
 
-## Validation
-
-| Test | Reference | Result |
-|---|---|---|
-| Temperature profile along a fin | Analytical fin equation | 0.0003% |
-| Spatial convergence order | Second-order theory | 3.97, 3.98, 3.99 |
-| Radiation in isolation | Stefan-Boltzmann balance | 0.174% |
-| Radiation with convection | Closed-form lumped balance | 0.000% |
-| Transient at long time | Steady-state solution | 0.00% |
-| Grid independence, 64 against 88 cells | Self-consistency | 0.90% |
-
-Fourteen assertions in total, all satisfied.
-
-The solver was implemented twice, in Python and JavaScript, as separate
-developments rather than a translation. The two agree to 0.0002 degrees C.
-
-## Reproducing the results
-
-Requires Python 3 with numpy, scipy and matplotlib.
-
-```bash
-cd sim
-python3 validate2.py        # validation suite            ~2 min
-python3 cheat_log.py        # objective development       ~1 min
-python3 regime2.py          # main result table          ~10 min
-python3 mapelites_test.py   # search method comparison    ~8 min
-python3 airflow_test.py     # model sensitivity           ~6 min
-python3 figures.py          # regenerate all figures     ~10 sec
-python3 test_site.py        # verify published values     ~1 min
-```
-
-`test_site.py` additionally uses Playwright for browser checks. Without it the
-data consistency checks still run.
-
-## References
-
-- Mouret, J.-B. and Clune, J. (2015). Illuminating search spaces by mapping
-  elites. arXiv:1504.04909
-- Bar-Cohen, A. and Rohsenow, W. (1984). Thermally optimum spacing of vertical,
-  natural convection cooled, parallel plates
-- Incropera, F. and DeWitt, D. Fundamentals of Heat and Mass Transfer
+Criterion A is written. Success criteria 1, 2 and 3 are met. Criterion 4 has
+passed once and will be rerun. Criteria 5 and 6 depend on participants and
+have not started. The visibility column is empty in all 138 entries, which is
+the whole point of the project and the only thing the remaining three weeks
+are for.

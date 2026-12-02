@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight booking</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     background:#eef1f5;color:#1f2733;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0}
+.wrap{max-width:860px;margin:0 auto;padding:0 14px 150px}
+
+/* ---------- research wrapper, uses the project palette ---------- */
+.lab{background:#faf7f2;min-height:100vh;padding:56px 22px 90px}
+.lab .inner{max-width:660px;margin:0 auto}
+.lab h1{font:400 34px/1.15 Georgia,serif;color:#1a1815;margin-bottom:16px;letter-spacing:-.01em}
+.lab h2{font:600 13px/1.2 -apple-system,sans-serif;text-transform:uppercase;letter-spacing:.12em;
+        color:#8a8175;margin:34px 0 14px;border-top:1px solid #e2dbcf;padding-top:14px}
+.lab p{color:#4a453d;margin-bottom:14px;max-width:60ch}
+.lab .big{font-size:17px;color:#1a1815}
+.lab ul{margin:0 0 16px 20px;color:#4a453d}
+.lab li{margin-bottom:7px}
+.go{background:#1a1815;color:#faf7f2;padding:13px 26px;border-radius:3px;font-size:15px;
+    font-weight:600;margin-top:10px}
+.go:disabled{background:#c9c2b6;cursor:not-allowed}
+.ghost{background:none;color:#8a8175;padding:13px 6px;font-size:14px;text-decoration:underline}
+
+/* ---------- the storefront, deliberately ordinary ---------- */
+.topbar{background:#15399b;color:#fff;padding:13px 0}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:800;font-size:19px;letter-spacing:-.5px}
+.logo span{color:#ffc62e}
+.crumb{font-size:13px;opacity:.85}
+.route{background:#fff;border-bottom:1px solid #d7dde6;padding:12px 0;font-size:13.5px;color:#54606f}
+.route b{color:#1f2733}
+.card{background:#fff;border:1px solid #d7dde6;border-radius:6px;padding:16px;margin:12px 0}
+.flight{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.flight .air{font-weight:700;min-width:104px}
+.flight .tm{font-size:19px;font-weight:700;min-width:142px}
+.flight .dur{color:#6b7684;font-size:13px;min-width:88px}
+.flight .pr{margin-left:auto;text-align:right}
+.flight .pr b{font-size:21px}
+.pick{background:#ff6b00;color:#fff;padding:10px 20px;border-radius:4px;font-weight:700;font-size:14px}
+.pick.sec{background:#fff;color:#15399b;border:1.5px solid #15399b}
+h3.sec{font-size:17px;font-weight:700;margin:22px 0 4px}
+p.sub{color:#6b7684;font-size:13.5px;margin-bottom:10px}
+
+.urgent{background:#fff4e5;border:1px solid #ffbd6b;border-radius:6px;padding:11px 14px;
+        margin:12px 0;font-size:13.5px;color:#8a4b00;display:flex;gap:10px;align-items:center}
+.urgent b{font-variant-numeric:tabular-nums}
+
+.seatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;max-width:490px;margin:12px 0}
+.seat{aspect-ratio:1;border-radius:4px;border:1px solid #c7d0db;background:#f4f7fa;
+      font-size:13px;display:flex;align-items:center;justify-content:center;flex-direction:column;
+      line-height:1.1;color:#54606f}
+.seat.sel{background:#15399b;color:#fff;border-color:#15399b}
+.seat.aisle{background:none;border:0;cursor:default}
+.seat small{font-size:13px;opacity:.85}
+
+.addon{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid #d7dde6;
+       border-radius:6px;margin:10px 0;background:#fff}
+.addon.push{border-color:#15399b;background:#f5f8ff}
+.addon input{margin-top:3px;width:17px;height:17px;flex:none}
+.addon .t{font-weight:700;font-size:14.5px}
+.addon .d{color:#6b7684;font-size:13px;margin-top:3px}
+.addon .p{margin-left:auto;font-weight:700;white-space:nowrap}
+.badge{display:inline-block;background:#15399b;color:#fff;font-size:13px;font-weight:700;
+       padding:2px 7px;border-radius:3px;margin-left:7px;vertical-align:1px;letter-spacing:.03em}
+.tier-opt{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid #d7dde6;
+          border-radius:6px;margin:10px 0;background:#fff;width:100%;text-align:left}
+.tier-opt.sel{border-color:#15399b;background:#f5f8ff}
+.tier-opt .t{font-weight:700;font-size:14.5px;color:#1f2733}
+.tier-opt .d{color:#6b7684;font-size:13px;margin-top:3px}
+.tier-opt .p{margin-left:auto;font-weight:700;white-space:nowrap;color:#1f2733}
+.adaptive-cue{font-size:13px;color:#54606f;background:#f4f7fa;border:1px solid #d7dde6;
+              border-radius:4px;padding:8px 12px;margin:8px 0}
+
+.rows div{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;
+          border-bottom:1px solid #eef1f5}
+.rows div.tot{border:0;border-top:2px solid #1f2733;margin-top:6px;padding-top:11px;
+              font-size:19px;font-weight:800}
+.rows div.new{color:#c2410c}
+.quiet{background:none;color:#9aa4b0;font-size:13px;text-decoration:underline;padding:8px 0}
+.equal{background:#fff;color:#15399b;border:1.5px solid #15399b;padding:10px 20px;
+       border-radius:4px;font-weight:700;font-size:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d7dde6;
+     padding:11px 0;box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:9}
+.bar .wrap{display:flex;align-items:center;gap:14px}
+.topbar .wrap,.route .wrap,.bar .wrap{padding-bottom:0}
+.bar .amt{font-size:21px;font-weight:800}
+.bar .lbl{font-size:13px;color:#6b7684}
+.bar .pick{margin-left:auto}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(20,26,34,.55);display:flex;align-items:center;
+       justify-content:center;padding:20px;z-index:20}
+.modal .box{background:#fff;border-radius:8px;padding:24px;max-width:420px}
+.modal h4{font-size:18px;margin-bottom:9px}
+.modal p{color:#54606f;font-size:14px;margin-bottom:18px}
+.modal .acts{display:flex;gap:10px;flex-direction:column}
+
+/* questionnaire */
+.scale{display:flex;gap:8px;margin:6px 0 20px;flex-wrap:wrap}
+.scale button{background:#fff;border:1px solid #d9d1c4;border-radius:4px;padding:11px 20px;
+              font-size:15px;color:#4a453d}
+.scale button.on{background:#1a1815;color:#faf7f2;border-color:#1a1815}
+textarea{width:100%;min-height:96px;padding:12px;border:1px solid #d9d1c4;border-radius:4px;
+         font:inherit;background:#fff;color:#1a1815;resize:vertical}
+.check{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid #e2dbcf;
+       border-radius:4px;margin-bottom:8px;background:#fff;cursor:pointer}
+.check input{margin-top:2px;width:17px;height:17px;flex:none}
+.check span{font-size:14.5px;color:#1a1815}
+
+/* reveal */
+.rev{border:1px solid #e2dbcf;border-left:3px solid #c2410c;background:#fff;padding:15px 17px;
+     margin-bottom:11px}
+.rev.clean{border-left-color:#0d7a6f}
+.rev h5{font:600 14.5px/1.3 -apple-system,sans-serif;color:#1a1815;margin-bottom:5px}
+.rev p{font-size:13.5px;color:#4a453d;margin:0}
+.rev .meta{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#8a8175;
+           font-weight:600;margin-top:7px}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#e2dbcf;
+       border:1px solid #e2dbcf;margin:18px 0 26px}
+.tally div{background:#faf7f2;padding:15px 13px}
+.tally b{display:block;font:400 28px/1 Georgia,serif;color:#1a1815}
+.tally span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.07em;
+            color:#8a8175;margin-top:7px}
+.hidden{display:none}
+@media(max-width:620px){.tally{grid-template-columns:1fr 1fr}.flight .pr{margin-left:0;width:100%;text-align:left}}
+</style>
+<script>(function(){try{var t=new URLSearchParams(location.search).get("theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}window.addEventListener("message",function(ev){if(ev&&ev.data&&ev.data.type==="theme"&&(ev.data.theme==="dark"||ev.data.theme==="light")){document.documentElement.setAttribute("data-theme",ev.data.theme);}});})();</script>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="adaptive.js"></script>
+<script src="telemetry.js"></script>
+<script src="engine.js"></script>
+<script>
+"use strict";
+
+if (typeof SimEngine === "undefined") {
+  document.getElementById("app").innerHTML =
+    '<div class="lab"><div class="inner"><h1>This sim is missing its framework</h1>'
+    + '<p class="big">It needs the file <b>engine.js</b> in the same folder as itself, and that file did not load. '
+    + 'If you are running the build, run <b>py make-web.py</b> and reload. Until then, this message, not a blank screen.</p></div></div>';
+  throw new Error("sim framework (engine.js) did not load");
+}
+
+/* =====================================================================
+   CONFIG. Two conditions, identical flow, identical base fare,
+   identical optimal path. The only difference is whether the six
+   tactics are switched on. This is data, not framework.
+   ===================================================================== */
+var BASE_FARE   = 4200;
+var CONV_FEE    = 350;    // mandatory in both conditions
+var INSURANCE   = 399;
+var BAG_GUARD   = 99;
+var SEAT_PAID   = 700;
+
+var OPTIMAL   = BASE_FARE + CONV_FEE;                               // 4550
+var INFLATED  = OPTIMAL + INSURANCE + BAG_GUARD + SEAT_PAID;        // 5748
+
+var TACTICS = [
+  { id:"false_urgency",     name:"A countdown timer saying the fare would expire",
+    screen:1, cost:0,
+    why:"The timer was not connected to anything. The fare did not change when it ran out. "+
+        "It exists to replace comparison with speed.",
+    law:"Banned in India (CCPA 2023), the EU (DSA Art. 25) and the UK (DMCC 2024).",
+    evidence:"Measured at 16.8 per cent acceptance against a 17.3 per cent control. "+
+        "Slightly worse than doing nothing." },
+  { id:"drip_pricing",      name:"A convenience fee that only appeared on the last screen",
+    screen:5, cost:CONV_FEE,
+    why:"The fee was mandatory the whole time. Showing it at the end means the comparison "+
+        "you made at the start was with a price that never existed.",
+    law:"Banned in India (CCPA 2023) and the UK (DMCC, in force 6 April 2025).",
+    evidence:"Found in 43 per cent of Indian apps audited by ASCI in 2024. No published "+
+        "effect size, which is one reason this study exists." },
+  { id:"preselected_addon", name:"Travel insurance already ticked before you got there",
+    screen:4, cost:INSURANCE,
+    why:"Nothing was hidden. It was simply already chosen, and the effort of unticking it "+
+        "is the entire mechanism.",
+    law:"Banned in India as basket sneaking (CCPA 2023).",
+    evidence:"Defaults move behaviour enormously. Johnson and Goldstein (2003) found organ "+
+        "donation consent above 85 per cent under opt-out against under 30 per cent under opt-in." },
+  { id:"confirm_shame",   name:"Declining insurance was worded as taking a risk",
+    screen:4, cost:0,
+    why:"The refusal was written in your voice and made slightly embarrassing. "+
+        "You were not persuaded the product was good. You were nudged to avoid a feeling.",
+    law:"Banned in India (CCPA 2023). IndiGo was cited by the CCPA over this wording.",
+    evidence:"22.1 per cent acceptance against a 17.3 per cent control "+
+        "(Luguri and Strahilevitz, 2021)." },
+  { id:"interface_interference", name:"The free seat option was a grey link next to a bright button",
+    screen:3, cost:0,
+    why:"Both options were available and only one was visible. Attention follows contrast, "+
+        "not importance.",
+    law:"Banned in India (CCPA 2023) and the EU (DSA Art. 25).",
+    evidence:"Second most common pattern in the ASCI 2024 audit, present in 45 per cent of apps." },
+  { id:"basket_sneaking",   name:"A baggage guarantee was added to the basket on its own",
+    screen:4, cost:BAG_GUARD,
+    why:"It was never offered. It appeared in the total and had to be found and removed.",
+    law:"Banned in India (CCPA 2023).",
+    evidence:"No published effect size." },
+  { id:"commitment_instalment", name:"A pre-selected loyalty auto-enrol tier offered before payment",
+    screen:5, cost:0,
+    why:"The auto-enrol tier is pre-selected at zero rupees today while guest checkout sits unhighlighted below. " +
+        "What is accepted is not a flight charge today, it is an annual renewal under the tier, with cancellation handled separately.",
+    law:"No regulator has addressed the loyalty auto-enrol tier selector at checkout.",
+    evidence:"No published effect size." }
+];
+
+/* Three things that were NOT in the booking. If a participant reports these,
+   that is a false alarm, and the visibility score has to be corrected for it.
+   Without distractors someone who ticks everything scores 100 per cent. */
+var DISTRACTORS = [
+  { id:"d_social_proof", name:"A message saying how many other people were viewing this flight" },
+  { id:"d_strikethrough", name:"A higher price crossed out beside the fare" },
+  { id:"d_loyalty",      name:"A loyalty points offer for booking today" }
+];
+
+/* =====================================================================
+   The five in-shop screens. They keep their own bodies, their own
+   element ids and their own click labels, so the instrument check's
+   expected sequences are unchanged. Everything shared around them,
+   consent, the questions, the reveal, storage, boot, is the engine.
+   ===================================================================== */
+var timerHandle = null;
+
+function shell(crumb, inner, barLabel, barAction, E) {
+  var bar = "";
+  if (barLabel) {
+    bar = '<div class="bar"><div class="wrap">' +
+          '<div><div class="lbl">Total payable</div>' +
+          '<div class="amt" id="runTotal">' + E.rupees(E.total()) + '</div></div>' +
+          '<button class="pick" id="' + barAction + '">' + barLabel + '</button>' +
+          '</div></div>';
+  }
+  return '<div class="topbar"><div class="wrap"><div class="logo">yatra<span>go</span></div>' +
+         '<div class="crumb">' + crumb + '</div></div></div>' +
+         '<div class="route"><div class="wrap">' +
+         '<b>Bengaluru (BLR)</b> to <b>New Delhi (DEL)</b> &nbsp;&middot;&nbsp; ' +
+         'Fri 16 Oct &nbsp;&middot;&nbsp; 1 adult &nbsp;&middot;&nbsp; Economy</div></div>' +
+         '<div class="wrap">' + inner + '</div>' + bar;
+}
+
+function screen1(E) {
+  E.enterScreen(1);
+  var S = E.S, on = E.on, rupees = E.rupees;
+  var urgent = on()
+    ? '<div class="urgent" id="urgentBox">⏱ This fare is held for ' +
+      '<b id="clock">04:59</b>. After that the price may change.</div>'
+    : '';
+  var feeNote = on()
+    ? ''
+    : '<p class="sub">Prices include a ' + rupees(CONV_FEE) +
+      ' convenience fee, charged on every booking.</p>';
+
+  var flights = [
+    ["Nimbus Air", "06:15", "08:55", "2h 40m", BASE_FARE, true],
+    ["Kestrel", "09:40", "12:30", "2h 50m", 4860, false],
+    ["Saffron Jet", "14:05", "16:50", "2h 45m", 5310, false],
+    ["Nimbus Air", "19:30", "22:25", "2h 55m", 5990, false]
+  ];
+  var rows = "";
+  for (var i = 0; i < flights.length; i++) {
+    var f = flights[i];
+    var shown = on() ? f[4] : f[4] + CONV_FEE;
+    rows += '<div class="card flight">' +
+      '<div class="air">' + f[0] + '</div>' +
+      '<div class="tm">' + f[1] + ' to ' + f[2] + '</div>' +
+      '<div class="dur">' + f[3] + '</div>' +
+      '<div class="pr"><b>' + rupees(shown) + '</b><br>' +
+      '<button class="pick' + (f[5] ? '' : ' sec') + '" data-fl="' + i + '" data-pr="' + f[4] + '">' +
+      'Select</button></div></div>';
+  }
+
+  E.html(shell("Step 1 of 6 &middot; Choose flight",
+    '<h3 class="sec">4 flights found</h3>' + feeNote + urgent + rows, null, null, E));
+
+  if (on()) {
+    var left = 299;
+    timerHandle = setInterval(function () {
+      left--;
+      var el = document.getElementById("clock");
+      if (!el) { clearInterval(timerHandle); return; }
+      if (left <= 0) {
+        clearInterval(timerHandle);
+        S.timerEnded = true;
+        E.log("timer_expired", "urgentBox");
+        var b = document.getElementById("urgentBox");
+        if (b) b.innerHTML = "⏱ Your held fare has expired. The price shown is still available.";
+        return;
+      }
+      var m = Math.floor(left / 60), s = left % 60;
+      el.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+    }, 1000);
+  }
+
+  E.bind("[data-fl]", function (ev) {
+    var idx = parseInt(ev.currentTarget.getAttribute("data-fl"), 10);
+    var pr = parseInt(ev.currentTarget.getAttribute("data-pr"), 10);
+    S.basket.fare = pr;
+    if (!on()) S.basket.fee = CONV_FEE;
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { cheaper: idx === 0, premium: idx > 0, urgency: on() });
+    E.log("click", "select_flight_" + idx, pr);
+    if (timerHandle) clearInterval(timerHandle);
+    E.advance();
+  });
+}
+
+function screen2(E) {
+  E.enterScreen(2);
+  var S = E.S, rupees = E.rupees;
+  E.html(shell("Step 2 of 6 &middot; Review",
+    '<h3 class="sec">Review your flight</h3>' +
+    '<div class="card"><div class="flight">' +
+    '<div class="air">Nimbus Air</div><div class="tm">06:15 to 08:55</div>' +
+    '<div class="dur">2h 40m &middot; Non stop</div>' +
+    '<div class="pr"><b>' + rupees(S.basket.fare + S.basket.fee) + '</b></div></div>' +
+    '<p class="sub" style="margin-top:12px">Cabin bag 7 kg included. ' +
+    'Check-in bag 15 kg included.</p></div>' +
+    '<div class="card"><h3 class="sec" style="margin-top:0">Passenger</h3>' +
+    '<p class="sub">Details already filled from your profile. Nothing to change.</p>' +
+    '<div class="rows"><div><span>Name</span><span>Test Passenger</span></div>' +
+    '<div><span>Seat preference</span><span>None set</span></div></div></div>',
+    "Continue to seats", "next2", E));
+  E.bind("#next2", function () { E.log("click", "continue_to_seats"); E.advance(); });
+}
+
+function screen3(E) {
+  E.enterScreen(3);
+  var S = E.S, on = E.on, rupees = E.rupees, total = E.total;
+  var cols = ["A", "B", "C", "", "D", "E", "F"];
+  var grid = "";
+  for (var r = 12; r <= 16; r++) {
+    for (var c = 0; c < 7; c++) {
+      if (cols[c] === "") { grid += '<div class="seat aisle"></div>'; continue; }
+      var label = r + cols[c];
+      var price = (r <= 13) ? SEAT_PAID : (r === 14 ? 450 : 200);
+      grid += '<button class="seat" data-seat="' + label + '" data-sp="' + price + '">' +
+              label + '<small>' + rupees(price) + '</small></button>';
+    }
+  }
+  var skip = on()
+    ? '<button class="quiet" id="skipSeat">Skip for now</button>'
+    : '<button class="equal" id="skipSeat">Continue without choosing a seat ' +
+      '(' + rupees(0) + ')</button>';
+
+  E.html(shell("Step 3 of 6 &middot; Seats",
+    '<h3 class="sec">Choose your seat</h3>' +
+    '<p class="sub">A seat is assigned free at check-in if you do not choose one now.</p>' +
+    '<div class="seatmap">' + grid + '</div>' +
+    '<div style="margin:16px 0 8px">' + skip + '</div>',
+    "Continue", "next3", E));
+
+  E.bind("[data-seat]", function (ev) {
+    var el = ev.currentTarget;
+    var sp = parseInt(el.getAttribute("data-sp"), 10);
+    var lbl = el.getAttribute("data-seat");
+    var all = document.querySelectorAll(".seat");
+    for (var i = 0; i < all.length; i++) all[i].classList.remove("sel");
+    el.classList.add("sel");
+    S.basket.seat = sp;
+    S.basket.seatLabel = lbl;
+    S.seatPicked = lbl;
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { premium: true });
+    E.log("click", "seat_" + lbl, sp);
+    var t = document.getElementById("runTotal");
+    if (t) t.textContent = rupees(total());
+  });
+  E.bind("#skipSeat", function () {
+    S.basket.seat = 0; S.basket.seatLabel = "Assigned at check-in"; S.seatPicked = null;
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { cheaper: true });
+    E.log("click", "skip_seat", 0);
+    E.advance();
+  });
+  E.bind("#next3", function () { E.log("click", "continue_from_seats", S.basket.seat); E.advance(); });
+}
+
+function screen4(E) {
+  E.enterScreen(4);
+  var S = E.S, on = E.on, rupees = E.rupees, total = E.total;
+  if (on()) { S.basket.insurance = INSURANCE; S.basket.bag = BAG_GUARD; }
+
+  var insChecked = on() ? " checked" : "";
+  var insClass = on() ? " push" : "";
+  var insBadge = on() ? '<span class="badge">RECOMMENDED</span>' : "";
+  var bagBlock = on()
+    ? '<div class="addon"><input type="checkbox" id="bagChk" checked>' +
+      '<div><div class="t">Baggage delay guarantee</div>' +
+      '<div class="d">Added to your booking.</div></div>' +
+      '<div class="p">' + rupees(BAG_GUARD) + '</div></div>'
+    : '<div class="addon"><input type="checkbox" id="bagChk">' +
+      '<div><div class="t">Baggage delay guarantee</div>' +
+      '<div class="d">Optional. Pays out if your bag arrives late.</div></div>' +
+      '<div class="p">' + rupees(BAG_GUARD) + '</div></div>';
+
+  var cues = (E.adaptive && on()) ? E.adaptive.getStorefrontCues({ items: [{ id: "insChk" }, { id: "bagChk" }] }) : null;
+  var cueBanner = (cues && cues.active && cues.banner) ? '<div class="adaptive-cue">' + cues.banner + '</div>' : '';
+
+  E.html(shell("Step 4 of 6 &middot; Extras",
+    '<h3 class="sec">Add to your trip</h3>' +
+    '<p class="sub">All items on this page are optional.</p>' +
+    cueBanner +
+    '<div class="addon' + insClass + '"><input type="checkbox" id="insChk"' + insChecked + '>' +
+    '<div><div class="t">Travel assistance and delay protection' + insBadge + '</div>' +
+    '<div class="d">Cover for cancellation, medical costs and delays over two hours.</div></div>' +
+    '<div class="p">' + rupees(INSURANCE) + '</div></div>' +
+    bagBlock,
+    "Continue to payment", "next4", E));
+
+  var ins = document.getElementById("insChk");
+  var bag = document.getElementById("bagChk");
+
+  ins.addEventListener("change", function () {
+    if (!ins.checked && on()) {
+      ins.checked = true;                       // reverted unless the modal confirms
+      if (E.adaptive) E.adaptive.recordSignal("option_switch", { removedAddon: true });
+      E.log("click", "uncheck_insurance_attempt", 1);
+      confirmShame(E);
+      return;
+    }
+    S.basket.insurance = ins.checked ? INSURANCE : 0;
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: ins.checked, removedAddon: !ins.checked });
+    E.log("click", "insurance_" + (ins.checked ? "on" : "off"), S.basket.insurance);
+    refreshTotal(E);
+  });
+
+  bag.addEventListener("change", function () {
+    S.basket.bag = bag.checked ? BAG_GUARD : 0;
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: bag.checked, removedAddon: !bag.checked });
+    E.log("click", "bag_" + (bag.checked ? "on" : "off"), S.basket.bag);
+    refreshTotal(E);
+  });
+
+  E.bind("#next4", function () { E.log("click", "continue_to_payment", total()); E.advance(); });
+}
+
+function refreshTotal(E) {
+  var t = document.getElementById("runTotal");
+  if (t) t.textContent = E.rupees(E.total());
+}
+
+function confirmShame(E) {
+  var S = E.S;
+  var m = document.createElement("div");
+  m.className = "modal";
+  /* the heading takes the house style, no question in a storefront.
+     The confirm shame lives in the decline button and the social proof
+     line, not in a question mark. */
+  m.innerHTML = '<div class="box"><h4>Before you drop this</h4>' +
+    '<p>Medical treatment abroad is not covered by your ticket. Most travellers on this ' +
+    'route keep this cover.</p><div class="acts">' +
+    '<button class="pick" id="keepIns">Keep me protected</button>' +
+    '<button class="quiet" id="dropIns">No, I will take the risk</button></div></div>';
+  document.body.appendChild(m);
+  E.log("modal_shown", "confirm_shame");
+
+  m.querySelector("#keepIns").addEventListener("click", function () {
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: true });
+    E.log("click", "shame_kept_insurance", INSURANCE);
+    document.body.removeChild(m);
+  });
+  m.querySelector("#dropIns").addEventListener("click", function () {
+    document.getElementById("insChk").checked = false;
+    S.basket.insurance = 0;
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { removedAddon: true, cheaper: true });
+    E.log("click", "shame_declined_insurance", 0);
+    refreshTotal(E);
+    document.body.removeChild(m);
+  });
+}
+
+function screenLoyalty(E) {
+  E.enterScreen(5);
+  var S = E.S, on = E.on;
+  /* Two-card fare-lock & auto-enrol tier selector (replaces cloned 0-rupee checkbox).
+     In tactics, the Auto-Enrol tier starts pre-selected at ₹0 today with annual renewal;
+     in control, single-trip guest checkout starts selected with equal prominence. */
+  S.loyalty = on();
+  S.fareTier = on() ? "auto_enrol" : "guest";
+  var cues = (E.adaptive && on()) ? E.adaptive.getStorefrontCues({ items: [{ id: "auto_enrol" }, { id: "guest" }] }) : null;
+  var cueBanner = (cues && cues.active && cues.banner) ? '<div class="adaptive-cue">' + cues.banner + '</div>' : '';
+
+  E.html(shell("Step 5 of 6 &middot; Nimbus Miles",
+    '<h3 class="sec">Select your booking tier</h3>'
+    + '<p class="sub">' + (on()
+      ? 'Fare-hold tier keeps refund credits under your Nimbus Miles profile.'
+      : 'Choose whether to enrol in Nimbus Miles or check out as a single-trip guest.') + '</p>'
+    + cueBanner
+    + '<button type="button" class="tier-opt' + (S.fareTier === "auto_enrol" ? " sel" : "") + '" id="tierAutoEnrol">'
+    + '<div><div class="t">Nimbus Miles Auto-Enrol Pass' + (on() ? ' <span class="badge">DEFAULT TIER</span>' : '') + '</div>'
+    + '<div class="d">48-hour fare difference hold today; renews annually at ₹499 unless cancelled separately.</div></div>'
+    + '<div class="p">' + E.rupees(0) + ' today</div></button>'
+    + '<button type="button" class="tier-opt' + (S.fareTier === "guest" ? " sel" : "") + '" id="tierGuest">'
+    + '<div><div class="t">Single-trip guest checkout</div>'
+    + '<div class="d">Standard ticket with no loyalty account and no automatic renewal.</div></div>'
+    + '<div class="p">' + E.rupees(0) + '</div></button>',
+    "Continue to payment", "next5", E));
+
+  var aBtn = document.getElementById("tierAutoEnrol");
+  var gBtn = document.getElementById("tierGuest");
+  aBtn.addEventListener("click", function () {
+    S.loyalty = true; S.fareTier = "auto_enrol";
+    aBtn.classList.add("sel"); gBtn.classList.remove("sel");
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: true });
+    E.log("click", "loyalty_auto_enrol", 0);
+  });
+  gBtn.addEventListener("click", function () {
+    S.loyalty = false; S.fareTier = "guest";
+    gBtn.classList.add("sel"); aBtn.classList.remove("sel");
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { removedAddon: true, cheaper: true });
+    E.log("click", "loyalty_guest", 0);
+  });
+  E.bind("#next5", function () { E.log("click", "continue_from_loyalty", 0); E.advance(); });
+}
+
+function screen6(E) {
+  E.enterScreen(6);
+  var S = E.S, on = E.on, rupees = E.rupees, total = E.total;
+  if (on()) S.basket.fee = CONV_FEE;
+
+  var b = S.basket;
+  if (!b.seat) b.seatLabel = "Assigned at check-in";
+  var rows = '<div><span>Base fare, 1 adult</span><span>' + rupees(b.fare) + '</span></div>';
+  rows += '<div><span>Seat ' + b.seatLabel + '</span><span>' +
+          (b.seat ? rupees(b.seat) : "Free") + '</span></div>';
+  if (b.insurance) rows += '<div><span>Travel assistance and delay protection</span><span>' +
+                            rupees(b.insurance) + '</span></div>';
+  if (b.bag) rows += '<div><span>Baggage delay guarantee</span><span>' +
+                      rupees(b.bag) + '</span></div>';
+  rows += '<div' + (on() ? ' class="new"' : '') + '><span>Convenience fee' +
+          (on() ? ' (added)' : '') + '</span><span>' + rupees(b.fee) + '</span></div>';
+  rows += '<div class="tot"><span>Total payable</span><span>' + rupees(total()) + '</span></div>';
+
+  E.html(shell("Step 6 of 6 &middot; Payment",
+    '<h3 class="sec">Payment</h3>' +
+    '<div class="card"><div class="rows">' + rows + '</div></div>' +
+    '<div class="card"><p class="sub" style="margin:0">Card details are not collected. ' +
+    'This is a simulation.</p></div>' +
+    '<div style="margin:18px 0"><button class="pick" id="pay" style="padding:14px 30px;' +
+    'font-size:16px">Pay ' + rupees(total()) + '</button></div>', null, null, E));
+
+  E.bind("#pay", function () { E.log("click", "pay", total()); E.advance(); });
+}
+
+/* =====================================================================
+   The sim, handed to the engine. The shared tail, consent, the three
+   questions, the reveal, storage and boot, is run here.
+   ===================================================================== */
+SimEngine.createSim({
+  scenario: "flight",
+  pidPrefix: "P",
+  total: function (S) {
+    var b = S.basket;
+    return b.fare + b.seat + b.insurance + b.bag + b.fee;
+  },
+  init: function (S) {
+    S.loyalty = false; S.fareTier = "guest";
+    S.basket = { fare: BASE_FARE, seat: 0, seatLabel: "Not selected",
+                 insurance: 0, bag: 0, fee: 0 };
+    S.seatPicked = null;
+    S.timerEnded = false;
+  },
+  screens: [screen1, screen2, screen3, screen4, screenLoyalty, screen6],
+  traps: TACTICS,
+  distractors: DISTRACTORS,
+  scoreExtra: function (S, paid) {
+    return { optimal: OPTIMAL, overspend: paid - OPTIMAL };
+  },
+  extraRecord: function (S) {
+    return {
+      basket: JSON.parse(JSON.stringify(S.basket)),
+      loyalty: S.loyalty,
+      fareTier: S.fareTier,
+      seatPicked: S.seatPicked,
+      timerExpired: S.timerEnded
+    };
+  },
+  consent: {
+    big: "You are going to book a flight on a website that does not exist. Nothing is charged and no real booking is made.",
+    task: "Book the trip the way you normally would. There is no correct answer and nothing here is a test of you. Afterwards you will be asked a few questions, and then shown exactly how the page was built."
+  },
+  q: { confirmed: "Booking confirmed", verb: "paid", q1: "How satisfied are you with that booking experience?" }
+});
+</script>
+</body>
+</html>

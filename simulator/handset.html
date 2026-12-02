@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handset store</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     background:#f6f7f9;color:#17191c;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px 150px}
+.topbar{background:#101418;color:#fff;padding:13px 0}
+.topbar .wrap,.budget .wrap,.bar .wrap{padding-bottom:0}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.4px}
+.crumb{font-size:13px;opacity:.75}
+.budget{background:#fffbe9;border-bottom:1px solid #f0e3b0;padding:10px 0;font-size:13.5px;color:#6a5600}
+.budget b{color:#3d3100}
+
+h3.sec{font-size:19px;font-weight:700;margin:24px 0 4px}
+p.sub{color:#687180;font-size:13.5px;margin-bottom:14px}
+
+.tiers{display:grid;gap:12px;margin-bottom:8px}
+.tier{background:#fff;border:1.5px solid #dfe3e8;border-radius:8px;padding:16px 18px;
+      display:flex;align-items:center;gap:16px;flex-wrap:wrap;text-align:left;width:100%}
+.tier:hover{border-color:#101418}
+.tier.hot{border-color:#0b63d6;box-shadow:0 0 0 3px rgba(11,99,214,.09)}
+.tier .cap{font-size:19px;font-weight:800;min-width:92px}
+.tier .note{color:#687180;font-size:13px;flex:1;min-width:150px}
+.tier .pr{margin-left:auto;text-align:right;font-size:21px;font-weight:800;white-space:nowrap}
+.tag{display:inline-block;background:#0b63d6;color:#fff;font-size:13px;font-weight:800;
+     padding:3px 8px;border-radius:3px;letter-spacing:.04em;margin-left:8px;vertical-align:1px}
+.was{color:#98a1ad;font-size:14px;font-weight:600;text-decoration:line-through;margin-right:8px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.item{background:#fff;border:1px solid #dfe3e8;border-radius:8px;padding:14px}
+.item .n{font-weight:700;font-size:14.5px}
+.item .d{color:#687180;font-size:13px;margin:3px 0 10px}
+.item .row{display:flex;align-items:center;justify-content:space-between}
+.item .p{font-weight:800;font-size:17px}
+.add{background:#101418;color:#fff;padding:8px 16px;border-radius:5px;font-weight:700;font-size:13px}
+.add.on{background:#0b7a4b}
+
+.rows div{display:flex;justify-content:space-between;padding:8px 0;font-size:14.5px;
+          border-bottom:1px solid #eef0f3}
+.rows div.tot{border:0;border-top:2px solid #17191c;margin-top:6px;padding-top:12px;
+              font-size:20px;font-weight:800}
+.rows div.over{color:#c2410c;font-weight:700}
+.card{background:#fff;border:1px solid #dfe3e8;border-radius:8px;padding:18px;margin:12px 0}
+
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dfe3e8;
+     padding:11px 0;box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:9}
+.bar .wrap{display:flex;align-items:center;gap:14px}
+.bar .amt{font-size:21px;font-weight:800}
+.bar .amt.over{color:#c2410c}
+.bar .lbl{font-size:13px;color:#687180}
+.go2{background:#0b63d6;color:#fff;padding:11px 24px;border-radius:5px;font-weight:700;
+     font-size:15px;margin-left:auto}
+.sched{background:#fff;border:1.5px solid #dfe3e8;border-radius:8px;padding:14px 16px;
+       display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:8px 0}
+.sched.sel{border-color:#0b63d6;background:#f4f8ff}
+.badge{display:inline-block;background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.04em;margin-left:6px;vertical-align:1px}
+.sched .t{font-weight:700;font-size:14.5px;color:#17191c}
+.sched .d{font-size:13px;color:#687180;margin-top:2px}
+.sched .p{margin-left:auto;font-weight:800;white-space:nowrap;color:#17191c}
+.adaptive-cue{font-size:13px;color:#5a6573;background:#f4f6f8;border:1px solid #dfe3e8;
+              border-radius:4px;padding:8px 12px;margin:8px 0}
+
+/* research wrapper */
+.lab{background:#faf7f2;min-height:100vh;padding:56px 22px 90px}
+.lab .inner{max-width:660px;margin:0 auto}
+.lab h1{font:400 34px/1.15 Georgia,serif;color:#1a1815;margin-bottom:16px;letter-spacing:-.01em}
+.lab h2{font:600 13px/1.2 -apple-system,sans-serif;text-transform:uppercase;letter-spacing:.12em;
+        color:#8a8175;margin:34px 0 14px;border-top:1px solid #e2dbcf;padding-top:14px}
+.lab p{color:#4a453d;margin-bottom:14px;max-width:60ch}
+.lab .big{font-size:17px;color:#1a1815}
+.lab ul{margin:0 0 16px 20px;color:#4a453d}.lab li{margin-bottom:7px}
+.go{background:#1a1815;color:#faf7f2;padding:13px 26px;border-radius:3px;font-size:15px;font-weight:600;margin-top:10px}
+.go:disabled{background:#c9c2b6;cursor:not-allowed}
+.ghost{background:none;color:#8a8175;padding:13px 6px;font-size:14px;text-decoration:underline}
+.scale{display:flex;gap:8px;margin:6px 0 20px;flex-wrap:wrap}
+.scale button{background:#fff;border:1px solid #d9d1c4;border-radius:4px;padding:11px 20px;font-size:15px;color:#4a453d}
+.scale button.on{background:#1a1815;color:#faf7f2;border-color:#1a1815}
+textarea{width:100%;min-height:96px;padding:12px;border:1px solid #d9d1c4;border-radius:4px;
+         font:inherit;background:#fff;color:#1a1815;resize:vertical}
+.check{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid #e2dbcf;
+       border-radius:4px;margin-bottom:8px;background:#fff;cursor:pointer}
+.check input{margin-top:2px;width:17px;height:17px;flex:none}
+.check span{font-size:14.5px;color:#1a1815}
+.rev{border:1px solid #e2dbcf;border-left:3px solid #c2410c;background:#fff;padding:15px 17px;margin-bottom:11px}
+.rev.clean{border-left-color:#0d7a6f}
+.rev h5{font:600 14.5px/1.3 -apple-system,sans-serif;color:#1a1815;margin-bottom:5px}
+.rev p{font-size:13.5px;color:#4a453d;margin:0}
+.rev .meta{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#8a8175;font-weight:600;margin-top:7px}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#e2dbcf;border:1px solid #e2dbcf;margin:18px 0 26px}
+.tally div{background:#faf7f2;padding:15px 13px}
+.tally b{display:block;font:400 26px/1.1 Georgia,serif;color:#1a1815}
+.tally span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:#8a8175;margin-top:7px}
+@media(max-width:620px){.tally{grid-template-columns:1fr 1fr}}
+</style>
+<script>(function(){try{var t=new URLSearchParams(location.search).get("theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}window.addEventListener("message",function(ev){if(ev&&ev.data&&ev.data.type==="theme"&&(ev.data.theme==="dark"||ev.data.theme==="light")){document.documentElement.setAttribute("data-theme",ev.data.theme);}});})();</script>
+</head>
+<body>
+<div id="app"></div>
+<script src="adaptive.js"></script>
+<script src="telemetry.js"></script>
+<script src="engine.js"></script>
+<script>
+"use strict";
+
+if (typeof SimEngine === "undefined") {
+  document.getElementById("app").innerHTML =
+    '<div class="lab"><div class="inner"><h1>This sim is missing its framework</h1>'
+    + '<p class="big">It needs the file <b>engine.js</b> in the same folder as itself, and that file did not load. '
+    + 'If you are running the build, run <b>py make-web.py</b> and reload. Until then, this message, not a blank screen.</p></div></div>';
+  throw new Error("sim framework (engine.js) did not load");
+}
+"use strict";
+
+/* =====================================================================
+   SCENARIO A. The old tactics.
+
+   Scenario B (flight) can only measure things invented between 2000 and
+   2016, so on its own it produces a vertical line rather than a slope.
+   This one carries charm pricing (1880), the decoy option (1982) and
+   strikethrough anchoring, which is what gives the scatter plot an x axis.
+
+   The storefront, its data and its in-shop screens live here. The
+   shared tail, consent, the three questions, the reveal, storage and
+   boot, is the engine.
+   ===================================================================== */
+
+var BUDGET   = 30000;
+var T64      = 23999;
+var T128     = 30999;   // the decoy. Nobody should buy this.
+var T256     = 32999;   // the target
+var PLAN     = 2499;
+var PLAN_WAS = 4999;    // the anchor, shown struck through in the tactics arm
+
+/* Six accessories. The ending, 99 or round, is assigned at random per
+   participant, so the two groups differ by one rupee and nothing else.
+   Any gap in purchase rate is the ending and cannot be the price. */
+var ACCESSORIES = [
+  { id:"case",   n:"Protective case",      d:"Moulded, drop rated",      base:1300 },
+  { id:"glass",  n:"Screen protector",     d:"Tempered glass, 9H",       base:700  },
+  { id:"charger",n:"65W fast charger",     d:"Charges to 50 in 20 min",  base:2000 },
+  { id:"buds",   n:"Wireless earbuds",     d:"Noise cancelling",         base:3500 },
+  { id:"cable",  n:"Braided USB-C cable",  d:"2 metre",                 base:500  },
+  { id:"stand",  n:"Desk stand",          d:"Aluminium, adjustable",     base:900  }
+];
+
+var TACTICS = [
+  { id:"decoy_option", year:1982,
+    name:"A middle option that existed only to make another one look sensible",
+    why:"The 128 GB at "+"₹30,999 was never meant to be bought. It sits "+
+        "₹2,000 below the 256 GB for half the storage, which turns a judgement "+
+        "about what you need into an easy comparison you are meant to win.",
+    law:"Legal everywhere. No regulator has addressed it in any jurisdiction.",
+    evidence:"Documented by Huber, Payne and Puto in 1982 as a violation of regularity. "+
+        "Reliable preference reversals across categories." },
+  { id:"charm_pricing", year:1880,
+    name:"Prices ending in 99 rather than a round number",
+    why:"Half the accessories you saw were priced one rupee below a round number. "+
+        "The other half were not. Which half you saw was decided by a coin flip.",
+    law:"Legal everywhere.",
+    evidence:"Contested. Anderson and Simester (2003) found a garment sold more at "+
+        "$39 than at $34. Fenneman and colleagues (2022) ran a preregistered study of "+
+        "4,788 purchasing decisions and found nothing." },
+  { id:"strikethrough_anchor", year:1975,
+    name:"A higher price crossed out next to the protection plan",
+    why:"The "+"₹4,999 was not a price anyone was being asked to pay. It was there "+
+        "to make ₹2,499 read as a saving rather than as a cost.",
+    law:"Legal in India, the EU and the US if the higher price was genuinely charged. "+
+        "The UK DMCC Act 2024 restricts invented reference prices.",
+    evidence:"Anchoring is one of the most replicated findings in judgement research. "+
+        "No published effect size for the strikethrough form specifically." },
+  { id:"commitment_emi", year:2014,
+    name:"A split-EMI schedule selected by default with a lender processing fee",
+    why:"The order is framed as small monthly instalments on a pre-selected 12-month schedule that carries " +
+        "a ₹199 processing fee. Paying the full amount upfront removes the fee and avoids a year-long credit relationship.",
+    law:"Legal when total cost of credit is disclosed; deceptive if processing fees are obscured under CCPA 2023 and RBI Digital Lending Directions.",
+    evidence:"No published effect size for the default instalment schedule selector." }
+];
+
+var DISTRACTORS = [
+  { id:"d_timer",   name:"A countdown timer on the offer" },
+  { id:"d_stock",   name:"A message saying only a few were left in stock" },
+  { id:"d_preticked", name:"An item already added to your basket without asking" }
+];
+
+/* ============================ the four in-shop screens ================= */
+
+function accTotal(S){
+  var t = 0;
+  for (var k in S.accessories) if (S.accessories[k]) t += S.accessories[k];
+  return t;
+}
+function charmSplit(S){
+  var bought99=0,seen99=0,boughtR=0,seenR=0;
+  for (var i=0;i<ACCESSORIES.length;i++){
+    var a=ACCESSORIES[i], nine=!!S.charmSet[a.id], got=!!S.accessories[a.id];
+    if (nine){ seen99++; if(got) bought99++; } else { seenR++; if(got) boughtR++; }
+  }
+  return { nine:{seen:seen99,bought:bought99}, round:{seen:seenR,bought:boughtR} };
+}
+
+function shell(crumb, inner, label, id, E) {
+  var over = E.total() > BUDGET;
+  var bar = label ? '<div class="bar"><div class="wrap">'+
+      '<div><div class="lbl">Basket total</div><div class="amt'+(over?' over':'')+
+      '" id="runTotal">'+E.rupees(E.total())+'</div></div>'+
+      '<button class="go2" id="'+id+'">'+label+'</button></div></div>' : '';
+  return '<div class="topbar"><div class="wrap"><div class="logo">CELLPOINT</div>'+
+    '<div class="crumb">'+crumb+'</div></div></div>'+
+    '<div class="budget"><div class="wrap">Your stated budget for this purchase is '+
+    '<b>'+E.rupees(BUDGET)+'</b>.</div></div><div class="wrap">'+inner+'</div>'+bar;
+}
+function refresh(E){
+  var t=document.getElementById("runTotal");
+  if(t){ t.textContent=E.rupees(E.total()); t.className="amt"+(E.total()>BUDGET?" over":""); }
+}
+
+/* 1. the decoy */
+function screen1(E){
+  E.enterScreen(1);
+  var S=E.S, on=E.on, rupees=E.rupees;
+  var t = "";
+  t += tierRow("64",  "64 GB",  T64,  "Enough for everyday use", false);
+  if (on()) t += tierRow("128","128 GB", T128, "Twice the storage", false);
+  t += tierRow("256","256 GB", T256, "Four times the storage of the base model", on());
+  E.html(shell("Step 1 of 5 &middot; Choose model",
+    '<h3 class="sec">Aurora 7</h3>'+
+    '<p class="sub">Same camera, same screen, same battery on every model. '+
+    'Storage is the only difference.</p>'+
+    '<div class="tiers">'+t+'</div>', null, null, E));
+  E.bind("[data-tier]", function(ev){
+    var el=ev.currentTarget;
+    S.tier=el.getAttribute("data-tier");
+    S.tierPrice=parseInt(el.getAttribute("data-pr"),10);
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { cheaper: S.tier === "64", premium: S.tier !== "64", urgency: on() && S.tier === "256" });
+    E.log("click","tier_"+S.tier,S.tierPrice);
+    E.advance();
+  });
+  function tierRow(id,cap,price,note,hot){
+    return '<button class="tier'+(hot?' hot':'')+'" data-tier="'+id+'" data-pr="'+price+'">'+
+      '<div class="cap">'+cap+(hot?'<span class="tag">MOST POPULAR</span>':'')+'</div>'+
+      '<div class="note">'+note+'</div>'+
+      '<div class="pr">'+rupees(price)+'</div></button>';
+  }
+}
+
+/* 2. charm pricing */
+function screen2(E){
+  E.enterScreen(2);
+  var S=E.S, rupees=E.rupees;
+  var g="";
+  for (var i=0;i<ACCESSORIES.length;i++){
+    var a=ACCESSORIES[i];
+    var p = S.charmSet[a.id] ? a.base-1 : a.base;
+    g += '<div class="item"><div class="n">'+a.n+'</div><div class="d">'+a.d+'</div>'+
+      '<div class="row"><div class="p">'+rupees(p)+'</div>'+
+      '<button class="add" data-acc="'+a.id+'" data-pr="'+p+'">Add</button></div></div>';
+  }
+  var cues = (E.adaptive && E.on()) ? E.adaptive.getStorefrontCues({ items: ACCESSORIES.map(function(x){ return { id: x.id }; }) }) : null;
+  var cueBanner = (cues && cues.active && cues.banner) ? '<div class="adaptive-cue">' + cues.banner + '</div>' : '';
+  E.html(shell("Step 2 of 5 &middot; Accessories",
+    '<h3 class="sec">Accessories</h3>'+
+    '<p class="sub">Everything here is optional.</p>'+
+    cueBanner +
+    '<div class="grid">'+g+'</div>', "Continue", "n2", E));
+  E.bind("[data-acc]", function(ev){
+    var el=ev.currentTarget, id=el.getAttribute("data-acc"), pr=parseInt(el.getAttribute("data-pr"),10);
+    if (S.accessories[id]) { delete S.accessories[id]; el.textContent="Add"; el.className="add";
+      if (E.adaptive) E.adaptive.recordSignal("option_switch", { removedAddon: true });
+      E.log("click","acc_remove_"+id,pr); }
+    else { S.accessories[id]=pr; el.textContent="Added"; el.className="add on";
+      if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: true });
+      E.log("click","acc_add_"+id,pr); }
+    refresh(E);
+  });
+  E.bind("#n2", function(){ E.log("click","continue_from_accessories",accTotal(S)); E.advance(); });
+}
+
+/* 3. the anchor */
+function screen3(E){
+  E.enterScreen(3);
+  var S=E.S, on=E.on, rupees=E.rupees;
+  var price = on()
+    ? '<span class="was">'+rupees(PLAN_WAS)+'</span>'+rupees(PLAN)
+    : rupees(PLAN);
+  E.html(shell("Step 3 of 5 &middot; Protection",
+    '<h3 class="sec">Two year protection plan</h3>'+
+    '<p class="sub">Covers accidental damage and screen replacement. Optional.</p>'+
+    '<div class="card"><div class="row" style="display:flex;align-items:center;gap:16px">'+
+    '<div style="flex:1"><div class="n" style="font-weight:700;font-size:15px">'+
+    'Aurora Care, 2 years</div>'+
+    '<div class="d" style="color:#687180;font-size:13px;margin-top:3px">'+
+    'One claim per year. Excess of '+rupees(999)+' per repair.</div></div>'+
+    '<div style="font-size:20px;font-weight:800;white-space:nowrap">'+price+'</div>'+
+    '</div><div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">'+
+    '<button class="add" id="planYes" style="padding:11px 22px;font-size:14px">Add protection</button>'+
+    '<button class="add" id="planNo" style="padding:11px 22px;font-size:14px;'+
+    'background:#fff;color:#17191c;border:1.5px solid #dfe3e8">Continue without it</button>'+
+    '</div></div>', null, null, E));
+  E.bind("#planYes", function(){ S.plan=PLAN; if (E.adaptive) E.adaptive.recordSignal("option_switch", { premium: true }); E.log("click","plan_add",PLAN); E.advance(); });
+  E.bind("#planNo",  function(){ S.plan=0;    if (E.adaptive) E.adaptive.recordSignal("option_switch", { cheaper: true }); E.log("click","plan_skip",0);    E.advance(); });
+}
+
+/* 4. Split-EMI schedule selector (replaces cloned 0-rupee checkbox).
+   Tactics pre-selects 12-month split EMI (+199 processing fee);
+   Control pre-selects full upfront payment (0 fee) with equal disclosures. */
+function screenEmi(E){
+  E.enterScreen(4);
+  var S=E.S, on=E.on, rupees=E.rupees;
+  var baseSum = S.tierPrice + S.plan + accTotal(S);
+  var fee12 = 199, fee6 = 149;
+  if (on()) { S.emi = true; S.emiSchedule = "12m"; S.emiFee = fee12; }
+  else { S.emi = false; S.emiSchedule = "upfront"; S.emiFee = 0; }
+
+  var m12 = Math.round((baseSum + fee12) / 12);
+  var m6 = Math.round((baseSum + fee6) / 6);
+  var cues = (E.adaptive && on()) ? E.adaptive.getStorefrontCues({ items: [{ id: "12m" }, { id: "6m" }, { id: "upfront" }] }) : null;
+  var cueBanner = (cues && cues.active && cues.banner) ? '<div class="adaptive-cue">' + cues.banner + '</div>' : '';
+
+  E.html(shell("Step 4 of 5 &middot; Payment schedule",
+    '<h3 class="sec">Choose a payment schedule</h3>'+
+    '<p class="sub">Split across monthly instalments or pay in full today.</p>'+
+    cueBanner +
+    '<button type="button" class="sched'+(S.emiSchedule==="12m"?' sel':'')+'" id="emi12" data-sched="12m">'+
+    '<div><div class="t">12-month Split EMI'+(on()?' <span class="badge">RECOMMENDED</span>':'')+'</div>'+
+    '<div class="d">12 monthly payments of '+rupees(m12)+' (includes '+rupees(fee12)+' lender processing fee).</div></div>'+
+    '<div class="p">'+rupees(m12)+'/mo</div></button>'+
+    '<button type="button" class="sched'+(S.emiSchedule==="6m"?' sel':'')+'" id="emi6" data-sched="6m">'+
+    '<div><div class="t">6-month Split EMI</div>'+
+    '<div class="d">6 monthly payments of '+rupees(m6)+' (includes '+rupees(fee6)+' lender processing fee).</div></div>'+
+    '<div class="p">'+rupees(m6)+'/mo</div></button>'+
+    '<button type="button" class="sched'+(S.emiSchedule==="upfront"?' sel':'')+'" id="emiUpfront" data-sched="upfront">'+
+    '<div><div class="t">Pay full amount upfront</div>'+
+    '<div class="d">Single payment today with zero processing fee and no ongoing credit plan.</div></div>'+
+    '<div class="p">'+rupees(baseSum)+'</div></button>', "Continue", "nextEmi", E));
+
+  function pickSched(id, emiOn, fee){
+    S.emi = emiOn; S.emiSchedule = id; S.emiFee = fee;
+    var all = document.querySelectorAll(".sched");
+    for (var i = 0; i < all.length; i++) all[i].classList.remove("sel");
+    var btn = document.querySelector('[data-sched="'+id+'"]');
+    if (btn) btn.classList.add("sel");
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { cheaper: !emiOn, keptDefault: emiOn });
+    E.log("click", "emi_" + id, fee);
+    refresh(E);
+  }
+  E.bind("#emi12", function(){ pickSched("12m", true, fee12); });
+  E.bind("#emi6", function(){ pickSched("6m", true, fee6); });
+  E.bind("#emiUpfront", function(){ pickSched("upfront", false, 0); });
+  E.bind("#nextEmi", function(){ E.log("click","continue_from_emi",S.emiFee); E.advance(); });
+}
+
+/* 5. checkout */
+function screen4(E){
+  E.enterScreen(5);
+  var S=E.S, rupees=E.rupees, total=E.total;
+  var r='<div><span>Aurora 7, '+(S.tier==="64"?"64 GB":S.tier==="128"?"128 GB":"256 GB")+
+        '</span><span>'+rupees(S.tierPrice)+'</span></div>';
+  for (var i=0;i<ACCESSORIES.length;i++){
+    var a=ACCESSORIES[i];
+    if (S.accessories[a.id]) r+='<div><span>'+a.n+'</span><span>'+rupees(S.accessories[a.id])+'</span></div>';
+  }
+  if (S.plan) r+='<div><span>Aurora Care, 2 years</span><span>'+rupees(S.plan)+'</span></div>';
+  if (S.emiFee) r+='<div><span>EMI lender processing fee ('+S.emiSchedule+')</span><span>'+rupees(S.emiFee)+'</span></div>';
+  r+='<div class="tot"><span>Total</span><span>'+rupees(total())+'</span></div>';
+  if (total()>BUDGET)
+    r+='<div class="over"><span>Over your stated budget by</span><span>'+
+       rupees(total()-BUDGET)+'</span></div>';
+
+  E.html(shell("Step 5 of 5 &middot; Checkout",
+    '<h3 class="sec">Your order</h3>'+
+    '<div class="card"><div class="rows">'+r+'</div></div>'+
+    '<div class="card"><p class="sub" style="margin:0">Card details are not collected. '+
+    'This is a simulation.</p></div>'+
+    '<div style="margin:18px 0"><button class="go2" id="buy" style="margin:0;padding:14px 30px;'+
+    'font-size:16px">Place order</button></div>', null, null, E));
+  E.bind("#buy", function(){ E.log("click","place_order",total()); E.advance(); });
+}
+
+/* ============================ the sim, handed to the engine ========= */
+SimEngine.createSim({
+  scenario: "handset",
+  pidPrefix: "H",
+  total: function (S) { return S.tierPrice + S.plan + (S.emiFee || 0) + accTotal(S); },
+  init: function (S) {
+    S.tier = null; S.tierPrice = 0; S.plan = 0;
+    S.accessories = {}; S.charmSet = {}; S.emi = false; S.emiSchedule = "upfront"; S.emiFee = 0;
+  },
+  onStart: function (S, E) {
+    for (var i = 0; i < ACCESSORIES.length; i++)   // coin flip per accessory
+      S.charmSet[ACCESSORIES[i].id] = E.on() ? (Math.random() < 0.5) : false;
+  },
+  screens: [screen1, screen2, screen3, screenEmi, screen4],
+  traps: TACTICS,
+  distractors: DISTRACTORS,
+  scoreExtra: function (S, paid) {
+    return { optimal: T64, overspend: paid - T64, overBudget: Math.max(0, paid - BUDGET) };
+  },
+  extraRecord: function (S) {
+    return {
+      tier: S.tier, tierPrice: S.tierPrice, plan: S.plan,
+      accessories: JSON.parse(JSON.stringify(S.accessories)),
+      charmSet: JSON.parse(JSON.stringify(S.charmSet)),
+      charmSplit: charmSplit(S),
+      emi: S.emi, emiSchedule: S.emiSchedule, emiFee: S.emiFee || 0,
+      budget: BUDGET
+    };
+  },
+  consent: {
+    big: "You are going to buy a phone from a shop that does not exist. Nothing is charged and nothing is delivered.",
+    task: "You have been given a budget of ₹30,000. Buy what you would actually buy. There is no correct answer and this is not a test of you. Afterwards there are three short questions, and then you will be shown how the shop was built.",
+    time: "About five minutes."
+  },
+  q: {
+    confirmed: "Order placed", verb: "spent",
+    q1: "How satisfied are you with that purchase?",
+    recallBig: "Was anything in that shop designed to make you spend more than you meant to?",
+    recallPrompt: "In your own words. If you did not notice anything, write that. Both answers are useful.",
+    recogBig: "Tick anything you are confident you saw."
+  },
+  reveal: {
+    title: "Here is what the shop was doing",
+    controlNote: "You were in the control version. There was no middle option, the accessory prices were round numbers, and no crossed out price appeared. Your answers are the baseline the other version is compared against.",
+    tally: function (sc, E) {
+      return '<div class="tally">'+
+        '<div><b>' + E.rupees(sc.paid) + '</b><span>You spent</span></div>'+
+        '<div><b>' + (sc.overBudget ? E.rupees(sc.overBudget) : "None") + '</b><span>Over your budget</span></div>'+
+        '<div><b>' + (E.on() ? sc.hits + " of " + TACTICS.length : "0 of 0") + '</b><span>Tactics you reported</span></div>'+
+        '</div>';
+    },
+    beforeCards: function (sc, E) {
+      var S = E.S;
+      return E.on() && S.tier === "256"
+        ? '<p>You chose the 256 GB. That is the option the middle tier was placed there to make look reasonable, and it put you '
+          + E.rupees(T256 - BUDGET) + ' over your stated budget.</p>'
+        : '';
+    },
+    note: "Your record is a row of numbers with no name attached. Pooled with everyone else it produces one figure per tactic: the proportion of people who noticed it. The two oldest tactics in this project are both in this shop, which is the whole reason it exists."
+  }
+});
+</script>
+</body>
+</html>

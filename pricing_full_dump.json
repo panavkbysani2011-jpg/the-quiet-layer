@@ -1,0 +1,1366 @@
+[
+ {
+  "id": "charm-pricing",
+  "name": "Charm pricing",
+  "layer": "pricing",
+  "year": 1880,
+  "year_confidence": "uncertain",
+  "mechanism": "Claimed left digit effect. The leftmost digit is said to be encoded before the rest of the number is read.",
+  "how": "A price is set just below a round number so that the first digit read is lower. Whether this actually changes behaviour is disputed.",
+  "ancestor": null,
+  "origin": "Late nineteenth century American retail. Commonly attributed to till control rather than to psychology, since an odd price forces the clerk to open the register for change. The attribution is not well evidenced.",
+  "example_global": "9.99. Anderson and Simester (2003) found that a women's garment sold more units at 39 dollars than at 34 dollars in a mail order field experiment.",
+  "example_india": "The 499 and 999 price points, near universal in Indian e-commerce.",
+  "potency": {
+   "status": "contested",
+   "summary": "Fenneman, Sickmann, Fuellbrunn and Pitz (2022) ran a preregistered online experiment with 266 participants making 4,788 purchasing decisions and found no support for either a left digit effect or a perceptual fluency effect.",
+   "source": "Anderson and Simester 2003, Quantitative Marketing and Economics 1(1); Fenneman et al. 2022, PLOS ONE 17(8)"
+  },
+  "visibility": null,
+  "testable": true,
+  "testable_note": "Single moment. Requires a price comparison screen with matched alternatives.",
+  "note": "Retained because the evidence conflicts. A catalogue that reports only confirming results is a sales document.",
+  "ancestor_note": null,
+  "scenario": "handset",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "law_family": "consumer",
+  "first_named": null
+ },
+ {
+  "id": "decoy-option",
+  "name": "Decoy option",
+  "layer": "pricing",
+  "year": 1982,
+  "year_confidence": "documented",
+  "mechanism": "Asymmetric dominance. An option nobody should choose changes which of the others looks correct.",
+  "how": "A third option is added that is clearly worse than one existing option and not clearly worse than the other. It is not there to be bought. It exists so that the target option stops being a judgement and starts looking like a resolved comparison.",
+  "ancestor": null,
+  "origin": "Formally documented by Huber, Payne and Puto in 1982 as a violation of regularity in choice. Commercial use predates the paper.",
+  "example_global": "Three tier storage and software pricing where the middle tier is priced to be rejected.",
+  "example_india": "Cinema popcorn sizing and quick commerce pack ladders.",
+  "potency": {
+   "status": "published",
+   "summary": "Reliable preference reversals demonstrated across categories. Magnitude varies with how comparable the options are.",
+   "source": "Huber, Payne and Puto 1982, Journal of Consumer Research 9(1)"
+  },
+  "visibility": null,
+  "testable": true,
+  "testable_note": "Single moment. This is Scenario A, the handset tier screen.",
+  "note": null,
+  "ancestor_note": null,
+  "scenario": "handset",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "law_family": "consumer",
+  "first_named": null
+ },
+ {
+  "id": "drip-pricing",
+  "name": "Drip pricing",
+  "layer": "pricing",
+  "year": 2006,
+  "year_confidence": "approximate",
+  "mechanism": "Sunk commitment. The price rises only after effort has already been spent.",
+  "how": "The headline price excludes mandatory charges, which then appear one at a time across later screens. Each increment is small against the total already committed, and abandoning means repeating the entire flow.",
+  "ancestor": null,
+  "origin": "Airline unbundling in the mid 2000s, accelerated by low cost carriers from about 2006. Structurally it is price anchoring run backwards: the anchor is set below the real price rather than above it.",
+  "example_global": "Resort fees, seat fees, baggage fees, booking fees.",
+  "example_india": "Found in 43 per cent of the apps audited by ASCI Academy and Parallel HQ in 2024. Convenience fees on ticketing platforms are the common form.",
+  "potency": {
+   "status": "untested",
+   "summary": "No published per tactic effect size. One of the measurable targets of this study.",
+   "source": "ASCI Academy and Parallel HQ, Conscious Patterns, 2024"
+  },
+  "visibility": null,
+  "testable": true,
+  "testable_note": "Single session. This is Scenario B, the flight booking flow.",
+  "note": null,
+  "ancestor_note": null,
+  "scenario": "flight",
+  "law": {
+   "india": {
+    "status": "banned",
+    "ref": "CCPA Guidelines 2023, drip pricing. FirstCry penalised 2 lakh rupees in 2025."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Consumer Rights Directive 2011/83/EU Article 6 requires the total price before the order is placed."
+   },
+   "uk": {
+    "status": "banned",
+    "ref": "DMCC Act 2024. The drip pricing provisions came into force on 6 April 2025."
+   },
+   "us": {
+    "status": "restricted",
+    "ref": "FTC Rule on Unfair or Deceptive Fees, 16 CFR Part 464, effective 12 May 2025, but limited to live event tickets and short term lodging."
+   }
+  },
+  "law_family": "consumer",
+  "first_named": 2023
+ },
+ {
+  "id": "strikethrough-anchor",
+  "name": "Strikethrough anchor",
+  "layer": "pricing",
+  "year": 1975,
+  "year_confidence": "approximate",
+  "mechanism": "Anchoring. The first number seen sets the scale the second number is judged against.",
+  "how": "A higher price is shown crossed out beside the price being charged. The buyer stops asking whether the item is worth the asking price and starts asking how much has been saved, which is a different and much easier question to answer yes to.",
+  "ancestor": null,
+  "ancestor_note": null,
+  "origin": "Retail practice older than its explanation. Tversky and Kahneman described the underlying anchoring effect in 1974, by which point the technique was already standard.",
+  "example_global": "Any sale price shown beside a crossed out reference price.",
+  "example_india": "Maximum retail price shown struck through on e-commerce listings.",
+  "potency": {
+   "status": "published",
+   "summary": "Anchoring is among the most replicated findings in judgement research. No published effect size for the strikethrough form in isolation.",
+   "source": "Tversky and Kahneman 1974, Science 185(4157)"
+  },
+  "visibility": null,
+  "testable": true,
+  "testable_note": "Single moment. Scenario A, the protection plan screen.",
+  "scenario": "handset",
+  "note": "The only pre-2000 tactic in this catalogue that a regulator has moved against, and only in one jurisdiction. Worth watching, because it is the first crack in the pattern.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": "Lawful where the reference price was genuinely charged."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Price Indication Directive 98/6/EC as amended by the Omnibus Directive 2019/2161, in force 28 May 2022. Any announced reduction must state the lowest price applied in the previous 30 days."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "Digital Markets, Competition and Consumers Act 2024, in force 6 April 2025."
+   },
+   "us": {
+    "status": "grey",
+    "ref": "Deceptive under FTC Act Section 5 where the reference price was never charged. No dedicated rule."
+   }
+  },
+  "law_family": "consumer",
+  "first_named": 2022
+ },
+ {
+  "id": "supply-withholding",
+  "name": "Supply withholding",
+  "layer": "pricing",
+  "year": 1888,
+  "year_confidence": "approximate",
+  "mechanism": "Real scarcity. Not a claim about availability but an actual restriction of it.",
+  "how": "The seller controls the flow of the product and releases less than the market would absorb. Nothing is said to the buyer and nothing needs to be, because the price does the talking. This is the honest ancestor of every fake stock counter.",
+  "ancestor": null,
+  "ancestor_note": null,
+  "origin": "Cecil Rhodes consolidated the Kimberley mines into De Beers Consolidated Mines in 1888, and the structure was built out under Ernest Oppenheimer as the Central Selling Organisation.",
+  "example_global": "De Beers stockpiled rather than sold, including absorbing Soviet production to keep it off the market. At its height the group handled the large majority of world rough supply.",
+  "example_india": "Diamond rough allocation to Indian cutting and polishing centres, principally Surat, was controlled through the same sightholder system.",
+  "potency": {
+   "status": "observational",
+   "summary": "Sustained a price level for most of a century. Not an experiment, and inseparable from the demand campaign running alongside it.",
+   "source": "United States v De Beers Centenary AG, S.D. Ohio, guilty plea 13 July 2004"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Requires control of a real supply chain. Cannot be staged.",
+  "law": {
+   "india": {
+    "status": "banned",
+    "ref": "Competition Act 2002, abuse of dominance. Not a consumer protection provision."
+   },
+   "eu": {
+    "status": "banned",
+    "ref": "TFEU Articles 101 and 102."
+   },
+   "uk": {
+    "status": "banned",
+    "ref": "Competition Act 1998."
+   },
+   "us": {
+    "status": "banned",
+    "ref": "Sherman Act 1890 Section 1. De Beers Centenary pleaded guilty on 13 July 2004 and paid a 10 million dollar fine, the statutory maximum at the time."
+   }
+  },
+  "note": "The only tactic here banned everywhere under competition law rather than consumer law. Competition law protects the market. Consumer law protects the person. This tactic was caught because it hurt the market.",
+  "law_family": "competition",
+  "first_named": 1890
+ },
+ {
+  "id": "invented-price-rule",
+  "name": "Invented price rule",
+  "layer": "pricing",
+  "year": 1980,
+  "year_confidence": "approximate",
+  "mechanism": "Normative anchoring. A number presented as a convention rather than as a price.",
+  "how": "The seller supplies the formula the buyer uses to decide what to spend. Because it arrives as etiquette rather than as a price, it is never compared against anything, and it can be raised later without the buyer registering an increase.",
+  "ancestor": "strikethrough-anchor",
+  "ancestor_note": "An anchor gives you a number to compare against. A price rule gives you a number to obey.",
+  "origin": "De Beers advertising. The guideline was one month of salary in mid century campaigns and had been raised to two months by the 1980s. Japanese campaigns carried three.",
+  "example_global": "The two months' salary rule for an engagement ring. There is no basis for it and it is still quoted.",
+  "example_india": "Wedding spending conventions expressed as a share of annual income, promoted by jewellery retail.",
+  "potency": {
+   "status": "observational",
+   "summary": "Widely adopted and still repeated decades after the advertising stopped. No controlled test.",
+   "source": "N.W. Ayer campaign records; Ad Age, Slogan of the Century, 1999"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by stating a spending convention before a purchase screen. Not built yet.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "note": null,
+  "law_family": "consumer",
+  "first_named": null
+ },
+ {
+  "id": "fee-laddering",
+  "name": "Fee laddering",
+  "layer": "pricing",
+  "year": 2023,
+  "year_confidence": "documented",
+  "mechanism": "Just noticeable difference. A change below the threshold of attention is not resisted, and the thresholds reset after each step.",
+  "how": "A charge is introduced at an amount small enough that objecting to it looks unreasonable, then raised repeatedly. No single step is large enough to trigger a decision. The buyer never chooses to pay the final figure, because the final figure was never offered.",
+  "ancestor": "drip-pricing",
+  "ancestor_note": "Drip pricing hides a charge inside one transaction. Fee laddering hides a price rise across years of them.",
+  "origin": "Swiggy introduced a flat platform fee of 2 rupees per order in April 2023. Zomato followed in August 2023 at the same figure. Both have raised it repeatedly since.",
+  "example_global": "Resort fees, booking fees and service charges that begin nominal and are revised upward on a schedule the buyer never sees.",
+  "example_india": "The Zomato platform fee went 2 rupees in August 2023, 3 in October, 4 in January 2024, 5 in April, 6 in July, 10 in October, 12 in September 2025, and stands at 14.90 before tax, which is 17.58 after it. That is a rise of roughly 645 per cent in under three years on a line item most customers could not quote the current value of.",
+  "potency": {
+   "status": "observational",
+   "summary": "At roughly 2.2 million orders a day the line item generates on the order of 3 crore rupees daily. Brokerage analysis at Elara put each additional rupee of platform fee at about 22 basis points on take rate and around 1,100 crore rupees of adjusted EBITDA over five to six years. An estimate, not a measurement.",
+   "source": "Company pricing announcements and NSE filings, 2023 to 2026; Elara Capital analysis reported September 2025"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Needs repeated sessions across months to test properly. A weak single session version could show the same fee at different values between participants.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "note": "Every individual step is lawful everywhere. The tactic is the sequence, and no jurisdiction regulates sequences.",
+  "law_family": "consumer",
+  "first_named": null
+ },
+ {
+  "id": "virtual-currency",
+  "name": "Virtual currency",
+  "layer": "pricing",
+  "year": 2005,
+  "year_confidence": "approximate",
+  "mechanism": "Decoupling. Mental accounting weakens when the unit of payment is not the unit of earning.",
+  "how": "Money is converted into tokens, and tokens are spent. The buyer stops converting back, and the conversion rate is usually set so that no bundle matches any purchase exactly, which leaves a balance that can only be spent inside the shop.",
+  "ancestor": null,
+  "ancestor_note": null,
+  "origin": "The mechanism is the casino chip, in use since the nineteenth century for precisely this reason. The digital form arrives with platform currencies from around 2005.",
+  "example_global": "V-Bucks in Fortnite. Bundle sizes that never divide evenly into item prices.",
+  "example_india": "In app coin and gem currencies across gaming and content platforms.",
+  "potency": {
+   "status": "untested",
+   "summary": "No published per tactic effect size for commercial virtual currency.",
+   "source": "FTC v Epic Games, Matter No. 1923203"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by pricing a scenario in tokens for half of participants and rupees for the other half. Not built yet.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "first_named": null,
+  "note": null,
+  "law_family": "consumer"
+ },
+ {
+  "id": "deferred-pain",
+  "name": "Deferred pain",
+  "layer": "pricing",
+  "year": 1950,
+  "year_confidence": "documented",
+  "mechanism": "Decoupling of consumption from payment. The felt cost of spending falls when the money leaves later.",
+  "how": "The purchase happens now and the payment happens later, so the two are never experienced together. Nothing about the price changes. What changes is whether paying it registers as paying.",
+  "ancestor": "virtual-currency",
+  "ancestor_note": "Virtual currency changes the unit. This changes the moment. Both break the link between spending and noticing.",
+  "origin": "The Diners Club card, 1950, followed by BankAmericard in 1958. Buy now pay later is the same mechanism with the interval shortened and the credit check removed.",
+  "example_global": "Credit cards, instalment plans and buy now pay later. Laboratory work from the 1980s onward reports higher willingness to pay when a card is used rather than cash.",
+  "example_india": "Buy now pay later grew rapidly in Indian e-commerce before the Reserve Bank tightened digital lending rules in 2022.",
+  "potency": {
+   "status": "published",
+   "summary": "The pain of paying is a well established finding in behavioural economics. Magnitudes vary widely by study and no single agreed effect size exists for commercial use.",
+   "source": "Prelec and Loewenstein (1998), Marketing Science; Feinberg (1986), Journal of Consumer Research"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by offering the same total as an instalment plan for half of participants. Not built yet.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": "Lending is regulated. The timing mechanism is not."
+   },
+   "eu": {
+    "status": "legal",
+    "ref": "Consumer Credit Directive regulates terms, not the mechanism."
+   },
+   "uk": {
+    "status": "legal",
+    "ref": "FCA rules on affordability and promotion. The mechanism itself is untouched."
+   },
+   "us": {
+    "status": "legal",
+    "ref": "Truth in Lending Act requires disclosure. Nothing addresses the mechanism."
+   }
+  },
+  "first_named": null,
+  "note": "Seventy six years old, in the most heavily regulated sector in the catalogue, and no instrument addresses it. Every rule in finance governs what must be disclosed about it.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "penalty-fee-architecture",
+  "name": "Penalty fee architecture",
+  "layer": "pricing",
+  "year": 1995,
+  "year_confidence": "approximate",
+  "mechanism": "Non salient pricing. Revenue is moved from the number buyers compare to the numbers they do not.",
+  "how": "The headline rate is competed down while the money is made on late fees, over limit fees and repricing. Buyers shop on the salient number, so the non salient ones face no competitive pressure at all and can rise freely.",
+  "ancestor": "drip-pricing",
+  "ancestor_note": "Drip pricing reveals the extra at the end of one purchase. This never reveals it, because it only applies if you slip.",
+  "origin": "Credit card pricing structures through the 1990s and 2000s, including over limit fees, penalty repricing and double cycle billing.",
+  "example_global": "The United States Credit CARD Act of 2009 restricted these fees directly. Agarwal, Chomsisengphet, Mahoney and Stroebel analysed 160 million accounts and found fees fell by an annualised 1.6 per cent of average daily balances, and by more than 5.3 per cent for borrowers with credit scores below 660, with no offsetting rise in interest and no reduction in credit volume. The saving was 11.9 billion dollars a year.",
+  "example_india": "Late payment and over limit charges on Indian credit cards are governed by disclosure requirements rather than by caps.",
+  "potency": {
+   "status": "published",
+   "summary": "Banning it saved consumers 11.9 billion dollars a year, measured on 160 million accounts with a difference in differences design against small business cards, which the law did not cover. This is the best measured regulatory intervention in the catalogue.",
+   "source": "Agarwal, S., Chomsisengphet, S., Mahoney, N. and Stroebel, J. (2015). Quarterly Journal of Economics, 130(1), 111 to 164"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by splitting an identical total between a headline price and a conditional penalty. Not built yet.",
+  "law": {
+   "india": {
+    "status": "restricted",
+    "ref": "RBI guidance on fair practices. No statutory cap equivalent to the CARD Act."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Consumer Credit Directive 2008/48/EC and its 2023 successor."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "FCA rules on credit card persistent debt, 2018."
+   },
+   "us": {
+    "status": "banned",
+    "ref": "Credit CARD Act 2009. Over limit fees require opt in, penalty repricing is restricted, and double cycle billing is prohibited."
+   }
+  },
+  "first_named": 2009,
+  "note": "The counterexample this project needed. A rule named a tactic, banned it, and an independent study measured the result at 11.9 billion dollars a year with no side effects. Regulation is not uniformly useless, and any argument that says otherwise has to deal with this row.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "minimum-payment-framing",
+  "name": "Minimum payment framing",
+  "layer": "pricing",
+  "year": 1980,
+  "year_confidence": "approximate",
+  "mechanism": "Anchoring on an obligation. A figure presented as the required amount becomes the expected amount.",
+  "how": "The statement shows the smallest permissible payment in the most prominent position. It is not advice and does not claim to be, but it is the only number offered, and people pay close to the number they are given.",
+  "ancestor": "strikethrough-anchor",
+  "ancestor_note": "An anchor sets what a thing is worth. This sets what you owe.",
+  "origin": "Revolving credit statement design from the 1980s.",
+  "example_global": "The CARD Act of 2009 required statements to show the cost of paying only the minimum alongside the cost of clearing the balance in 36 months. The same study that measured the fee ban measured this disclosure. It moved 0.4 percentage points of accounts to the 36 month figure and produced no detectable change in overall payments.",
+  "example_india": "Minimum amount due is displayed prominently on Indian credit card statements. There is no equivalent comparative disclosure requirement.",
+  "potency": {
+   "status": "published",
+   "summary": "The anchoring effect is well replicated. More useful here is the measured failure of the remedy: a mandated disclosure changed behaviour for 0.4 per cent of accounts and changed total repayment by nothing detectable.",
+   "source": "Agarwal, Chomsisengphet, Mahoney and Stroebel (2015), Quarterly Journal of Economics, 130(1)"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by varying the prominence of a suggested payment. Not built yet.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": "Display requirements only."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Consumer Credit Directive information requirements."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "FCA persistent debt rules, 2018."
+   },
+   "us": {
+    "status": "restricted",
+    "ref": "CARD Act 2009 requires the comparative repayment disclosure."
+   }
+  },
+  "first_named": 2009,
+  "note": "Named by a rule, addressed by disclosure, and measured at close to zero effect. The pair of this entry and penalty fee architecture is the cleanest natural experiment in the catalogue.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "unbundling",
+  "name": "Unbundling",
+  "layer": "pricing",
+  "year": 2008,
+  "year_confidence": "documented",
+  "mechanism": "Reference point reset. Something that was included becomes something extra, and the buyer compares against the new baseline rather than the old one.",
+  "how": "A component is removed from the product and sold back separately. The headline price falls, which is what buyers compare on, and the total rises, which is not. After one cycle nobody remembers the bag was ever included.",
+  "ancestor": "drip-pricing",
+  "ancestor_note": "Drip pricing hides a charge. Unbundling creates the thing to charge for, by taking it away first.",
+  "origin": "Spirit Airlines from 2007, then American Airlines in May 2008, which announced a 15 dollar fee for the first checked bag on tickets bought from 15 June 2008. Every major carrier followed within two years.",
+  "example_global": "Eighteen United States carriers reported 7.07 billion dollars of baggage fee revenue in 2023. Global airline ancillary revenue reached 38.1 billion dollars as early as 2014. A detail worth noting: baggage fees are not subject to the 7.5 per cent federal excise tax that applies to airfares, so moving money from fare to fee is also a tax decision.",
+  "example_india": "Cabin and check in baggage allowances, seat selection and meals all sold separately on Indian carriers. No Indian instrument addresses unbundling itself.",
+  "potency": {
+   "status": "observational",
+   "summary": "Billions in revenue that did not exist before 2008, but the counterfactual fare is unknown, so none of it can be attributed cleanly to the tactic.",
+   "source": "Bureau of Transportation Statistics, 2023; IdeaWorksCompany ancillary revenue yearbook"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": "flight",
+  "testable_note": "Live in scenario B, where seats and baggage protection are sold separately from the fare.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": "Only the disclosure is regulated, through drip pricing. Unbundling itself is not addressed."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Regulation 1008/2008 Article 23 requires the final price including taxes and charges to be shown from the outset, with optional supplements offered on an opt-in basis."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "Regulation 1008/2008 as retained, plus the DMCC Act 2024."
+   },
+   "us": {
+    "status": "legal",
+    "ref": "Department of Transportation disclosure rules only."
+   }
+  },
+  "first_named": null,
+  "note": "Every rule here governs how the unbundled price must be shown. Not one governs whether the thing should have been removed from the fare in the first place.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "personalised-pricing",
+  "name": "Personalised pricing",
+  "layer": "pricing",
+  "year": 2000,
+  "year_confidence": "approximate",
+  "mechanism": "Removal of the comparison. A price computed for one person cannot be judged against anything, because nobody else was shown it.",
+  "how": "The seller estimates what this buyer will pay and charges that. Every other tactic in this catalogue can in principle be seen by looking carefully at the screen. This one cannot be seen by looking at all, because the evidence is the price somebody else was quoted, and that screen is in another building.",
+  "ancestor": "shelf-position-purchase",
+  "ancestor_note": "Shelf position is invisible because a shop keeps no log. This is invisible because there is no second price to compare against.",
+  "origin": "Online price testing from around 2000, when Amazon was found charging different customers different prices for the same DVDs. Operationalised at scale by ride hailing and travel platforms from the mid 2010s.",
+  "example_global": "Dynamic and segmented pricing across travel, ride hailing and e-commerce.",
+  "example_india": "The CCPA issued notices to Ola and Uber in January 2025 over apparent differential pricing linked to whether a rider used an iPhone or an Android phone. The Consumer Affairs Minister called it prima facie an unfair trade practice and a blatant disregard of the consumer's right to know, and directed the inquiry to extend to food delivery and ticketing apps. Both companies denied it. Uber said it does not set prices based on a rider's phone manufacturer. Ola said it has a homogenous pricing structure and does not differentiate by operating system. No finding has been published.",
+  "potency": {
+   "status": "untested",
+   "summary": "No published effect size for commercial personalised pricing, and by construction it is hard to measure from outside, because the counterfactual price is never shown to anyone.",
+   "source": "CCPA notices to Ola and Uber, January 2025; company statements to Reuters, 24 January 2025"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by quoting two participants different prices for an identical basket and asking afterwards whether anything seemed wrong. Not built, and would need care, because it means charging a fictional person unfairly on purpose.",
+  "law": {
+   "india": {
+    "status": "grey",
+    "ref": "Under active inquiry since January 2025. No rule names it. The 2023 guidelines do not list it among the thirteen."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "The Consumer Rights Directive as amended by the Omnibus Directive requires disclosure where a price has been personalised by automated decision making. Disclosure, not prohibition."
+   },
+   "uk": {
+    "status": "grey",
+    "ref": "No rule names it."
+   },
+   "us": {
+    "status": "grey",
+    "ref": "No federal rule. Some state laws restrict pricing based on protected characteristics."
+   }
+  },
+  "first_named": 2022,
+  "note": "The only tactic here that cannot be detected by one careful person looking at one screen. It took two people holding two phones to notice, which is the entire problem in one sentence.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "micro-stake-entry",
+  "name": "Micro stake entry",
+  "layer": "pricing",
+  "year": 2012,
+  "year_confidence": "approximate",
+  "mechanism": "Asymmetric salience. The cost is set below the level at which a person deliberates and the prize above the level at which they stop imagining.",
+  "how": "Entry is priced at a figure nobody weighs against anything. The prize is quoted at a figure nobody can relate to their own income. Neither number is false. The buyer compares the small one to loose change and the large one to a life, and repeats.",
+  "ancestor": "charm-pricing",
+  "ancestor_note": "Charm pricing shaves a digit off a price. This puts the price below the threshold at which a price is considered at all.",
+  "origin": "Low entry fee contest formats in online fantasy sports and gaming, from the early 2010s.",
+  "example_global": "Lottery and micro stake contest pricing generally.",
+  "example_india": "On the day the bill passed, Dream11 contests could be entered for as little as 29 rupees, around 33 cents, into a prize pool split among thousands of winners with a top payout of 300,000 rupees. Government figures cited during the debate estimated that a third of the population had lost about 2.3 billion dollars a year on wagers.",
+  "potency": {
+   "status": "untested",
+   "summary": "No published effect size isolating entry price from the rest of the product.",
+   "source": "Reuters, 21 August 2025; parliamentary debate, August 2025"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by varying an entry price around the threshold of deliberation. Not built yet.",
+  "law": {
+   "india": {
+    "status": "banned",
+    "ref": "Covered by the 2025 Act where stakes are involved."
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "first_named": 2025,
+  "note": null,
+  "law_family": "consumer"
+ },
+ {
+  "id": "parity-clause",
+  "name": "Parity clause",
+  "layer": "pricing",
+  "year": 2005,
+  "year_confidence": "approximate",
+  "mechanism": "Comparison is removed before it begins. Two independent sellers show the same price because a contract neither buyer can read requires it.",
+  "how": "A platform's contract with a supplier forbids the supplier from offering a better price anywhere else, sometimes including the supplier's own site. Nothing is shown to the buyer and nothing on the page is false. The buyer checks three sites, finds one price, and concludes that it is the price.",
+  "ancestor": "supply-withholding",
+  "ancestor_note": "Withholding supply sets a price by controlling how much exists. A parity clause sets it by controlling where it is allowed to differ. Both act on the market rather than on the buyer, which is why both are reached by competition law and neither is reached by consumer law.",
+  "origin": "Hotel booking platforms from the middle of the 2000s. Amazon applied the same clause to its marketplace sellers and withdrew it in Europe in 2013 after German and British investigations.",
+  "example_global": "The Bundeskartellamt ordered Booking.com to drop both wide and narrow clauses in December 2015 and the German Federal Court of Justice held on 19 May 2021 that narrow best price clauses were incompatible with competition law. France banned all parity clauses in the Macron Law of August 2015, in force from 1 January 2016, with Austria, Italy, Belgium and Sweden following. Booking Holdings was designated a gatekeeper under the Digital Markets Act on 13 May 2024 and withdrew parity across the European Economic Area in December 2024.",
+  "example_india": "The Competition Commission of India fined MakeMyTrip and Goibibo 223.48 crore rupees on 19 October 2022 for imposing wide price and room availability parity on hotel partners, and fined OYO 168.88 crore rupees for the related exclusivity arrangement. The order runs to 131 pages and sets both penalties at 5 per cent of relevant turnover. It treats narrow parity as capable of justification.",
+  "potency": {
+   "status": "observational",
+   "summary": "A study of European hotel prices found that prices fell in France after Booking.com's 2015 commitment and again after the Macron Law, and did not move in Italy or Spain across the same window. The comparison is between countries rather than randomised.",
+   "source": "Mantovani, Piga and Reggiani, The dynamics of online hotel prices and the EU Booking.com case, 2018"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable in one session. The contract is between businesses and what the buyer experiences is the absence of a cheaper price to find, which cannot be staged without misrepresenting a real market.",
+  "law": {
+   "india": {
+    "status": "restricted",
+    "ref": "Competition Act 2002 sections 3(4) and 4. Competition Commission of India, Case 14 of 2019, order of 19 October 2022."
+   },
+   "eu": {
+    "status": "banned",
+    "ref": "Regulation 2022/1925 Article 5(3) for designated gatekeepers, with national prohibitions in France, Austria, Belgium and Italy."
+   },
+   "uk": {
+    "status": "grey",
+    "ref": "The Competition and Markets Authority closed its Booking.com investigation in September 2015 accepting narrow clauses, and nothing has replaced that position."
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "first_named": 2015,
+  "note": "The only entry whose target is a competitor rather than a buyer, and the one the law moved on hardest: contracts rewritten across a continent and penalties in nine figures. Set that against shelf position purchase, which is forty years old and has never been touched anywhere. The difference is not visibility and it is not harm. A parity clause leaves a signed document.",
+  "law_family": "competition"
+ },
+ {
+  "id": "exit-fee",
+  "name": "Exit fee",
+  "layer": "pricing",
+  "year": 1997,
+  "year_confidence": "approximate",
+  "mechanism": "The cost of leaving is set after the cost of joining has been compared. It then works as a loss, while continuing to pay works as the status quo.",
+  "how": "A charge is attached to ending the contract rather than to starting it. Buyers compare entry prices, so the exit price faces no competitive pressure at all. It is disclosed somewhere, and is usually read for the first time by a person who has already decided to leave.",
+  "ancestor": "penalty-fee-architecture",
+  "ancestor_note": "A penalty fee charges for breaking a rule inside the relationship. An exit fee charges for ending it, so the only way to avoid it is to stay.",
+  "origin": "United States mobile carriers from the late 1990s, where a subsidised handset was recovered through a termination charge.",
+  "example_global": "The Department of Justice complaint against Adobe of 17 June 2024 describes an early termination fee of half the remaining payments on the annual paid monthly plan, set out in fine print and behind optional text boxes and hyperlinks, and reached by most buyers only at the cancellation screen. An unredacted version released on 25 July 2024 quotes an Adobe executive describing the fee as a bit like heroin for Adobe. Adobe settled on 13 March 2026 for 150 million dollars, half of it paid in free services, denying wrongdoing.",
+  "example_india": "Prepaid is the default in Indian mobile, so the mechanism arrives here through software subscriptions, gym contracts and annual broadband plans instead. Neither the Consumer Protection Act 2019 nor the 2023 guidelines name it.",
+  "potency": {
+   "status": "untested",
+   "summary": "No published effect size for an exit fee on retention. Adobe's own view of what the fee was worth is quoted in the complaint and is not a measurement.",
+   "source": "United States v Adobe Inc, Northern District of California, 5:24-cv-03630, 17 June 2024"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable in one session. A cancellation screen only works on somebody who believes the subscription is real and their own.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Directive (EU) 2018/1972 Article 105 limits early termination charges in electronic communications contracts. No instrument limits them in any other sector."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "Consumer Rights Act 2015 section 62 on unfair terms, and Consumer Contracts Regulations 2013 regulation 40 on information before contract. Neither caps the charge."
+   },
+   "us": {
+    "status": "restricted",
+    "ref": "Restore Online Shoppers' Confidence Act 2010, 15 U.S.C. 8403, requires material terms to be disclosed clearly before billing. The 2024 complaint is about disclosure of the fee and not about the fee."
+   }
+  },
+  "first_named": 2018,
+  "note": "Every instrument here regulates the sentence and not the number. The fee may be half the remaining contract, or all of it, in any of the four jurisdictions, as long as it is written somewhere a reasonable person would find it.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "commitment-by-instalment",
+  "name": "Commitment by instalment",
+  "layer": "pricing",
+  "year": 2012,
+  "year_confidence": "documented",
+  "mechanism": "Unit substitution. The obligation is annual and the figure on the screen is monthly, so the comparison the buyer runs is between two monthly numbers that stand for different things.",
+  "how": "Three plans are offered: monthly, annual paid monthly, annual prepaid. The middle one carries the lowest monthly figure and a twelve month obligation, and arrives already selected. A buyer comparing monthly figures picks the smallest one and has signed for a year.",
+  "ancestor": "deferred-pain",
+  "ancestor_note": "Instalment credit splits a price so that paying does not register. This splits a price so that the length of the obligation does not register. The money is felt and the term is not.",
+  "origin": "Adobe moved Creative Suite to Creative Cloud subscriptions from April 2012 and stopped updating the boxed product the following year. The three plan layout dates from that change.",
+  "example_global": "The annual paid monthly plan was the preselected default across Acrobat, Photoshop and Illustrator. The Department of Justice complaint of 17 June 2024 alleges the twelve month commitment and the fee for leaving it early were placed in fine print and behind optional text boxes and hyperlinks, in breach of the Restore Online Shoppers' Confidence Act.",
+  "example_india": "Software, streaming and fitness subscriptions sold in India use the same three plan layout with the annual plan quoted per month. The E-Commerce Rules of 2020 require the total price to be displayed, and a monthly figure attached to an annual term is a true price for a different unit, so the requirement is met.",
+  "potency": {
+   "status": "untested",
+   "summary": "No published experiment comparing an annual term quoted monthly against the same term quoted as a total.",
+   "source": "United States v Adobe Inc, Northern District of California, 17 June 2024"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable on a single screen by quoting one twelve month contract as a monthly figure and as a total, then recording which is chosen. The cheapest unbuilt test in the catalogue.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": "The E-Commerce Rules 2020 require display of the total price of a good or service. A monthly figure for an annual term is not treated as a partial price."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Directive 2011/83/EU Article 6(1)(e), which requires the total price including total costs over the contract period."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "Consumer Contracts Regulations 2013 Schedule 2, total price including the total costs per billing period."
+   },
+   "us": {
+    "status": "restricted",
+    "ref": "Restore Online Shoppers' Confidence Act 2010, clear and conspicuous disclosure of material terms."
+   }
+  },
+  "first_named": 2011,
+  "note": "The European rule requiring a total price for the whole contract period was adopted the year before Creative Cloud launched. The plan ran for twelve years in Europe anyway, and the case that ended it was brought in the one jurisdiction with no such rule.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "membership-conditional-price",
+  "name": "Membership conditional price",
+  "layer": "pricing",
+  "year": 1995,
+  "year_confidence": "approximate",
+  "mechanism": "Two prices for one item, separated by identity rather than by quantity or timing. The lower price is real and conditional, so the higher one stops being a price and becomes a charge for staying anonymous.",
+  "how": "The shelf label carries both figures. Nothing is concealed and the discount is usually genuine. What has changed is that the cheaper number now requires an account, an application and a record of every basket, and the buyer who declines pays the difference.",
+  "ancestor": "strikethrough-anchor",
+  "ancestor_note": "A strikethrough anchor shows a price nobody can pay any more. This shows a price somebody is paying right now, at the same till, for being unwilling to hand over a name.",
+  "origin": "American grocery chains from the middle of the 1990s, where the card price and the shelf price were printed on one label. Tesco began Clubcard Prices in 2019 and Sainsbury's launched Nectar Prices in April 2023.",
+  "example_global": "The Competition and Markets Authority examined close to 50,000 loyalty priced products at five supermarkets over a year and compared them with the same branded products at six others. It found that 92 per cent offered a genuine saving against the usual price, averaging 17 to 25 per cent, and found very little evidence that usual prices had been raised to make the offers look better.",
+  "example_india": "Paid tiers such as Swiggy One and Zepto Pass apply the same split to delivery and item prices in Indian quick commerce. Neither the 2023 guidelines nor the E-Commerce Rules of 2020 say anything about charging two prices for one item.",
+  "potency": {
+   "status": "observational",
+   "summary": "The only large audit measured whether the discount was genuine and found that it was. It did not measure what the two tier label does to a basket, and nobody else has either.",
+   "source": "Competition and Markets Authority, loyalty pricing in the groceries sector, 27 November 2024"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by pricing one item at two levels on the same screen, the lower one conditional on creating an account, and recording both the purchase and whether the account is created.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "Competition and Markets Authority guidance on loyalty pricing, 27 November 2024, issued alongside the Digital Markets, Competition and Consumers Act 2024 regime. It addresses how savings are described and how accessible the scheme is, not whether two prices may exist."
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "first_named": 2024,
+  "note": "Useful for the opposite reason to the rest of the catalogue. A regulator looked properly, at fifty thousand products across a year, and found the practice honest, while 55 per cent of shoppers believed the non member price had been inflated. People over report the methods that are not working on them as readily as they under report the ones that are, which is why a visibility figure is worth nothing until false alarms are subtracted from it.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "free-entry-conversion",
+  "name": "Free entry conversion",
+  "layer": "pricing",
+  "year": 1996,
+  "year_confidence": "approximate",
+  "mechanism": "Price is removed during the period when habits form and restored after the alternatives have repriced or gone. At the moment the price appears there is less left to compare it against.",
+  "how": "The service is given away outright, not discounted. Competitors cannot match zero without the same balance sheet, so they lose users or cut prices until they cannot. When charging starts, the buyer compares the new price with their own habit rather than with a rival.",
+  "ancestor": "dependence-by-design",
+  "ancestor_note": "Dependence by design makes a product hard to stop using. This makes a market hard to leave, because by the time the price arrives the alternatives have changed shape.",
+  "origin": "Free consumer internet services from the middle of the 1990s, where the product was given away until the user base became the asset.",
+  "example_global": "Lina Khan's 2017 analysis of Amazon in the Yale Law Journal argues that predatory pricing doctrine, which requires proof of below cost pricing and a dangerous probability of recoupment, cannot reach a platform that grows by sustained losses, because the harm appears in market structure rather than in a later price rise that can be proved in advance.",
+  "example_india": "Reliance Jio launched on 5 September 2016 and gave away voice and data for 170 days, announcing 100 million subscribers in February 2017. Charging began on 1 April 2017 through Jio Prime, a 99 rupee annual membership with a 303 rupee monthly recharge. Airtel complained to the Competition Commission of India in February 2017 and the complaint was dismissed on 9 June 2017 in a 17 page order, because Jio held 6.4 per cent of subscribers and was therefore not dominant.",
+  "potency": {
+   "status": "observational",
+   "summary": "A hundred million subscribers inside 170 days of free service. There is no counterfactual, because no competitor ran the same launch without the free period.",
+   "source": "Competition Commission of India, order of 9 June 2017; Reliance Jio announcements, February and March 2017"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable in one session. The mechanism runs over months and acts on the alternatives rather than on the buyer.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": "Competition Act 2002 section 4 reaches predatory pricing only by a dominant enterprise."
+   },
+   "eu": {
+    "status": "legal",
+    "ref": "Article 102 TFEU applies to abuse of a dominant position. Below cost pricing by a non dominant entrant falls outside it."
+   },
+   "uk": {
+    "status": "legal",
+    "ref": "Chapter II of the Competition Act 1998 requires dominance."
+   },
+   "us": {
+    "status": "legal",
+    "ref": "Brooke Group v Brown and Williamson Tobacco, 509 U.S. 209 (1993), requires pricing below cost and a dangerous probability of recouping the losses."
+   }
+  },
+  "first_named": null,
+  "note": "The law here is not missing. It is pointed at a moment that does not exist. Predatory pricing rules in all four jurisdictions require dominance, and an entrant giving the product away does not have it. By the time dominance arrives the price is back above cost and there is nothing left to prosecute. The rule works exactly as written and reaches nothing.",
+  "law_family": "competition"
+ },
+ {
+  "id": "prepaid-float",
+  "name": "Prepaid float",
+  "layer": "pricing",
+  "year": 2001,
+  "year_confidence": "documented",
+  "mechanism": "Payment and consumption are separated by weeks, so the coffee is free at the moment it is drunk. The money was spent on an earlier day, for nothing in particular.",
+  "how": "Money is loaded onto a balance redeemable at one seller, in the same currency and at the same rate, so nothing about the price is disguised. What changes is the order of events. The seller holds the money in the meantime, and the share that is never spent is recognised as revenue.",
+  "ancestor": "deferred-pain",
+  "ancestor_note": "Deferred pain moves the payment after the purchase so the two are never felt together. This moves it before, which separates them just as effectively, and leaves the money with the seller while it waits.",
+  "origin": "The Starbucks Card launched in November 2001 and was extended into the mobile application. Paper gift certificates are the older form and did not accumulate a balance that could be topped up.",
+  "example_global": "Starbucks held about 1.8 billion dollars in stored value card liability at the end of its 2024 financial year and recognised 207.6 million dollars of breakage that year, 187.6 million from company operated stores and 20 million from licensed ones. Breakage is the accounting term for money paid in and never spent. Amazon reported close to 3 billion dollars of unredeemed gift card liabilities at the end of 2023.",
+  "example_india": "Closed loop wallets and merchant gift cards work the same way. The Reserve Bank of India's Master Directions on Prepaid Payment Instruments set a minimum validity for instruments within their scope, and a balance usable only at the issuing merchant sits largely outside them.",
+  "potency": {
+   "status": "published",
+   "summary": "Gourville and Soman tracked health club members and found attendance peaked in the month a payment was made and fell steadily until the next one, with the pattern repeating at each payment. Consumption followed the timing of payment rather than the amount.",
+   "source": "Gourville and Soman 1998, Journal of Consumer Research 25(2), 160 to 174"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by giving one arm a preloaded balance and the other the same amount as cash, then recording what is bought. Needs real money to mean anything, so it is out of scope here.",
+  "law": {
+   "india": {
+    "status": "grey",
+    "ref": "Reserve Bank of India Master Directions on Prepaid Payment Instruments, which cover validity and redemption for instruments within their scope."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Directive (EU) 2016/1065 determines when tax falls due on a single purpose voucher. It is a tax instrument and says nothing about the buyer."
+   },
+   "uk": {
+    "status": "grey",
+    "ref": "No statutory minimum validity for a gift voucher. Unfair terms are reached only through the Consumer Rights Act 2015."
+   },
+   "us": {
+    "status": "restricted",
+    "ref": "Credit CARD Act 2009, Title IV, which sets a five year minimum validity for store gift cards and limits inactivity fees."
+   }
+  },
+  "first_named": 2009,
+  "note": "The only instruments anywhere that address money paid for something not yet received are a tax directive and an expiry date. None of them asks what separating payment from consumption does to how much is consumed, which is the thing that was measured in 1998 and has not been measured since.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "cost-inside-the-price",
+  "name": "Cost inside the price",
+  "layer": "pricing",
+  "year": 2013,
+  "year_confidence": "approximate",
+  "mechanism": "The charge is moved out of the invoice and into the price of the thing itself, so there is no figure to compare and no line to object to.",
+  "how": "The headline service is free and the revenue comes from the terms on which the transaction is executed, which the buyer does not set and cannot observe. Nothing is added to the total. The total is simply a little worse than it could have been, each time.",
+  "ancestor": "unbundling",
+  "ancestor_note": "Unbundling takes a component out of the price and sells it back separately, so the headline falls and the total rises. This does the reverse: the fee leaves the price altogether and is recovered inside the execution, so the headline falls and the total appears not to move at all.",
+  "origin": "Payment for order flow was popularised by Bernard Madoff's market making firm from the late 1970s. Zero commission retail applications from around 2013 made it the whole of the revenue rather than a part of it.",
+  "example_global": "The Securities and Exchange Commission found on 17 December 2020 that Robinhood had not disclosed that payment for order flow was its largest source of revenue and had failed to satisfy its duty of best execution, and calculated that customer orders received about 34.1 million dollars less in price improvement than they would have at other brokers, after allowing for the commissions saved. The penalty was 65 million dollars.",
+  "example_india": "Indian retail brokers charge a small flat fee for each order and route to recognised exchanges, so payment for order flow does not arise. The cost here is visible and small, which is the clearest demonstration in the catalogue that market structure decides which methods are even available.",
+  "potency": {
+   "status": "observational",
+   "summary": "A regulator calculated 34.1 million dollars of worse execution for customers, net of the commissions they saved. That is a measured cost, not a measured effect on behaviour.",
+   "source": "Securities and Exchange Commission, In the Matter of Robinhood Financial, Release 34-90694, 17 December 2020"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable in one session. The cost is the gap between the price obtained and a price available somewhere else at the same instant.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": "Orders are routed to recognised exchanges under Securities and Exchange Board of India rules, so the arrangement does not arise."
+   },
+   "eu": {
+    "status": "banned",
+    "ref": "Regulation (EU) 2024/791 amending MiFIR prohibits payment for order flow. Transitional permission in member states where it already existed ended on 30 June 2026."
+   },
+   "uk": {
+    "status": "banned",
+    "ref": "Financial Conduct Authority inducement rules in COBS. The FCA stated in 2012 that payment for order flow arrangements breach them."
+   },
+   "us": {
+    "status": "legal",
+    "ref": "Payment for order flow remains lawful. SEC Rules 605 and 606 require disclosure of execution quality and order routing."
+   }
+  },
+  "first_named": 2000,
+  "note": "A rule requiring disclosure of execution quality has existed in the United States since 2000, thirteen years before the business model that depended on nobody reading it. The disclosure was duly made in the required place, and the Securities and Exchange Commission still had to bring a case in 2020 about what customers were told on the part of the site they actually looked at.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "undisclosed-commission",
+  "name": "Undisclosed commission",
+  "layer": "pricing",
+  "year": 1990,
+  "year_confidence": "approximate",
+  "mechanism": "The buyer weighs the price against the product. A large share of that price is the cost of being persuaded, and that share appears on no line anywhere.",
+  "how": "A third party pays the seller for making the sale, out of the money the buyer hands over. That commission exists may be mentioned somewhere. How much it is, and who receives it, is not, so the buyer cannot tell how much of the premium is cover and how much is introduction.",
+  "ancestor": "shelf-position-purchase",
+  "ancestor_note": "A slotting allowance is paid by a manufacturer to a shop and comes out of the manufacturer's margin. A commission comes out of the buyer's own premium, so the buyer is funding the recommendation being made to them.",
+  "origin": "Commission selling is far older than this entry. The documented case is British payment protection insurance, where commissions commonly ran between 50 and 80 per cent of the premium.",
+  "example_global": "In Plevin v Paragon Personal Finance the premium was 5,780 pounds. Of that, 4,150 pounds was commission, 71.8 per cent: 1,870 to the broker and 2,280 retained by the lender, leaving 1,630 for the insurer. Mrs Plevin was told that commission was paid by the lending company and was told neither the amount nor the recipients. Lord Sumption held that a sufficiently extreme inequality of knowledge is a classic source of unfairness, and that commissions may become so large that a relationship cannot be regarded as fair if the customer is kept in ignorance.",
+  "example_india": "Indian insurance commission is capped rather than disclosed. Section 40 of the Insurance Act 1938 and the IRDAI regulations limit what an insurer may pay out for a sale, which addresses the size of the number without putting it in front of the buyer.",
+  "potency": {
+   "status": "observational",
+   "summary": "Seventy one point eight per cent of one premium was the cost of the sale, established in court. Commissions on this product typically ran between 50 and 80 per cent. Nobody has measured what buyers would have paid had the figure been on the page.",
+   "source": "Plevin v Paragon Personal Finance Ltd [2014] UKSC 61"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by offering the same product at the same price twice, once with the share going to the seller stated on the screen and once without, and recording purchases. One screen, and among the cheapest unbuilt tests here.",
+  "law": {
+   "india": {
+    "status": "restricted",
+    "ref": "Insurance Act 1938 section 40 and the IRDAI commission regulations, which cap the amount rather than require it to be shown."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Directive (EU) 2016/97 Article 19, which requires the nature of an insurance distributor's remuneration to be disclosed."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "Financial Conduct Authority rules on PPI complaints involving undisclosed commission, in force from 29 August 2017, treating commission above 50 per cent of the premium as the point at which a relationship becomes unfair. Section 140A of the Consumer Credit Act 1974 reached it three years earlier without naming it."
+   },
+   "us": {
+    "status": "grey",
+    "ref": "Insurance commission disclosure is a matter of state law and varies. No federal rule requires the share of a premium paid to the seller to be stated."
+   }
+  },
+  "first_named": 2017,
+  "note": "This is the only case in the catalogue where every applicable conduct rule was complied with and the highest court in the country found the relationship unfair anyway. Before it, the settled position was that because no rule required commission to be disclosed, the size of the commission could not make an agreement unfair. The instrument that reached it, section 140A of the Consumer Credit Act 1974, names no tactic at all. It asks one question, whether the relationship was unfair, and that is the whole of it.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "opaque-bundle",
+  "name": "Opaque bundle",
+  "layer": "pricing",
+  "year": 1963,
+  "year_confidence": "approximate",
+  "mechanism": "The package is quoted as one figure and its parts are never priced, so there is nothing a buyer can decline without appearing to decline the whole thing.",
+  "how": "Goods and services are sold together at a single price. No component carries its own number, so the buyer cannot tell which parts are cheap, which are expensive and which are optional. Removing anything requires asking what it costs, and asking is the part that is made uncomfortable.",
+  "ancestor": "manufactured-ritual",
+  "ancestor_note": "A manufactured ritual establishes what a proper occasion requires. The opaque bundle then prices the whole of that occasion as one object, so declining any part of it reads as declining the occasion.",
+  "origin": "Documented in the American funeral trade by Jessica Mitford in 1963, which led the Federal Trade Commission to require itemised price lists in its Funeral Rule, in force from 1984.",
+  "example_global": "The CMA's 2021 Order requires funeral directors to give a standardised price list before the customer commits, and crematorium operators to publish standard, unattended and reduced fee prices. The United States imposed the equivalent requirement in 1984, thirty seven years earlier.",
+  "example_india": "Wedding, hospital and funeral packages are all quoted as single figures here. The Consumer Protection (E-Commerce) Rules 2020 require a total price with a break up for goods sold online, and nothing requires an itemised quotation for a service arranged in person.",
+  "potency": {
+   "status": "untested",
+   "summary": "No published measure of what itemising a bundle does to total spend. The FTC has required it for forty two years in one industry and has not published a before and after.",
+   "source": "Federal Trade Commission Funeral Rule, 16 CFR Part 453"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by quoting the same package once as a single figure and once as a priced list, and recording the total chosen. One screen, and a strong candidate for a third scenario.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": "The E-Commerce Rules 2020 require a total price with a break up for online sales and say nothing about services arranged in person."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Directive 2011/83/EU Article 5, which requires the main characteristics and the total price to be given before a contract is concluded."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "Funerals Market Investigation Order 2021, standardised price disclosure."
+   },
+   "us": {
+    "status": "restricted",
+    "ref": "Federal Trade Commission Funeral Rule, 16 CFR Part 453, in force since 1984, requiring an itemised general price list."
+   }
+  },
+  "first_named": 1984,
+  "note": "One of the few entries where the same remedy exists in two jurisdictions with thirty seven years between them, and neither regulator has published what it changed. A rule that has been in force since 1984 in one country should by now have an answer attached to it.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "inertia-pricing",
+  "name": "Inertia pricing",
+  "layer": "pricing",
+  "year": 2000,
+  "year_confidence": "approximate",
+  "mechanism": "The price rises for the customer who does nothing, and the cheapest price in the market is reserved for somebody who has never been a customer.",
+  "how": "Each renewal is quoted above the last, in steps small enough not to trigger a search. New business is sold below cost and funded by the people who stayed. Models estimate which customers are least likely to switch, and those customers are moved the furthest.",
+  "ancestor": "penalty-fee-architecture",
+  "ancestor_note": "A penalty fee charges for breaking a rule. This charges for keeping to the arrangement, which inverts it. The customer who does exactly what the contract contemplates is the one who pays most.",
+  "origin": "United Kingdom general insurance from around 2000, where annual renewal and automatic payment made the step increase invisible.",
+  "example_global": "The Financial Conduct Authority found that in 2018 six million loyal policyholders would have saved 1.2 billion pounds had they paid the average price for their actual risk. From 1 January 2022 insurers have been prohibited from quoting a renewing customer more than the equivalent new business price. The FCA estimated the rule would save consumers 4.2 billion pounds over ten years.",
+  "example_india": "Indian motor insurance is renewed annually and third party premiums are set by the regulator, which removes the practice from that component. Health insurance renewal loading on age and claims is permitted and disclosed. No Indian rule addresses pricing the same customer higher for having stayed.",
+  "potency": {
+   "status": "contested",
+   "summary": "The regulator's 1.2 billion pound figure for a single year is a measurement of the gap. The 4.2 billion pound saving is a forecast made before the rule took effect. After the ban, motor premiums rose about 40 per cent against 2022 and home premiums were projected 30 per cent higher, with claims inflation running at the same time and no published analysis separating the two.",
+   "source": "Financial Conduct Authority general insurance pricing practices market study, September 2020, and policy statement, May 2021"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable in one session. The mechanism is a sequence of annual prices, and the thing being exploited is the year between them.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "banned",
+    "ref": "Financial Conduct Authority general insurance pricing practices rules, in force from 1 January 2022, requiring a renewal price no higher than the equivalent new business price."
+   },
+   "us": {
+    "status": "legal",
+    "ref": "State insurance regulation varies. A handful of states restrict price optimisation in rate filings. There is no federal rule."
+   }
+  },
+  "first_named": 2021,
+  "note": "The clearest design rule in the catalogue. Not a disclosure and not a warning: a prohibition on a pricing algorithm with a formula attached, applied to a whole market on one day. Whether it worked is still unknown, which is exactly why it is here.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "quantity-reduction",
+  "name": "Quantity reduction",
+  "layer": "pricing",
+  "year": 1970,
+  "year_confidence": "approximate",
+  "mechanism": "The price stays exactly where the buyer remembers it and the quantity moves instead, so the increase happens in a number nobody memorised.",
+  "how": "The pack keeps its shape, its shelf position and its price. The weight falls. The unit price rises and the figure the buyer compares is unchanged, because almost nobody carries the gram count of a chocolate bar in their head.",
+  "ancestor": "charm-pricing",
+  "ancestor_note": "Charm pricing works on the leftmost digit of the price. This leaves the price completely alone and works on the number beside the weight, which fewer people read and nobody remembers from last time.",
+  "origin": "Packaged grocery and confectionery, where pack weights have been trimmed during periods of input cost inflation since at least the 1970s.",
+  "example_global": "Toblerone bars sold in the United Kingdom were changed in November 2016 by widening the gaps between the triangles, taking the 400 gram bar to 360 grams and the 170 gram bar to 150 grams, at an unchanged price. The change was reversed in 2018.",
+  "example_india": "Indian packaged goods fix the price point and move the grammage, so five and ten rupee packs are resized as costs change. The Legal Metrology (Packaged Commodities) Rules 2011 require net quantity to be declared on the pack, which makes the quantity visible to anyone who reads it and does not require anybody to be told that it changed.",
+  "potency": {
+   "status": "untested",
+   "summary": "No published measure of how often a pack size change is noticed. The French rule in force since July 2024 is the first instrument anywhere capable of generating that data and no results have been published.",
+   "source": "No source exists"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable by offering the same product at the same price in two sizes across two screens and recording whether the change is reported afterwards. This is the closest any unbuilt test comes to the visibility measurement the project is built around.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": "Legal Metrology (Packaged Commodities) Rules 2011 require net quantity to be declared. Nothing requires a change in it to be flagged."
+   },
+   "eu": {
+    "status": "grey",
+    "ref": "No Union instrument. France made the change notifiable by the Order of 16 April 2024, in force from 1 July 2024, and Hungary, Romania and Italy have adopted their own measures. Elsewhere it is assessed case by case under the general prohibition on misleading practices."
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "first_named": 2024,
+  "note": "Fifty four years from first use to first naming, and the naming happened in one member state rather than at Union level. The European Commission then objected that requiring the information on each affected product was not proportionate, and that national labelling requirements are a major internal market barrier that seriously undermines the free movement of goods. France kept the rule by allowing a sign near the product instead of a label on it.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "minority-funded-product",
+  "name": "Minority funded product",
+  "layer": "pricing",
+  "year": 2012,
+  "year_confidence": "approximate",
+  "mechanism": "Almost nobody pays. The product is free for the large majority and funded by a small minority, so every design decision is scored on the behaviour of the people who do not stop.",
+  "how": "Acquisition is cheap and conversion is low, so scale is the requirement rather than margin. Revenue concentrates in a few per cent of users who are identified from behavioural data. Experiments are scored on revenue, which means they are scored on that few per cent, and the product converges on whatever works on them.",
+  "ancestor": "penalty-fee-architecture",
+  "ancestor_note": "Penalty fee architecture moves the margin onto a charge most customers never incur. This moves the whole business onto a group most users never join, so the product is free for the majority and the majority is not the customer.",
+  "origin": "Free to play mobile games from the early 2010s. King reported 2.3 per cent of players as payers in the first quarter of 2015, against 364 million monthly unique users.",
+  "example_global": "King's revenue went from 63 million dollars in 2011 to 1.8 billion in 2013, and a one million dollar loss became a 567 million dollar profit across the same period, on a payer rate of around 3 per cent against an industry average of about 5. Academic analysis of the company's own listing documents describes platform data being used to identify high value players, using an industry distinction between targets and waste, with 455 million dollars spent on marketing and sales in 2014 to acquire players at between 50 cents and 12 dollars each.",
+  "example_india": "The same distribution runs Indian fantasy sport, trading applications and freemium education. Studies by the securities regulator of individual equity derivatives traders have repeatedly found that the overwhelming majority lose money, which describes the same concentration from the other side.",
+  "potency": {
+   "status": "observational",
+   "summary": "A payer rate of 2.3 per cent. That is a distribution rather than an effect size, and it is the most consequential number about the product.",
+   "source": "King Digital Entertainment reporting, 2014 and 2015; Nieborg 2015, Social Media and Society"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable with twenty participants. Measuring a tail requires a sample large enough to contain one, and a two per cent tail needs fifty people before it is expected to appear at all.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "first_named": null,
+  "note": "This has a direct consequence for anybody measuring a design, including this project. If the commercial value of a mechanic sits in a small tail, a mean effect measured across an ordinary sample understates it, and the understatement could be large. A study of twenty people cannot see a two per cent tail. That belongs in the limitations of the report rather than in a footnote.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "retirement-scarcity",
+  "name": "Retirement scarcity",
+  "layer": "pricing",
+  "year": 2000,
+  "year_confidence": "approximate",
+  "mechanism": "Supply is ended on an announced date, so the expected price of units already sold begins to rise. A buyer who understands that buys two.",
+  "how": "The seller stops producing, publicly and permanently. Nothing is held back from the current market and the shelf price does not move. What changes is the expected future price of the object in the buyer's hands, which turns a purchase into a holding and makes a second unit rational.",
+  "ancestor": "supply-withholding",
+  "ancestor_note": "Withholding supply keeps existing stock off the market to hold the price up. This releases all of it and then stops making any more, which moves the price of units the buyer already owns rather than the price on the shelf.",
+  "origin": "The LEGO Group has withdrawn sets permanently rather than discounting them for decades, and a secondary market of real scale developed from around the turn of the century.",
+  "example_global": "Dobrynskaya and Kishilova studied 2,322 sets released between 1987 and 2015, comparing primary prices with completed secondary sales of new unopened sets. The average return was 10 to 11 per cent a year nominal and about 8 per cent real, with a standard deviation of 25 to 28 per cent. Secondary prices typically begin rising two to three years after a set is retired, and annual returns range from minus 50 to plus 600 per cent. Over the period the sets outperformed large stocks, bonds, gold, stamps and wine.",
+  "example_india": "Limited and numbered releases work the same way in Indian trainers, watches and cricket memorabilia. No instrument in any of the four jurisdictions addresses a seller announcing that a product will stop existing.",
+  "potency": {
+   "status": "published",
+   "summary": "An average annual return of 10 to 11 per cent nominal across 2,322 products over twenty eight years, with the rise beginning two to three years after supply ends.",
+   "source": "Dobrynskaya and Kishilova 2022, LEGO: The toy of smart investors, Research in International Business and Finance 59"
+  },
+  "visibility": null,
+  "testable": true,
+  "scenario": null,
+  "testable_note": "Testable on one screen by telling one arm that the item is being withdrawn on a stated date and recording quantity purchased rather than whether a purchase is made. Unbuilt, and unusually clean because the dependent variable is a number rather than a yes.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "first_named": null,
+  "note": "A product bought mostly for children has a published annual rate of return in a finance journal, and no rule anywhere treats it as anything but a toy. The method is also unusually honest: the retirement is announced, the date is public and nothing is concealed. It belongs here precisely because it shows that a method can be entirely transparent and still change both what is bought and how much of it.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "inelastic-pricing",
+  "name": "Inelastic pricing",
+  "layer": "pricing",
+  "year": 2007,
+  "year_confidence": "approximate",
+  "mechanism": "The buyer cannot decline, so the price stops being a question put to anybody. It is set against what the payment system will bear.",
+  "how": "The product prevents something that would otherwise cause serious harm, there is no substitute, and the person who needs it is not the person who pays. The price rises in steps, each of which clears whatever the insurer or the state will reimburse. No persuasion happens at any point, because none is needed.",
+  "ancestor": "purchase-at-incapacity",
+  "ancestor_note": "Purchase at incapacity catches the buyer at a moment when they cannot compare. This catches them in a position where comparing would not help, because the alternative to buying is harm and there is no second seller.",
+  "origin": "Mylan acquired the EpiPen in 2007 and raised the list price of a two pack from about 100 dollars to 608.61 dollars by May 2016, a rise of roughly 500 per cent in seven years, while holding over 90 per cent of the market.",
+  "example_global": "About 3.6 million Americans are prescribed the device each year. Medicare Part D spending on it, before rebates, rose by more than 1,000 per cent between 2007 and 2014, from 7 million dollars to 87.9 million. At a congressional hearing on 21 September 2016 members of both parties called the increases sickening and disgusting, and the chief executive said that after rebates and costs the company earned about 100 dollars on a pair.",
+  "example_india": "India answers this with a maximum rather than a disclosure. The Drug Price Control Order 2013 allows the National Pharmaceutical Pricing Authority to set ceiling prices, and in February 2017 the authority capped coronary stents, cutting prices by up to about 85 per cent, with knee implants following later the same year.",
+  "potency": {
+   "status": "observational",
+   "summary": "A rise of roughly 500 per cent over seven years in a product with more than 90 per cent market share and no substitute. There is no effect size, because there is no decision being influenced.",
+   "source": "Congressional hearing record, 21 September 2016; Kaiser Family Foundation analysis of Medicare Part D spending"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable, and the reason is itself the finding. There is no choice on which to observe anything.",
+  "law": {
+   "india": {
+    "status": "restricted",
+    "ref": "Drug Price Control Order 2013 and the ceiling prices set under it by the National Pharmaceutical Pricing Authority."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Member states set reimbursement and reference prices nationally. Directive 89/105/EEC governs the transparency of those measures."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "Statutory and voluntary schemes for branded medicines pricing, operating since the 1950s."
+   },
+   "us": {
+    "status": "legal",
+    "ref": "No general price control on prescription medicines. Limited negotiation for a named list of drugs began under the Inflation Reduction Act 2022."
+   }
+  },
+  "first_named": 1970,
+  "note": "Price control instruments have existed in India since 1970 and in Britain since the 1950s. The increase described here took place in the only one of the four jurisdictions that has none. That is not a gap in the law, it is a different answer to the same question, and it is the one case in the catalogue where the effective instrument is a number set by the state rather than anything to do with what a buyer is told.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "unilateral-repricing",
+  "name": "Unilateral repricing",
+  "layer": "pricing",
+  "year": 1981,
+  "year_confidence": "documented",
+  "mechanism": "The holder earns a balance under one set of rules and the issuer changes the rules afterwards. No rate was ever stated, so there is nothing to breach.",
+  "how": "Points accrue at a published earning rate and are redeemed against a chart the issuer controls alone. The chart moves. Nothing in the terms promises a value, the balance is not money and is not owned, and the holder finds out the new price at the moment they try to spend.",
+  "ancestor": "invented-price-rule",
+  "ancestor_note": "An invented price rule hands the buyer a formula for what to spend, and the formula can be raised later. This hands them a currency instead, and raises the price of everything it buys at once, after they have already earned it.",
+  "origin": "American Airlines launched the first modern frequent flyer programme in 1981. Every programme since has repriced its redemption chart repeatedly, and none has ever committed to a rate.",
+  "example_global": "Delta announced on 13 September 2023 that status would depend on spending alone, raising the lowest tier threshold from 3,000 to 6,000 dollars, cutting lounge access for premium card holders from unlimited to as few as six visits a year, and ending the counting of flights and miles towards status. Its chief executive said two weeks later that the airline had probably gone too far, and on 18 October the lowest threshold was reduced to 5,000 dollars. Flights and miles still did not count, and spending requirements still rose.",
+  "example_india": "Indian airline, bank and retail loyalty points work the same way and none of them publishes a committed redemption rate. The Reserve Bank's master direction on credit and debit cards requires the treatment of reward points to be disclosed in the terms, and says nothing about whether their value may be changed.",
+  "potency": {
+   "status": "untested",
+   "summary": "No published measure of what a devaluation does to subsequent spending on a programme. The only observable response on record is a partial corporate reversal, which is a decision rather than a measurement.",
+   "source": "No source exists"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable in one session. The mechanism needs a balance accumulated over years before the repricing means anything.",
+  "law": {
+   "india": {
+    "status": "legal",
+    "ref": null
+   },
+   "eu": {
+    "status": "legal",
+    "ref": null
+   },
+   "uk": {
+    "status": "legal",
+    "ref": null
+   },
+   "us": {
+    "status": "legal",
+    "ref": null
+   }
+  },
+  "first_named": null,
+  "note": "Nothing in any of the four jurisdictions requires a loyalty currency to carry a stated value, requires notice before that value changes, or treats an accrued balance as something the holder owns. Across forty five years and every programme ever launched, the whole of the protection available to somebody holding a million points is that the issuer would rather they did not leave.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "front-loaded-charges",
+  "name": "Front loaded charges",
+  "layer": "pricing",
+  "year": 1990,
+  "year_confidence": "approximate",
+  "mechanism": "The cost of a twenty year contract is recovered in its first year or two. A buyer who leaves early has paid for all of it and received almost none of it, and the business works even though most buyers leave.",
+  "how": "Commission and expenses are concentrated at the start. Nothing is concealed and no fee is charged on the way out. The surrender value is simply low, because the money has already gone, and for a long time in some markets it was nothing at all.",
+  "ancestor": "deferred-pain",
+  "ancestor_note": "Deferred pain moves the payment after the purchase so that paying and buying are never felt together. This moves the whole cost of a long contract into its opening years, so the buyer who leaves has already paid for the part they will never use.",
+  "origin": "Regular premium savings and endowment policies sold through agents, where first year commission is a large multiple of later years.",
+  "example_global": "Persistency is the standard measure and it is published. Across Indian life insurers in the financial year 2024 to 2025, the share of policies still in force after one year ranged from 59.68 to 83.22 per cent, and after five years from 22.20 to 58.80 per cent. For the weakest insurer on that measure, 78 of every hundred policies were gone by the fifth year.",
+  "example_india": "Until 1 October 2024 a policyholder who stopped after a single year received nothing, because a guaranteed surrender value required two consecutive years of premiums. The IRDAI master circular of 12 June 2024 requires a special surrender value to be payable once one full year's premium has been received, and to be at least the present value of the paid up sum assured and vested benefits.",
+  "potency": {
+   "status": "observational",
+   "summary": "Persistency figures from regulatory returns, covering every insurer. They establish how many buyers leave and when. They do not establish why, and officials attribute the exits to a mixture of mis-selling and household financial stress.",
+   "source": "IRDAI persistency data for 2024 to 2025, cited in a Ministry of Finance reply to Parliament"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable in one session. The mechanism only becomes visible at an exit years after the sale.",
+  "law": {
+   "india": {
+    "status": "restricted",
+    "ref": "IRDAI master circular on life insurance products of 12 June 2024, in force 1 October 2024, requiring a special surrender value from the end of the first policy year at no less than the present value of paid up benefits."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Directive (EU) 2016/97 demands and needs testing and the packaged retail investment products regulation, which requires costs over time to be disclosed."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "Financial Conduct Authority product governance and fair value rules under the Consumer Duty."
+   },
+   "us": {
+    "status": "restricted",
+    "ref": "State insurance regulation, with non forfeiture laws requiring minimum surrender values after a stated period."
+   }
+  },
+  "first_named": 2024,
+  "note": "India did not answer this with a disclosure. It changed the exit price by formula, requiring a surrender value from the end of the first year set against the present value of paid up benefits. That is the fourth Indian instrument in this catalogue to regulate a number rather than a sentence, after the consent gateway for telecom charges, the ceiling price for stents and the list of diseases in the 1954 advertising Act.",
+  "law_family": "consumer"
+ },
+ {
+  "id": "contract-hidden-cost",
+  "name": "Contract hidden cost",
+  "layer": "pricing",
+  "year": 1974,
+  "year_confidence": "approximate",
+  "mechanism": "A charge is set by a contract between two parties, neither of which is the buyer, levied on a third, and a rule inside the same contract forbids that third party from telling the buyer it exists.",
+  "how": "The fee is agreed between the network and the issuing bank. It is paid by the merchant's bank and recovered from the merchant. The merchant is then bound by the acceptance agreement not to surcharge, not to steer and in some versions not to disclose the rate. The buyer sees one price and no line item.",
+  "ancestor": "opaque-bundle",
+  "ancestor_note": "An opaque bundle hides components inside one price that the seller still controls and could itemise if asked. Here the seller does not set the charge, cannot refuse it and is contractually prevented from naming it, so the concealment survives even a merchant who wants to be open.",
+  "origin": "The operating rules of the four party card networks in the United States in the early 1970s, written when authorisation was done by telephone and against a background of state usury ceilings that made differential pricing by payment method legally awkward.",
+  "example_global": "On 27 June 2025 the Competition Appeal Tribunal in London held unanimously that the default multilateral interchange fees of Visa and Mastercard infringe Article 101(1) of the Treaty on the Functioning of the European Union. Commercial card fees were a restriction by object, consumer card fees a restriction by effect. The tribunal described the fee as a non negotiable floor under the merchant service charge.",
+  "example_india": "India removed the charge by statute rather than capping it. Section 269SU of the Income-tax Act, inserted by the Finance Act 2019, read with section 10A of the Payment and Settlement Systems Act 2007, made it unlawful from 1 January 2020 to levy any charge, including the merchant discount rate, on payments made through UPI or RuPay debit. The rate before the ban was capped at around 0.30 per cent. Parliament removed that statutory lock on 10 August 2026.",
+  "potency": {
+   "status": "published",
+   "summary": "The second trial of the same proceedings measured where the money went. The tribunal found acquirer pass on to merchants of 100 per cent on interchange plus contracts and 85 per cent on blended contracts, and merchant pass on to consumers of zero in every sector analysed except cash services at 100 per cent, insurance underwriting at 46.7 per cent and travel intermediaries at 47.5 per cent.",
+   "source": "Merchant Interchange Fee Umbrella Proceedings, Judgment (Trial 2), 18 February 2026, [2026] CAT 11"
+  },
+  "visibility": null,
+  "testable": false,
+  "scenario": null,
+  "testable_note": "Not testable in one session. The charge is invisible by construction and the participant has no counterfactual price to compare against.",
+  "law": {
+   "india": {
+    "status": "restricted",
+    "ref": "Section 269SU of the Income-tax Act 1961 and section 10A of the Payment and Settlement Systems Act 2007, which set the merchant discount rate at zero for UPI and RuPay debit from 1 January 2020. The Taxation and Other Laws (Amendment) Act 2026, passed on 10 August 2026, replaced the statutory bar with a power to notify which modes stay protected."
+   },
+   "eu": {
+    "status": "restricted",
+    "ref": "Regulation (EU) 2015/751, in force 9 December 2015. Article 3 caps debit interchange at 0.2 per cent and Article 4 caps credit at 0.3 per cent. Article 10 restricts the honour all cards rule and Article 11(2) prohibits any rule preventing merchants from informing payers about interchange fees and merchant service charges."
+   },
+   "uk": {
+    "status": "restricted",
+    "ref": "The retained Interchange Fee Regulation, supervised by the Payment Systems Regulator, alongside the Competition Appeal Tribunal findings of 27 June 2025 and 18 February 2026."
+   },
+   "us": {
+    "status": "restricted",
+    "ref": "Section 1075 of the Dodd-Frank Act, the Durbin Amendment, implemented by Federal Reserve Regulation II from 1 October 2011, capping debit interchange for issuers above 10 billion dollars at 21 cents plus 0.05 per cent with a 1 cent fraud adjustment. Credit interchange is uncapped."
+   }
+  },
+  "first_named": 2015,
+  "note": "This is the only entry in the catalogue where a rule had to be written to abolish a contractual prohibition on telling the buyer the truth. Article 11(2) of the European regulation does not require disclosure. It forbids anyone from forbidding disclosure, which is a different and rarer kind of instrument, and it was necessary because the networks had spent four decades making non disclosure a term of trade.",
+  "law_family": "competition"
+ }
+]

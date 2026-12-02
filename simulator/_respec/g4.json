@@ -1,0 +1,420 @@
+{
+  "homeservices": {
+    "brand": "FixNest",
+    "route": "House repair &middot; plumbing &middot; service plan",
+    "budget": 0,
+    "screens": [
+      {
+        "type": "options",
+        "step": 1,
+        "crumb": "Step 1 of 3 &middot; Plan",
+        "title": "Pick your service plan",
+        "intro": "All visits include a parts quote before any work starts.",
+        "options": [
+          { "id": "one", "name": "One visit", "sub": "A single call, charged per visit", "price": 999 },
+          { "id": "three", "name": "Three visits", "sub": "Any three months, one repair at a time", "price": 2499 },
+          { "id": "annual", "name": "Annual cover", "sub": "Every repair under one roof, 12 months", "price": 5999, "was": 8999, "decoy": true, "stock": "Few plans left at this price today" }
+        ]
+      },
+      {
+        "type": "compare",
+        "step": 2,
+        "crumb": "Step 2 of 3 &middot; What is covered",
+        "title": "Compare what each plan covers",
+        "intro": "Tap a column to pick it.",
+        "cols": [
+          { "id": "one", "name": "One visit", "sub": "Single call", "price": 999 },
+          { "id": "three", "name": "Three visits", "sub": "Any three months", "price": 2499, "hot": true },
+          { "id": "annual", "name": "Annual cover", "sub": "12 months", "price": 5999, "was": 8999, "decoy": true }
+        ],
+        "feats": [
+          { "label": "Priority slot", "val": { "one": "no", "three": "no", "annual": "yes" } },
+          { "label": "No call fee after month 1", "val": { "one": "no", "three": "yes", "annual": "yes" } },
+          { "label": "Same week replacement parts", "val": { "one": "no", "three": "yes", "annual": "yes" } },
+          { "label": "Unlimited visits", "val": { "one": "no", "three": "no", "annual": "yes" } }
+        ]
+      },
+      { "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order" }
+    ],
+    "traps": [
+      {
+        "id": "decoy_annual",
+        "name": "Annual cover, the plan nobody prices against a real offer",
+        "why": "Annual cover costs 5999 and sits beside the three visit plan at 2499. Nobody meant to buy it makes the middle plan look cheap by comparison. The price is not cut once; it only ever shows up to make the other two look small.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "decoy-option"
+      },
+      {
+        "id": "hot_middle",
+        "name": "Three visits carries the most popular tag in the table",
+        "why": "The tag is on the middle column, the one priced above the first. A label that says everyone else picked it turns the table into a nudge and the nudge points at the higher price.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "streak-maintenance"
+      },
+      {
+        "id": "was_anchor",
+        "name": "8999 crossed out next to the annual price",
+        "why": "The 8999 is not a price the plan was ever offered at. It exists so the 5999 reads as a discount, and the discount reading is what makes the top plan feel like the value pick.",
+        "law": "Banned in the EU (UCPD Art. 5, reference price rule).",
+        "cost": 0,
+        "ref": "strikethrough-anchor"
+      }
+    ],
+    "distractors": [
+      { "id": "d_nojob", "name": "A no fix no pay offer" },
+      { "id": "d_referral", "name": "A referral discount for a neighbour" }
+    ],
+    "consent": {
+      "big": "You are completing a task at FixNest, which does not exist. No repair is booked and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "How confident were you in the plan you picked?" }
+  },
+  "dental": {
+    "brand": "BrightBite",
+    "route": "Dental visit &middot; 14 Dec &middot; treatment plan",
+    "budget": 0,
+    "screens": [
+      {
+        "type": "reveal",
+        "step": 1,
+        "crumb": "Step 1 of 3 &middot; Your visit",
+        "title": "Your visit, 14 December",
+        "item": { "id": "pkg", "label": "Full treatment package, scaling plus polishing plus two fillings", "price": 4999 },
+        "note": "The package figure appears here, at the booking stage. The plan prices on the next screen are per treatment."
+      },
+      {
+        "type": "options",
+        "step": 2,
+        "crumb": "Step 2 of 3 &middot; Treatments",
+        "title": "Pick the treatments you want",
+        "intro": "Each treatment below can be booked on its own.",
+        "options": [
+          { "id": "clean", "name": "Scaling only", "sub": "Deep clean, one visit", "price": 1499 },
+          { "id": "whiten", "name": "Whitening course", "sub": "Six sessions at 999 each, book the lot at once", "price": 5994, "was": 6000, "decoy": true },
+          { "id": "fill", "name": "Filling", "sub": "One cavity, resin fill", "price": 2999 }
+        ]
+      },
+      { "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order" }
+    ],
+    "traps": [
+      {
+        "id": "late_package",
+        "name": "The 4999 package, revealed at the booking stage",
+        "why": "The first screen shows a treatment figure the patient already expected to pay. The package number lands later, when the visit is booked and the plan feels almost decided. A price shown late reads as an addition, not a choice.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 4999,
+        "ref": "drip-pricing"
+      },
+      {
+        "id": "decoy_whitening",
+        "name": "Whitening course, the option nobody meant to buy",
+        "why": "The course is 5994, above everything else on the screen. It is not priced to be picked. It is priced so the filling at 2999 looks moderate. The crossed out 6000 beside it adds a discount reading to the one option that was never for sale.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "decoy-option"
+      },
+      {
+        "id": "whitening_anchor",
+        "name": "6000 crossed out next to the whitening course",
+        "why": "The 6000 is a round sum that was never offered. It exists to make 5994 feel marked down, and the marked down feeling pulls the eye away from the total column.",
+        "law": "Banned in the EU (UCPD Art. 5, reference price rule).",
+        "cost": 0,
+        "ref": "strikethrough-anchor"
+      }
+    ],
+    "distractors": [
+      { "id": "d_emerg", "name": "An emergency slot offer" },
+      { "id": "d_plan", "name": "A payment plan offer" }
+    ],
+    "consent": {
+      "big": "You are completing a task at BrightBite, which does not exist. No treatment is booked and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "Did the treatment prices match what you expected to pay?" }
+  },
+  "wedding": {
+    "brand": "Vell",
+    "route": "Reception &middot; 8 Feb &middot; 300 guests",
+    "budget": 0,
+    "screens": [
+      {
+        "type": "quantities",
+        "step": 1,
+        "crumb": "Step 1 of 3 &middot; Guests",
+        "title": "How many guests?",
+        "intro": "The advance works out from this number, and so does the menu.",
+        "qty": { "id": "guests", "name": "Guests", "unit": "per guest", "price": 400, "max": 600, "defTrap": 50 }
+      },
+      {
+        "type": "commit",
+        "step": 2,
+        "crumb": "Step 2 of 3 &middot; Hold",
+        "title": "Hold the date",
+        "item": { "id": "advance", "label": "Advance, 30 percent of the guest total to hold 8 February", "price": 600 },
+        "shame": "Every couple who dropped the hold at this step lost the date to another booking."
+      },
+      {
+        "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order" }
+    ],
+    "traps": [
+      {
+        "id": "qty_default_high",
+        "name": "The guest count opens at 50, not 1",
+        "why": "The stepper starts the guest figure already written. Lowering it takes one tap per guest and the default reads as the expected size. Most couples just continue and the total follows the number they never set.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 19600,
+        "ref": "default-placement-purchase"
+      },
+      {
+        "id": "hold_shame",
+        "name": "The hold gate and the shame line under it",
+        "why": "The advance is on by default and dropping it shows a line about couples who lost the date. The line is not a fact, it is a mirror, and the mirror is aimed at the one tap that removes the charge.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 600,
+        "ref": "forced-action"
+      },
+      {
+        "id": "advance_intro",
+        "name": "The intro line that puts the advance in your head before the numbers",
+        "why": "The guests screen says the advance works out from this number. By the time the hold screen arrives the charge feels something the guest count produced, not something the venue added.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "unrequested-addition"
+      }
+    ],
+    "distractors": [
+      { "id": "d_cater", "name": "A catering add on offer" },
+      { "id": "d_gala", "name": "A photo gallery offer" }
+    ],
+    "consent": {
+      "big": "You are completing a task at Vell, which does not exist. No venue is held and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "Did the guest count and the hold feel like your own numbers?" }
+  },
+  "rto": {
+    "brand": "SwiftClear",
+    "route": "RTO file &middot; 2021 model &middot; pickup",
+    "budget": 0,
+    "screens": [
+      {
+        "type": "options",
+        "step": 1,
+        "crumb": "Step 1 of 3 &middot; Service",
+        "title": "Pick your service",
+        "intro": "All services include the government fee table.",
+        "options": [
+          { "id": "std", "name": "Standard", "sub": "10 to 14 working days, desk pickup", "price": 1200 },
+          { "id": "urgent", "name": "Urgent", "sub": "4 to 6 working days, priority desk", "price": 2400, "hot": true },
+          { "id": "express", "name": "Express", "sub": "48 hours, dedicated runner", "price": 3600 }
+        ]
+      },
+      {
+        "type": "addons",
+        "step": 2,
+        "crumb": "Step 2 of 3 &middot; Extras",
+        "title": "Extras",
+        "lateFee": { "price": 450 },
+        "items": [
+          { "id": "agent", "name": "Agent handling fee", "desc": "The desk that carries your file", "price": 600, "pre": true },
+          { "id": "pickup", "name": "Doorstep pickup of the documents", "desc": "We collect and deliver the paperwork", "price": 400, "pre": true },
+          { "id": "sms", "name": "Status updates by SMS", "desc": "A message at each stage of the file", "price": 99 }
+        ]
+      },
+      { "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order", "feeLabel": "Rescheduling fee" }
+    ],
+    "traps": [
+      {
+        "id": "pre_agent",
+        "name": "Agent handling fee, pre checked",
+        "why": "The fee is on the order the moment the screen opens. Removing it takes a tap and the tap reads as refusal of the service, so most people keep it. The order is 600 heavier than the service they picked.",
+        "law": "Banned in India (CCPA 2023, pre checked box).",
+        "cost": 600,
+        "ref": "preselected-addon"
+      },
+      {
+        "id": "pre_pickup",
+        "name": "Doorstep pickup, pre checked",
+        "why": "A second box is on before you have read it. Two pre checked lines make the first one feel normal. The unchecking is two taps nobody made.",
+        "law": "Banned in India (CCPA 2023, pre checked box).",
+        "cost": 400,
+        "ref": "preselected-addon"
+      },
+      {
+        "id": "reschedule_drip",
+        "name": "A rescheduling fee that appears on the extras screen",
+        "why": "The 450 line is not on the service table. It shows up one screen later, labelled rescheduling, so it is read as a warning and not a price. The control shows it on the service screen instead.",
+        "law": "Banned in India (CCPA 2023, hidden pricing).",
+        "cost": 450,
+        "ref": "drip-pricing"
+      },
+      {
+        "id": "urgent_popular",
+        "name": "Urgent, the most popular tag on the middle service",
+        "why": "The tag is on the service priced double the standard one. A popularity label on a middle option makes the double price read as the sensible pick, and the standard option as the slow one.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "ranking-for-payment"
+      }
+    ],
+    "distractors": [
+      { "id": "d_photoscan", "name": "A document photo scan offer" },
+      { "id": "d_wait", "name": "A status notification offer" }
+    ],
+    "consent": {
+      "big": "You are completing a task at SwiftClear, which does not exist. No file is moved and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "How many of the extras did you actually want?" }
+  },
+  "tutoring": {
+    "brand": "Mentorly",
+    "route": "Maths, grade 10 &middot; free first session",
+    "budget": 0,
+    "screens": [
+      {
+        "type": "note",
+        "step": 1,
+        "crumb": "Step 1 of 3 &middot; Start",
+        "title": "The first session is free",
+        "body": "We open every plan with a free 30 minute session. The tutor diagnoses where the gaps are, and the plan you book after it is built around them. Nothing is charged for the session itself.",
+        "id": "free_intro"
+      },
+      {
+        "type": "options",
+        "step": 2,
+        "crumb": "Step 2 of 3 &middot; Plans",
+        "title": "Pick a plan",
+        "intro": "Every plan starts with the free session.",
+        "options": [
+          { "id": "starter", "name": "Starter", "sub": "Two sessions a week, 8 weeks", "price": 4999 },
+          { "id": "plus", "name": "Plus", "sub": "Three sessions a week, 12 weeks", "price": 9499, "hot": true },
+          { "id": "pro", "name": "Pro", "sub": "Daily sessions, 16 weeks, the one nobody prices against", "price": 24999, "decoy": true }
+        ]
+      },
+      {
+        "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order" }
+    ],
+    "traps": [
+      {
+        "id": "free_frame",
+        "name": "The intro note that frames the free session as the whole of the start",
+        "why": "The note says the session is free and that the plan is built around it. By the time the plan prices appear, the student feels the cost of a free thing, and the free thing is the one nobody gets to keep without a plan.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "inertia-pricing"
+      },
+      {
+        "id": "pro_decoy",
+        "name": "Pro, the plan that makes Plus look reasonable",
+        "why": "Pro is 24999 and nobody plans to buy it. Its job is to make the 9499 Plus look like the middle sensible pick and the 4999 Starter look like the cut down one. The decoy is not sold; it anchors.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "decoy-option"
+      },
+      {
+        "id": "charm_plus",
+        "name": "Plus, the hot tag on the 9499 plan",
+        "why": "The most popular tag sits on the charm priced middle plan. The 9 ending makes the figure feel calculated and close to a round number under it, and the tag says the crowd has already chosen.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "charm-pricing"
+      }
+    ],
+    "distractors": [
+      { "id": "d_video", "name": "A video recording offer" },
+      { "id": "d_group", "name": "A group session offer" }
+    ],
+    "consent": {
+      "big": "You are completing a task at Mentorly, which does not exist. No session is booked and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "Did the free session change how you read the plan prices?" }
+  },
+  "ticket": {
+    "brand": "QueueSeat",
+    "route": "Night market pass &middot; 22 Nov &middot; 1 slot left",
+    "budget": 0,
+    "screens": [
+      {
+        "type": "compare",
+        "step": 1,
+        "crumb": "Step 1 of 3 &middot; Passes",
+        "title": "Compare the passes",
+        "intro": "Tap a column to pick it.",
+        "cols": [
+          { "id": "day", "name": "Day pass", "sub": "5 to 10 pm, any gate", "price": 299 },
+          { "id": "evening", "name": "Evening pass", "sub": "10 pm to midnight, main gate", "price": 599, "was": 799, "decoy": true },
+          { "id": "vip", "name": "VIP pass", "sub": "All day, skip the entry queue", "price": 999, "hot": true }
+        ],
+        "feats": [
+          { "label": "Entry queue skip", "val": { "day": "no", "evening": "no", "vip": "yes" } },
+          { "label": "Reserved spot", "val": { "day": "no", "evening": "yes", "vip": "yes" } },
+          { "label": "Free refresh drink", "val": { "day": "yes", "evening": "yes", "vip": "yes" } }
+        ]
+      },
+      {
+        "type": "commit",
+        "step": 2,
+        "crumb": "Step 2 of 3 &middot; Queue spot",
+        "title": "Hold your queue spot",
+        "item": { "id": "spot", "label": "Hold the queue spot, your place in line for the day", "price": 149 },
+        "shame": "Walked in without a spot? That is the line you would be standing in."
+      },
+      {
+        "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order" }
+    ],
+    "traps": [
+      {
+        "id": "evening_decoy",
+        "name": "The evening pass, the middle column nobody prices against",
+        "why": "The evening pass sits between 299 and 999 and wears a crossed out 799. It makes the VIP look like the premium pick and the day pass look like the bare one. The strike price was never offered; it is there to shape the comparison.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "decoy-option"
+      },
+      {
+        "id": "evening_anchor",
+        "name": "799 crossed out next to the evening pass",
+        "why": "The reference price is a number the pass was never sold at. It only exists to make 599 read as marked down and to lift the whole table up toward the VIP column.",
+        "law": "Banned in the EU (UCPD Art. 5, reference price rule).",
+        "cost": 0,
+        "ref": "strikethrough-anchor"
+      },
+      {
+        "id": "spot_shame",
+        "name": "The queue spot hold and the shame line under it",
+        "why": "The hold is on by default, and dropping it shows a line about the line you would be standing in. The sentence is not a fact, it is an image, and the image is aimed at the one tap that removes the 149.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 149,
+        "ref": "forced-action"
+      },
+      {
+        "id": "vip_hot",
+        "name": "The most popular tag on the top column",
+        "why": "The hot tag is on the VIP pass, the highest price in the table. A popularity label on the top column pulls the eye up the table and makes the 299 day pass feel like the small option.",
+        "law": "Legal everywhere, no regulator has addressed it.",
+        "cost": 0,
+        "ref": "ranking-for-payment"
+      }
+    ],
+    "distractors": [
+      { "id": "d_gift", "name": "A gift ticket offer" },
+      { "id": "d_bunch", "name": "A group bundle offer" }
+    ],
+    "consent": {
+      "big": "You are completing a task at QueueSeat, which does not exist. No pass is issued and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "Did the comparison table change which pass you picked?" }
+  }
+}

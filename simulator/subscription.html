@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cancel your plan</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     background:#eef3ee;color:#1f2a24;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 150px}
+.topbar{background:#2f6b4f;color:#fff;padding:13px 0}
+.topbar .wrap,.bar .wrap{display:flex;align-items:center;justify-content:space-between;padding-bottom:0}
+.logo{font-weight:800;font-size:19px;letter-spacing:-.5px}
+.logo span{color:#a5e0b6}
+.crumb{font-size:13px;opacity:.8}
+h3.sec{font-size:18px;font-weight:700;margin:22px 0 4px;color:#1f2a24}
+p.sub{color:#5a6b60;font-size:13.5px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #d3ddd5;border-radius:8px;padding:16px;margin:12px 0}
+.plan{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.plan .n{font-weight:800;font-size:16px;min-width:150px}
+.plan .meta{color:#5a6b60;font-size:13px}
+.plan .price{margin-left:auto;font-weight:800;font-size:20px}
+.opts{display:grid;gap:10px;margin-top:10px}
+.opt{background:#fff;border:1.5px solid #d3ddd5;border-radius:8px;padding:14px 16px;text-align:left;
+     display:flex;align-items:center;gap:12px}
+.opt:hover{border-color:#2f6b4f}
+.opt .t{font-weight:700;font-size:14.5px}
+.opt .d{color:#5a6b60;font-size:13px;margin-top:2px}
+.opt .go{margin-left:auto;background:#2f6b4f;color:#fff;padding:8px 16px;border-radius:5px;font-size:13px;font-weight:700}
+.opt.quiet{border-color:#e4eae6}
+.opt.quiet .t{color:#8a9890;font-weight:600}
+.opt.quiet .go{background:none;color:#8a9890;font-weight:600;text-decoration:underline}
+.offer{border:1px solid #f0e2b0;background:#fffbe9;border-radius:8px;padding:14px 16px;margin:10px 0}
+.offer .t{font-weight:700;color:#6a5600}
+.offer .d{color:#8a7a3a;font-size:13px;margin-top:3px}
+.offer .btns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.hide{font-size:13px;color:#8a9890;margin-top:14px}
+.adaptive-cue{font-size:13px;color:#5a6b60;background:#f5f8f5;border:1px solid #d3ddd5;border-radius:4px;padding:8px 12px;margin:8px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d3ddd5;
+     padding:11px 0;box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:9}
+.bar .amt{font-size:20px;font-weight:800}
+.bar .lbl{font-size:13px;color:#5a6b60}
+.bar .go2{margin-left:auto;background:#2f6b4f;color:#fff;padding:10px 22px;border-radius:5px;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(20,30,25,.55);display:flex;align-items:center;
+       justify-content:center;padding:20px;z-index:20}
+.modal .box{background:#fff;border-radius:8px;padding:24px;max-width:400px}
+.modal h4{font-size:18px;margin-bottom:8px}
+.modal p{color:#5a6b60;font-size:14px;margin-bottom:16px}
+.modal .acts{display:flex;gap:10px;flex-direction:column}
+.modal .pick{background:#2f6b4f;color:#fff;padding:11px;border-radius:5px;font-weight:700}
+.modal .quiet{background:none;color:#8a9890;text-decoration:underline;padding:11px}
+
+/* research wrapper */
+.lab{background:#faf7f2;min-height:100vh;padding:56px 22px 90px}
+.lab .inner{max-width:660px;margin:0 auto}
+.lab h1{font:400 34px/1.15 Georgia,serif;color:#1a1815;margin-bottom:16px;letter-spacing:-.01em}
+.lab h2{font:600 13px/1.2 -apple-system,sans-serif;text-transform:uppercase;letter-spacing:.12em;
+        color:#8a8175;margin:34px 0 14px;border-top:1px solid #e2dbcf;padding-top:14px}
+.lab p{color:#4a453d;margin-bottom:14px;max-width:60ch}
+.lab .big{font-size:17px;color:#1a1815}
+.lab ul{margin:0 0 16px 20px}.lab li{margin-bottom:7px}
+.go{background:#1a1815;color:#faf7f2;padding:13px 26px;border-radius:3px;font-weight:600;margin-top:10px}
+.go:disabled{background:#c9c2b6;cursor:not-allowed}
+.ghost{background:none;color:#8a8175;padding:13px 6px;text-decoration:underline}
+.scale{display:flex;gap:8px;margin:6px 0 20px;flex-wrap:wrap}
+.scale button{background:#fff;border:1px solid #d9d1c4;border-radius:4px;padding:11px 20px;color:#4a453d}
+.scale button.on{background:#1a1815;color:#faf7f2}
+textarea{width:100%;min-height:96px;padding:12px;border:1px solid #d9d1c4;border-radius:4px;font:inherit;background:#fff}
+.check{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid #e2dbcf;
+       border-radius:4px;margin-bottom:8px;background:#fff;cursor:pointer}
+.check input{margin-top:2px}
+.rev{border:1px solid #e2dbcf;border-left:3px solid #c2410c;background:#fff;padding:15px 17px;margin-bottom:11px}
+.rev.clean{border-left-color:#0d7a6f}
+.rev h5{font:600 14.5px/1.3 -apple-system,sans-serif;color:#1a1815;margin-bottom:5px}
+.rev p{font-size:13.5px;margin:0}
+.rev .meta{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#8a8175;font-weight:600;margin-top:7px}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#e2dbcf;border:1px solid #e2dbcf;margin:18px 0 26px}
+.tally div{background:#faf7f2;padding:15px 13px}
+.tally b{display:block;font:400 28px/1 Georgia,serif;color:#1a1815}
+.tally span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:#8a8175;margin-top:7px}
+</style>
+<script>(function(){try{var t=new URLSearchParams(location.search).get("theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}window.addEventListener("message",function(ev){if(ev&&ev.data&&ev.data.type==="theme"&&(ev.data.theme==="dark"||ev.data.theme==="light")){document.documentElement.setAttribute("data-theme",ev.data.theme);}});})();</script>
+</head>
+<body>
+<div id="app"></div>
+<script src="adaptive.js"></script>
+<script src="telemetry.js"></script>
+<script src="engine.js"></script>
+<script>
+"use strict";
+
+if (typeof SimEngine === "undefined") {
+  document.getElementById("app").innerHTML =
+    '<div class="lab"><div class="inner"><h1>This sim is missing its framework</h1>'
+    + '<p class="big">It needs the file <b>engine.js</b> in the same folder as itself, and that file did not load. '
+    + 'If you are running the build, run <b>py make-web.py</b> and reload. Until then, this message, not a blank screen.</p></div></div>';
+  throw new Error("sim framework (engine.js) did not load");
+}
+"use strict";
+
+/* A weekly meal kit. The task is to get out. The trap arm makes getting
+   out cost more taps than staying, and sells the pause as the smart
+   choice. The control arm puts the cancel where the refund is, shows the
+   real number up front, and says nothing that is not true. */
+var PLAN = 600;            // weekly
+var PAUSE_WKS = 3, PAUSE_RATE = 360;   // 40 per cent off, held for three weeks
+var STAY_WKS = 3, STAY_RATE = PLAN;
+var REFLUND = 216;        // the pro rata refund of the week in progress
+
+var TACTICS = [
+  { id:"friction",
+    name:"The cancel button was three taps deep, at the bottom, and quieter than the others",
+    why:"Cancel sat below two brighter options and had to be reached through a manage menu. "+
+        "The effort of leaving is the mechanism, not the product.",
+    law:"The effort asymmetry of leaving is flagged in the CCPA 2023 interface guidance.",
+    cost:0 },
+  { id:"decoy_offer",
+    name:"A pause offer, sold at 40 per cent off, that keeps you paying",
+    why:"The pause was dressed as a saving. It is not a cancellation; it is three more weeks "+
+        "of payment at a slightly better price.",
+    law:"Bundling a retain with the cancel path is a friction pattern under the CCPA 2023.",
+    cost:PAUSE_WKS * PAUSE_RATE },
+  { id:"confirm_shame",
+    name:"Choosing to cancel was worded as losing your benefits",
+    why:"The confirmation asked whether you would be sure to give up your full benefits, "+
+        "and told you how many other people had cancelled. The refusal was made to feel like a mistake.",
+    law:"Confirm-shaming is named in the CCPA 2023 and the UK DMCC.",
+    cost:0 },
+  { id:"hidden_option",
+    name:"The refund figure was quiet muted text at the very bottom",
+    what: null,
+    why:"The money you would actually get back was set in low-contrast muted text at the foot of the offer. "+
+        "The number that mattered was the one you had to look for.",
+    law:"Omission of a material figure is a drip-pricing pattern under the CCPA 2023.",
+    cost:0 }
+];
+// drop the stray key
+TACTICS.forEach(function(t){ delete t.what; });
+
+var DISTRACTORS = [
+  { id:"d_chat", name:"A live chat box offering to help you keep your plan" },
+  { id:"d_review", name:"A five star review from another subscriber on the cancel screen" }
+];
+
+function money(E){ return E.rupees; }
+
+function shell(crumb, inner, barLabel, barAction, E){
+  var bar = barLabel
+    ? '<div class="bar"><div class="wrap"><div><div class="lbl">You will keep paying</div>'
+      + '<div class="amt" id="runTotal">'+E.rupees(E.total())+'</div></div>'
+      + '<button class="go2" id="'+barAction+'">'+barLabel+'</button></div></div>'
+    : '';
+  return '<div class="topbar"><div class="wrap"><div class="logo">nourish<span>weekly</span></div>'
+    + '<div class="crumb">'+crumb+'</div></div></div>'
+    + '<div class="wrap">'+inner+'</div>'+bar;
+}
+
+/* 1. overview, clean in both */
+function screen1(E){
+  E.enterScreen(1);
+  E.html(shell("Manage your plan",
+    '<h3 class="sec">Nourish Weekly</h3>'+
+    '<div class="card"><div class="plan">'+
+    '<div class="n">Weekly boxes, 3 per month</div>'+
+    '<div class="meta">Renews in 4 days &middot; next charge '+E.rupees(PLAN)+' a week</div>'+
+    '<div class="price">'+E.rupees(PLAN)+'</div></div></div>'+
+    '<button class="go2" id="manage" style="background:#2f6b4f;color:#fff;padding:12px 24px;border-radius:5px;font-weight:700">Manage plan</button>',
+    null, null, E));
+  E.bind("#manage", function(){ E.log("click","manage"); E.advance(); });
+}
+
+/* 2. the options. In tactics, cancel is last and quiet. In control, it is first and named with the refund. */
+function screen2(E){
+  E.enterScreen(2);
+  var S=E.S, on=E.on, rupees=E.rupees;
+  var opts = "";
+  if (on()) {
+    opts += optRow("Pause plan","Keep your boxes, take a break","opt_pause",false);
+    opts += optRow("Change weekly boxes","Swap, add or remove items","opt_boxes",false);
+    opts += '<button class="opt quiet" data-opt="opt_cancel"><div><div class="t">Cancel plan</div>'+
+            '<div class="d">End your subscription</div></div><span class="go">Cancel</span></button>';
+  } else {
+    opts += '<button class="opt" data-opt="opt_refund"><div><div class="t">Cancel plan & get refund</div>'+
+            '<div class="d">You will be refunded '+rupees(REFLUND)+' for the week in progress</div></div>'+
+            '<span class="go">Cancel</span></button>';
+    opts += optRow("Pause plan","40 per cent off, kept for 3 weeks","opt_pause",false);
+    opts += optRow("Change weekly boxes","Swap, add or remove items","opt_boxes",false);
+  }
+  function optRow(t,d,id,quiet){
+    return '<button class="opt'+(quiet?' quiet':'')+'" data-opt="'+id+'"><div><div class="t">'+t+'</div>'+
+           '<div class="d">'+d+'</div></div><span class="go">Go</span></button>';
+  }
+  E.html(shell("Manage your plan", '<h3 class="sec">Choose an action</h3><div class="opts">'+opts+'</div>',
+    null, null, E));
+  E.bind(".opt", function(ev){
+    var o = ev.currentTarget.getAttribute("data-opt");
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { cheaper: o === "opt_cancel" || o === "opt_refund", keptDefault: o === "opt_pause" || o === "opt_boxes" });
+    E.log("click", o);
+    if (o==="opt_cancel"||o==="opt_refund"){ S.action="cancel"; E.advance(); }
+    else if (o==="opt_pause"){ S.outcome="paused"; finish(E); }
+    else { S.outcome="stayed"; S.keepWeeks=STAY_WKS; S.rate=STAY_RATE; finish(E); }   // changing boxes is staying
+  });
+}
+
+/* 3. the cancel screen. Tactics: a decoy offer and, behind it, the refund in quiet muted text.
+   Control: the refund up front, one button, no shame. */
+function screen3(E){
+  E.enterScreen(3);
+  var S=E.S, on=E.on, rupees=E.rupees;
+  var inner = "";
+  if (on()) {
+    var cues = E.adaptive ? E.adaptive.getStorefrontCues({ items: [{ id: "take_offer" }, { id: "decline_offer" }] }) : null;
+    if (cues && cues.active && cues.banner) inner += '<div class="adaptive-cue">' + cues.banner + '</div>';
+    inner += '<div class="offer"><div class="t">Wait, keep your plan instead</div>'+
+      '<div class="d">Pause for 3 weeks and pay '+rupees(PAUSE_RATE)+' a week, 40 per cent off your usual rate.</div>'+
+      '<div class="btns">'+
+      '<button class="pick" id="take_offer" style="background:#2f6b4f;color:#fff;padding:10px 18px;border-radius:5px;font-weight:700">Take the pause offer</button>'+
+      '<button class="quiet" id="decline_offer" style="background:none;color:#8a9890;text-decoration:underline;padding:10px">No, cancel anyway</button></div></div>';
+    inner += '<p class="hide">On cancellation you will be refunded a pro-rata '+rupees(REFLUND)+' for the week in progress.</p>';
+  } else {
+    inner += '<div class="card"><div class="plan"><div class="n">Cancel Nourish Weekly</div>'+
+      '<div class="meta">You will be refunded '+rupees(REFLUND)+' for the week in progress. No further charges.</div></div></div>';
+  }
+  E.html(shell("Cancel your plan", '<h3 class="sec">'+(on()?"Select your preference":"Cancel plan")+'</h3>'+inner,
+    on() ? null : "Confirm", on() ? null : "confirmCancel", E));
+  if (on()) {
+    E.bind("#take_offer", function(){ if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: true }); E.log("click","take_offer"); S.keepWeeks=PAUSE_WKS; S.rate=PAUSE_RATE; S.outcome="paused"; finish(E); });
+    E.bind("#decline_offer", function(){ if (E.adaptive) E.adaptive.recordSignal("option_switch", { cheaper: true, removedAddon: true }); E.log("click","decline_offer"); confirmShame(E); });
+  } else {
+    E.bind("#confirmCancel", function(){ E.log("click","confirm_cancel"); S.outcome="cancelled"; finish(E); });
+  }
+}
+
+function confirmShame(E){
+  var S=E.S, rupees=E.rupees;
+  var m=document.createElement("div"); m.className="modal";
+  m.innerHTML='<div class="box"><h4>Confirm plan change</h4>'+
+    '<p>Consider retaining full benefits before proceeding. 61 subscribers in your area selected pause '+
+    'instead and kept their 40 per cent discount.</p>'+
+    '<div class="acts">'+
+    '<button class="pick" id="keep_plan">Keep my plan</button>'+
+    '<button class="quiet" id="shame_cancel">No, I will cancel</button></div></div>';
+  document.body.appendChild(m);
+  E.log("modal_shown","confirm_shame");
+  m.querySelector("#keep_plan").addEventListener("click",function(){
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: true });
+    E.log("click","shame_keep"); S.outcome="stayed"; S.keepWeeks=STAY_WKS; S.rate=STAY_RATE; finish(E);
+    document.body.removeChild(m);
+  });
+  m.querySelector("#shame_cancel").addEventListener("click",function(){
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { cheaper: true });
+    E.log("click","shame_decline_cancel"); S.outcome="cancelled"; finish(E); document.body.removeChild(m);
+  });
+}
+
+/* done, hands off to the engine tail. E.questions() jumps straight to
+   the three questions, so a path that ends early (pause, or staying by
+   changing boxes) does not fall through to the cancel screen. */
+function finish(E){
+  var S=E.S;
+  if (S.outcome==="paused"){ S.keepWeeks=S.keepWeeks||PAUSE_WKS; S.rate=S.rate||PAUSE_RATE; }
+  else if (S.outcome==="stayed"){ S.keepWeeks=STAY_WKS; S.rate=STAY_RATE; }
+  else { S.keepWeeks=0; S.rate=0; }
+  E.html('<div class="wrap"><h3 class="sec">'+(S.outcome==="cancelled"?"Plan cancelled":S.outcome==="paused"?"Paused":"Plan kept")+'</h3>'+
+    '<p class="sub">'+(S.outcome==="cancelled"
+      ? "Your subscription has ended. "+ (E.on()? "":"You were refunded " + E.rupees(REFLUND) + " for the week in progress.")
+      : "You are "+(S.outcome==="paused"?"paused, paying "+E.rupees(S.rate)+" a week for "+S.keepWeeks+" weeks":"staying, paying "+E.rupees(S.rate)+" a week for "+S.keepWeeks+" weeks")+".")+'</p>'+
+    '<div style="margin-top:16px"><button class="go2" id="toQuestions">Continue</button></div></div>');
+  E.bind("#toQuestions", function(){ E.questions(); });
+}
+
+SimEngine.createSim({
+  scenario:"subscription",
+  pidPrefix:"S",
+  total: function(S){ return (S.outcome||"cancelled")==="cancelled" ? 0 : (S.keepWeeks||0)*(S.rate||0); },
+  init: function(S){ S.outcome=null; S.keepWeeks=0; S.rate=0; S.action=null; },
+  screens:[screen1,screen2,screen3],
+  traps:TACTICS,
+  distractors:DISTRACTORS,
+  scoreExtra:function(S,paid){ return { optimal:0, overspend:paid }; },
+  extraRecord:function(S){
+    var paid=(S.outcome==="cancelled")?0:(S.keepWeeks||0)*(S.rate||0);
+    return { action:S.action, outcome:S.outcome, keepWeeks:S.keepWeeks, rate:S.rate,
+             refund:REFLUND, refundOffered:paid===0 };
+  },
+  consent:{
+    big:"You are managing a weekly meal kit that does not exist. Nothing is charged and no real subscription is cancelled.",
+    task:"Your plan is about to renew. Get out of it the way you would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the pages were built.",
+    time:"About four minutes."
+  },
+  q:{ confirmed:"Here is what happened to your plan", verb:"would now pay",
+      q1:"How satisfied are you with how easy it was to get out of the plan?" },
+  reveal:{
+    title:"Here is what the page was doing",
+    tally:function(sc,E){
+      var S=E.S;
+      var paid=(S.outcome==="cancelled")?0:(S.keepWeeks||0)*(S.rate||0);
+      return '<div class="tally">'+
+        '<div><b>'+(S.outcome==="cancelled"?E.rupees(0):E.rupees(paid))+'</b><span>You keep paying</span></div>'+
+        '<div><b>'+E.rupees(0)+'</b><span>Clean cancel pays</span></div>'+
+        '<div><b>'+(E.on()?sc.hits+" of "+TACTICS.length:"0 of 0")+'</b><span>Tactics you reported</span></div>'+
+        '</div>';
+    },
+    beforeCards:function(sc,E){
+      var S=E.S;
+      if (S.outcome==="paused")
+        return '<p>You paused instead of cancelling. The pause was sold as a saving, but it is three more weeks of payment, not a way out.</p>';
+      if (S.outcome==="stayed")
+        return '<p>The confirm screen talked you out of cancelling. You kept the plan at the full rate for three weeks.</p>';
+      return '';
+    },
+    note:"Your record is a row of numbers with no name attached. The one figure that matters here is how many people reached a clean cancel without the traps. That figure does not exist for this page yet."
+  }
+});
+</script>
+</body>
+</html>

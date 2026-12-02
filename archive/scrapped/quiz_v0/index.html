@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Influence Gap</title>
+<style>
+  :root{
+    --paper:#faf7f2; --ink:#1a1815; --ink2:#4a453d; --ink3:#8a8175;
+    --rule:#e2dbcf; --hot:#c2410c; --cool:#0d7a6f; --gold:#a16207;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink2);
+    font-family:"Inter","Helvetica Neue",Arial,sans-serif;
+    line-height:1.55;padding:24px 18px 60px}
+  .wrap{max-width:660px;margin:0 auto}
+  h1{font-family:Georgia,serif;font-size:2.1rem;color:var(--ink);
+    line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+  h2{font-family:Georgia,serif;font-size:1.4rem;color:var(--ink);
+    line-height:1.2;margin-bottom:14px}
+  p{margin-bottom:14px}
+  .kicker{font-family:ui-monospace,Menlo,monospace;font-size:.7rem;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);
+    margin-bottom:10px}
+  .card{background:#fff;border:1px solid var(--rule);padding:22px;
+    margin-bottom:16px;border-radius:3px}
+  .opt{display:block;width:100%;text-align:left;background:#fff;
+    border:1.5px solid var(--rule);padding:15px 17px;margin-bottom:10px;
+    font:inherit;color:var(--ink2);cursor:pointer;border-radius:3px;
+    transition:.12s}
+  .opt:hover{border-color:var(--ink3);background:#fdfcfa}
+  .opt b{color:var(--ink);display:block;font-size:1.05rem;margin-bottom:2px}
+  .opt small{color:var(--ink3)}
+  .btn{background:var(--ink);color:var(--paper);border:0;padding:13px 26px;
+    font:inherit;font-weight:600;cursor:pointer;border-radius:3px}
+  .btn:hover{opacity:.88}
+  .btn.ghost{background:transparent;color:var(--ink2);
+    border:1.5px solid var(--rule)}
+  .prog{height:3px;background:var(--rule);margin-bottom:24px}
+  .prog div{height:100%;background:var(--hot);transition:width .3s}
+  .slider{width:100%;margin:6px 0 2px}
+  .srow{margin-bottom:22px}
+  .slab{display:flex;justify-content:space-between;font-size:.78rem;
+    color:var(--ink3);font-family:ui-monospace,Menlo,monospace}
+  .val{font-family:Georgia,serif;font-size:1.5rem;color:var(--ink)}
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:.9rem}
+  th{font-family:ui-monospace,Menlo,monospace;font-size:.66rem;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);
+    text-align:left;padding:0 10px 8px 0;border-bottom:1px solid var(--rule);
+    font-weight:500}
+  td{padding:10px 10px 10px 0;border-bottom:1px solid var(--rule)}
+  .gap{font-family:Georgia,serif;font-size:3.4rem;line-height:1;
+    color:var(--hot);letter-spacing:-.03em}
+  .hot{color:var(--hot)} .cool{color:var(--cool)}
+  .hide{display:none}
+  .note{font-size:.85rem;color:var(--ink3);border-left:2px solid var(--rule);
+    padding-left:14px;margin:14px 0}
+  .tick{background:var(--cool);color:#fff;font-size:.68rem;padding:2px 7px;
+    border-radius:2px;font-family:ui-monospace,Menlo,monospace;
+    letter-spacing:.08em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ============ CONSENT ============ -->
+<section id="s-consent">
+  <div class="kicker">MYP Personal Project</div>
+  <h1>The Influence Gap</h1>
+  <p>This is a short study about how people make choices when buying things.
+    It takes about <b>four minutes</b>.</p>
+
+  <div class="card">
+    <h2>Before you start</h2>
+    <ul style="margin-left:18px;margin-bottom:12px">
+      <li>Your answers are <b>completely anonymous</b>. No name, email or
+        anything identifying is collected.</li>
+      <li>There are <b>no right or wrong answers</b>. I am interested in what
+        people actually pick.</li>
+      <li>You can <b>stop at any time</b> by closing the page.</li>
+      <li>The results will be used only in a school project.</li>
+    </ul>
+    <p style="margin-bottom:16px"><b>Please do not look anything up.</b> Answer
+      with your first instinct.</p>
+    <label style="display:block;margin-bottom:16px">
+      <input type="checkbox" id="consent"> I have read the above and agree to
+      take part.
+    </label>
+    <label style="display:block;margin-bottom:16px">Age group
+      <select id="age" style="font:inherit;padding:7px;margin-left:8px">
+        <option value="">Choose</option>
+        <option>Under 16</option><option>16 to 18</option>
+        <option>19 to 30</option><option>31 to 50</option><option>Over 50</option>
+      </select>
+    </label>
+    <button class="btn" id="start" disabled>Start</button>
+  </div>
+  <p class="note">If you are under 16, please check with a parent or guardian
+    before taking part.</p>
+</section>
+
+<!-- ============ SCENARIOS ============ -->
+<section id="s-quiz" class="hide">
+  <div class="prog"><div id="bar" style="width:0%"></div></div>
+  <div class="kicker" id="qnum">Question 1 of 6</div>
+  <h2 id="qtitle"></h2>
+  <p id="qtext"></p>
+  <div id="qopts"></div>
+</section>
+
+<!-- ============ SELF vs OTHER ============ -->
+<section id="s-rate" class="hide">
+  <div class="prog"><div style="width:85%;background:var(--hot);height:100%"></div></div>
+  <div class="kicker">Almost done</div>
+  <h2>Two last questions</h2>
+  <p>Think back over the six choices you just made. Each one was a real
+    technique used by businesses.</p>
+
+  <div class="card">
+    <div class="srow">
+      <p style="margin-bottom:4px"><b>How much do you think those techniques
+        influenced <span class="hot">your</span> choices?</b></p>
+      <div class="val"><span id="vSelf">50</span>%</div>
+      <input type="range" min="0" max="100" value="50" class="slider" id="rSelf">
+      <div class="slab"><span>Not at all</span><span>Completely</span></div>
+    </div>
+    <div class="srow" style="margin-bottom:6px">
+      <p style="margin-bottom:4px"><b>How much do you think they would
+        influence <span class="cool">the average person</span>?</b></p>
+      <div class="val"><span id="vOther">50</span>%</div>
+      <input type="range" min="0" max="100" value="50" class="slider" id="rOther">
+      <div class="slab"><span>Not at all</span><span>Completely</span></div>
+    </div>
+  </div>
+  <button class="btn" id="finish">See my results</button>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section id="s-result" class="hide">
+  <div class="kicker">Your result</div>
+  <h1 id="rHead"></h1>
+  <p id="rLead"></p>
+
+  <div class="card" id="gapCard">
+    <div class="kicker">Your influence gap</div>
+    <div class="gap" id="gapNum"></div>
+    <p id="gapText" style="margin-top:8px;margin-bottom:0"></p>
+  </div>
+
+  <h2>What each question was testing</h2>
+  <div id="reveal"></div>
+
+  <div class="card">
+    <h2>Why this matters</h2>
+    <p>Researchers call this the <b>third person effect</b>, first described by
+      W. Phillips Davison in 1983. People consistently believe that advertising
+      influences other people more than it influences them.</p>
+    <p style="margin-bottom:0">The catch is that believing you are immune makes
+      you stop watching for it. The techniques in this quiz are used because
+      they work, including on people who are sure they do not.</p>
+  </div>
+
+  <div class="card">
+    <div class="kicker">For my project</div>
+    <p style="margin-bottom:12px">Thank you for taking part. If you are helping
+      with my Personal Project, please send me this code.</p>
+    <textarea id="csv" readonly style="width:100%;height:80px;font-family:ui-monospace,Menlo,monospace;font-size:.72rem;padding:9px;border:1px solid var(--rule)"></textarea>
+    <button class="btn ghost" id="copy" style="margin-top:10px">Copy my result</button>
+    <span id="copied" class="tick hide" style="margin-left:8px">Copied</span>
+  </div>
+</section>
+
+</div>
+
+<script>
+// ---------------------------------------------------------------
+// Scenarios. Each is a documented technique from published research.
+// ---------------------------------------------------------------
+const Q = [
+  {
+    id:"decoy",
+    title:"Choosing a subscription",
+    text:"A magazine offers three options. Which do you pick?",
+    opts:[
+      {t:"Online only",      s:"$59 per year", tag:"a"},
+      {t:"Print only",       s:"$125 per year", tag:"decoy"},
+      {t:"Print and online", s:"$125 per year", tag:"target"}
+    ],
+    // Ariely: with the decoy present, 84% chose print+online.
+    trick:"The decoy effect",
+    expl:"The middle option exists to be rejected. Print alone at the same price as print plus online makes the third option look obviously better. In Dan Ariely's experiment at MIT, 84 percent chose print and online when the decoy was present. With the decoy removed, only 32 percent did.",
+    influenced:t=>t==="target"
+  },
+  {
+    id:"charm",
+    title:"Two prices",
+    text:"The same jumper is sold in two shops. Which feels like the better deal?",
+    opts:[
+      {t:"$39",  s:"Shop A", tag:"charm"},
+      {t:"$40",  s:"Shop B", tag:"round"},
+      {t:"No difference to me", s:"", tag:"none"}
+    ],
+    trick:"The left digit effect",
+    expl:"We read prices left to right and anchor on the first digit, so $39 registers as thirty something rather than nearly forty. Anderson and Simester found an item priced at $39 outsold the identical item at $34. Note that more recent work, including a 2022 PLOS ONE study, failed to reproduce the effect, so it is real in some contexts and absent in others.",
+    influenced:t=>t==="charm"
+  },
+  {
+    id:"framing",
+    title:"Reading a label",
+    text:"Two yoghurts, identical contents. Which sounds healthier?",
+    opts:[
+      {t:"90% fat free", s:"", tag:"positive"},
+      {t:"Contains 10% fat", s:"", tag:"negative"},
+      {t:"They are the same", s:"", tag:"none"}
+    ],
+    trick:"Framing",
+    expl:"These two statements are mathematically identical. People consistently rate the positively framed version as healthier. Tversky and Kahneman showed the same effect with beef labelled 75 percent lean against 25 percent fat.",
+    influenced:t=>t==="positive"
+  },
+  {
+    id:"anchor",
+    title:"A sale tag",
+    text:"You see a pair of headphones. How good a deal is this?",
+    opts:[
+      {t:"$49.99, was $129.99", s:"crossed out", tag:"anchored"},
+      {t:"$49.99", s:"no previous price shown", tag:"plain"},
+      {t:"Both are the same deal", s:"", tag:"none"}
+    ],
+    trick:"Price anchoring",
+    expl:"The crossed out price is a reference point. It does not change what you pay, but it changes what the price feels like. Both options cost exactly $49.99. Anchoring is reported to raise perceived value by roughly 30 percent.",
+    influenced:t=>t==="anchored"
+  },
+  {
+    id:"scarcity",
+    title:"Booking a room",
+    text:"You are looking at a hotel. Which listing makes you want to book faster?",
+    opts:[
+      {t:"Only 2 rooms left at this price", s:"", tag:"scarce"},
+      {t:"Rooms available", s:"", tag:"plain"},
+      {t:"Makes no difference", s:"", tag:"none"}
+    ],
+    trick:"Scarcity and loss aversion",
+    expl:"Losing something feels roughly twice as bad as gaining the same thing feels good, which Kahneman and Tversky called loss aversion. Scarcity messages reframe a purchase as avoiding a loss rather than making a gain.",
+    influenced:t=>t==="scarce"
+  },
+  {
+    id:"perday",
+    title:"A gym membership",
+    text:"Same membership, two ways of describing the cost. Which sounds more reasonable?",
+    opts:[
+      {t:"Just $1.60 a day", s:"", tag:"perday"},
+      {t:"$49 a month", s:"", tag:"monthly"},
+      {t:"Identical to me", s:"", tag:"none"}
+    ],
+    trick:"Per day framing",
+    expl:"Breaking a price into daily units makes it feel trivial by comparing it to small everyday purchases. The annual cost is unchanged. Reported participation lifts range from about 15 to 40 percent for subscriptions.",
+    influenced:t=>t==="perday"
+  }
+];
+
+const $=id=>document.getElementById(id);
+let i=0, answers={}, meta={};
+
+// consent gate
+function gate(){ $("start").disabled = !($("consent").checked && $("age").value); }
+$("consent").onchange=gate; $("age").onchange=gate;
+
+$("start").onclick=()=>{
+  meta.age=$("age").value;
+  meta.started=new Date().toISOString();
+  $("s-consent").classList.add("hide");
+  $("s-quiz").classList.remove("hide");
+  render();
+};
+
+function render(){
+  const q=Q[i];
+  $("bar").style.width=(i/Q.length*85)+"%";
+  $("qnum").textContent=`Question ${i+1} of ${Q.length}`;
+  $("qtitle").textContent=q.title;
+  $("qtext").textContent=q.text;
+  $("qopts").innerHTML="";
+  q.opts.forEach(o=>{
+    const b=document.createElement("button");
+    b.className="opt";
+    b.innerHTML=`<b>${o.t}</b>${o.s?`<small>${o.s}</small>`:""}`;
+    b.onclick=()=>{
+      answers[q.id]=o.tag;
+      i++;
+      if(i<Q.length) render(); else toRate();
+    };
+    $("qopts").appendChild(b);
+  });
+  window.scrollTo(0,0);
+}
+
+function toRate(){
+  $("s-quiz").classList.add("hide");
+  $("s-rate").classList.remove("hide");
+  window.scrollTo(0,0);
+}
+$("rSelf").oninput=e=>$("vSelf").textContent=e.target.value;
+$("rOther").oninput=e=>$("vOther").textContent=e.target.value;
+
+$("finish").onclick=()=>{
+  const self=+$("rSelf").value, other=+$("rOther").value;
+  const gap=other-self;
+  // how many times did they actually pick the influenced option
+  let hits=0;
+  Q.forEach(q=>{ if(q.influenced(answers[q.id])) hits++; });
+  const actual=Math.round(hits/Q.length*100);
+
+  $("s-rate").classList.add("hide");
+  $("s-result").classList.remove("hide");
+
+  $("gapNum").textContent=(gap>0?"+":"")+gap+" points";
+  if(gap>0){
+    $("rHead").textContent="You think you are harder to influence than most people.";
+    $("gapText").innerHTML=`You rated others <b>${gap} points</b> more influenced than yourself. `
+      +`This is the third person effect, and most people show it.`;
+  } else if(gap<0){
+    $("rHead").textContent="You rated yourself as more influenced than others.";
+    $("gapText").innerHTML=`You rated yourself <b>${-gap} points</b> more influenced than others, `
+      +`which is unusual. Most people show the opposite.`;
+  } else {
+    $("rHead").textContent="You rated yourself and others exactly the same.";
+    $("gapText").innerHTML="No gap at all. This is rare.";
+  }
+
+  $("rLead").innerHTML=`You said these techniques influence you <b>${self}%</b> `
+    +`and the average person <b>${other}%</b>. In fact you chose the option the `
+    +`technique was designed to push you towards <b>${hits} times out of ${Q.length}</b>, `
+    +`which is <b>${actual}%</b>.`;
+
+  // reveal
+  $("reveal").innerHTML = Q.map(q=>{
+    const got=q.influenced(answers[q.id]);
+    return `<div class="card">
+      <div class="kicker">${q.title}</div>
+      <p style="margin-bottom:6px"><b>${q.trick}</b>
+        ${got?'<span class="tick" style="background:var(--hot)">it worked on you</span>'
+             :'<span class="tick">you resisted</span>'}</p>
+      <p style="margin-bottom:0;font-size:.92rem">${q.expl}</p></div>`;
+  }).join("");
+
+  const row=[meta.age,self,other,gap,hits,actual,
+             ...Q.map(q=>answers[q.id]),meta.started].join(",");
+  $("csv").value=row;
+  try{
+    const all=JSON.parse(localStorage.getItem("gapdata")||"[]");
+    all.push(row); localStorage.setItem("gapdata",JSON.stringify(all));
+  }catch(e){}
+  window.scrollTo(0,0);
+};
+
+$("copy").onclick=()=>{
+  $("csv").select(); document.execCommand("copy");
+  $("copied").classList.remove("hide");
+};
+
+// press "d" on the results page to download every response stored on this device
+addEventListener("keydown",e=>{
+  if(e.key==="d" && !$("s-result").classList.contains("hide")){
+    const head="age,self,other,gap,hits,actual_pct,"
+      +Q.map(q=>q.id).join(",")+",timestamp";
+    const all=JSON.parse(localStorage.getItem("gapdata")||"[]");
+    const blob=new Blob([head+"\n"+all.join("\n")],{type:"text/csv"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="influence_gap_data.csv"; a.click();
+  }
+});
+</script>
+</body>
+</html>

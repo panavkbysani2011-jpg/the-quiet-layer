@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FINCH, cover page</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root{
+    --paper:#faf7f2; --ink:#1a1815; --ink2:#4a453d; --ink3:#8a8175;
+    --rule:#e2dbcf; --hot:#c2410c; --cool:#0d7a6f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#3a3630;font-family:"Inter",Arial,sans-serif;
+    display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
+  .page{
+    width:210mm;min-height:297mm;background:var(--paper);
+    padding:26mm 22mm;display:flex;flex-direction:column;
+  }
+  .top{font-family:ui-monospace,"Courier New",monospace;font-size:9pt;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--ink3);
+    padding-bottom:5mm;border-bottom:1px solid var(--rule)}
+  h1{font-family:Georgia,serif;font-size:52pt;line-height:1;
+    letter-spacing:-.02em;color:var(--ink);margin:16mm 0 5mm}
+  .tagline{font-family:Georgia,serif;font-size:14pt;line-height:1.45;
+    color:var(--ink2);max-width:135mm;font-style:italic}
+  .duo{display:flex;gap:10mm;margin:16mm 0 0;align-items:flex-end}
+  .pan{flex:1}
+  .pan img{width:100%;display:block;border:1px solid var(--rule)}
+  .who{font-family:ui-monospace,"Courier New",monospace;font-size:8pt;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);
+    margin-bottom:2.5mm}
+  .deg{font-family:Georgia,serif;font-size:26pt;line-height:1;margin-top:3.5mm}
+  .cap{font-size:8.5pt;color:var(--ink3);margin-top:2mm;line-height:1.4}
+  .hot{color:var(--hot)} .cool{color:var(--cool)}
+  .spacer{flex:1}
+  .foot{border-top:1px solid var(--rule);padding-top:5mm;display:flex;
+    justify-content:space-between;font-size:9pt;color:var(--ink3)}
+  .foot b{color:var(--ink);font-weight:600}
+  .note{margin-top:9mm;font-size:9pt;color:var(--ink3);line-height:1.5;
+    max-width:135mm}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">MYP Personal Project &nbsp;&middot;&nbsp; Grade 10</div>
+
+  <h1>FINCH</h1>
+  <div class="tagline">There is no single best heat sink shape.
+    There is only the best shape for a particular thermal regime.</div>
+
+  <div class="duo">
+    <div class="pan">
+      <div class="who">Conventional design</div>
+      <img src="../presentation/img/two_human.png" alt="Conventional fin design">
+      <div class="deg hot">252.8&deg;C</div>
+      <div class="cap">63 percent of its metal never becomes hot</div>
+    </div>
+    <div class="pan">
+      <div class="who">Optimised design</div>
+      <img src="../presentation/img/two_grown.png" alt="Optimised design">
+      <div class="deg cool">133.8&deg;C</div>
+      <div class="cap">Identical material, placed where the heat is</div>
+    </div>
+  </div>
+
+  <div class="note">Two heat sink designs cooling two separated processors,
+    each allocated an identical quantity of metal.</div>
+
+  <div class="spacer"></div>
+
+  <div class="foot">
+    <div><b>Panav K Bysani</b><br>Global context: scientific and technical innovation</div>
+    <div style="text-align:right">finch-heatsink-ruddy.vercel.app</div>
+  </div>
+</div>
+</body>
+</html>

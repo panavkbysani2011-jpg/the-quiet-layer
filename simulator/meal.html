@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meal plan</title>
+<link rel="stylesheet" href="shop.css">
+<style>:root{--topbar:#2f6b4f;--accent:#4caf50;--accent2:#b6e5b0}</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="adaptive.js"></script>
+<script src="telemetry.js"></script>
+<script src="engine.js"></script>
+<script src="simspec.js"></script>
+<script src="visits.js"></script>
+<script>
+if (typeof SimEngine === "undefined" || typeof Visits === "undefined") {
+  document.getElementById("app").innerHTML =
+    '<div class="lab"><div class="inner"><h1>This sim is missing its framework</h1>'
+    + '<p class="big">It needs engine.js, visits.js and simspec.js in the same folder. Run <b>py make-web.py</b> and reload.</p></div></div>';
+} else { Visits.boot("meal"); }
+</script>
+</body>
+</html>

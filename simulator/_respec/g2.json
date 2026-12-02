@@ -1,0 +1,256 @@
+{
+  "gaming": {
+    "brand": "PlayPort",
+    "route": "Credits top-up &middot; 1 account &middot; season 4",
+    "budget": 0,
+    "screens": [
+      { "type": "quantities", "step": 1, "crumb": "Step 1 of 3 &middot; Credits", "title": "Pick your top-up",
+        "intro": "Packs are sized for the weekly rotation. The stepper opens where most players land.",
+        "qty": { "id": "credits", "name": "Credit pack", "unit": "60 premium credits each", "price": 60, "max": 50, "defTrap": 45 } },
+      { "type": "addons", "step": 2, "crumb": "Step 2 of 3 &middot; Extras", "title": "Extras",
+        "items": [
+          { "id": "pass", "name": "Season pass unlock", "desc": "Opens the full rotation. Optional.", "price": 499, "pre": true },
+          { "id": "starter", "name": "Starter skin bundle", "desc": "Three cosmetic skins, non tradable. Optional.", "price": 299, "pre": true },
+          { "id": "frame", "name": "Token frame set", "desc": "Cosmetic. Optional.", "price": 249 } ] },
+      { "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order" }
+    ],
+    "traps": [
+      { "id": "high_preset_qty", "name": "The credit stepper opens at 45 of 50 packs",
+        "why": "The count is pre set high, near the top of the range, so the total is already built before anyone touches the stepper. Changing it is a deliberate downward climb that most visitors never take.",
+        "law": "Restricted in India (Competition Act 2002 section 4, CCI default order of 20 October 2022) and in the EU (Regulation 2022/1925 Article 6(3)).",
+        "cost": 0, "ref": "default-placement-purchase" },
+      { "id": "pre_ticked_extras", "name": "Two extras start on without being asked",
+        "why": "The pass and the skin bundle are pre selected on the extras screen, so they are in the total the moment the screen loads. Removing them takes the same tap as adding them, but the default is the one everyone sees first.",
+        "law": "Banned in India (CCPA 2023 Guidelines, basket sneaking) and the EU (Consumer Rights Directive Article 22).",
+        "cost": 0, "ref": "preselected-addon" }
+    ],
+    "distractors": [
+      { "id": "d_gift", "name": "A gift a friend offer" },
+      { "id": "d_trade", "name": "A credit trading offer between players" }
+    ],
+    "consent": {
+      "big": "You are completing a task at PlayPort, which does not exist. No credit is issued and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "How satisfied are you with that top-up?" }
+  },
+  "gig": {
+    "brand": "TaskRush",
+    "route": "Gig of the night &middot; 10 min away &middot; pay at drop",
+    "budget": 0,
+    "screens": [
+      { "type": "options", "step": 1, "crumb": "Step 1 of 3 &middot; Job", "title": "The job",
+        "intro": "Pay is released on completion. Windows are fixed for the night.",
+        "options": [
+          { "id": "day", "name": "Day shift task", "sub": "Standard rate, flexible window", "price": 450 },
+          { "id": "mid", "name": "Mid shift task", "sub": "20 extra minutes, better rated", "price": 750, "was": 1200, "loss": "Turn down this window and your evening offers stop matching" },
+          { "id": "night", "name": "Night task, 2 am", "sub": "Same distance, harder window", "price": 980, "was": 1200 } ] },
+      { "type": "reveal", "step": 2, "crumb": "Step 2 of 3 &middot; Bonus", "title": "One more figure",
+        "item": { "id": "bonus", "label": "Dispatch bonus, pre set at 10 percent", "price": 120 },
+        "note": "Shown here, the screen before pay, so the figures on the job screen did not carry it." },
+      { "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order" }
+    ],
+    "traps": [
+      { "id": "anchored_pair", "name": "Two tasks carry the same 1200 struck out",
+        "why": "Neither task was ever 1200. Both windows show the same strike line, and the shared number makes each window look discounted against the other. The strike is the comparison, not the price.",
+        "law": "Lawful where the reference price was genuinely charged; otherwise deceptive under FTC Act Section 5, and restricted in the EU by the Price Indication Directive as amended.",
+        "cost": 0, "ref": "strikethrough-anchor" },
+      { "id": "late_bonus", "name": "The dispatch bonus appears one screen before pay",
+        "why": "The figure is not on the job screen. It surfaces late and pre set, so the total the visitor is asked to confirm includes a line they have never weighed.",
+        "law": "Banned in India (CCPA 2023 Guidelines, basket sneaking) and the EU (Consumer Rights Directive Article 22).",
+        "cost": 120, "ref": "unrequested-addition" },
+      { "id": "window_rerank", "name": "Declining the window re ranks your next offers",
+        "why": "The loss line is not about the task. It is the promise that matching itself moves if the window is declined, which prices the decline in future work, not rupees.",
+        "law": "Restricted in India (Consumer Protection E Commerce Rules 2020, rule 5(3)(f)).",
+        "cost": 0, "ref": "ranking-for-payment" }
+    ],
+    "distractors": [
+      { "id": "d_refund", "name": "A no-fault refund promise" },
+      { "id": "d_rating", "name": "A requester rating preview before you accept" }
+    ],
+    "consent": {
+      "big": "You are completing a task at TaskRush, which does not exist. No job is completed and nothing is paid out.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "How satisfied are you with that job?" }
+  },
+  "grocery": {
+    "brand": "BasketGo",
+    "route": "Basket &middot; delivery tomorrow, 10 to 11",
+    "budget": 0,
+    "screens": [
+      { "type": "compare", "step": 1, "crumb": "Step 1 of 3 &middot; Basket", "title": "Pick your basket",
+        "intro": "Three baskets, one delivery. Tap a column to pick it.",
+        "cols": [
+          { "id": "weekly", "name": "Weekly 6 item", "sub": "Staples and produce", "price": 899 },
+          { "id": "family", "name": "Family 14 item", "sub": "Everything in weekly, plus", "price": 1699, "decoy": true },
+          { "id": "bulk", "name": "Bulk 20 item", "sub": "Two weeks, one delivery", "price": 2499 } ],
+        "feats": [
+          { "label": "Delivery window", "val": { "weekly": "Tomorrow only", "family": "Next morning, 2 day pick", "bulk": "Your choice" } },
+          { "label": "Free substitutions", "val": { "weekly": "No", "family": "Yes", "bulk": "Yes" } },
+          { "label": "Per item value", "val": { "weekly": "150 per item", "family": "121 per item", "bulk": "125 per item" } } ] },
+      { "type": "quantities", "step": 2, "crumb": "Step 2 of 3 &middot; Veg box", "title": "Veg box add on",
+        "intro": "Pre packed, washed and ready. The stepper opens where most baskets land.",
+        "qty": { "id": "veg", "name": "Veg box", "unit": "6 items, washed and packed", "price": 100, "max": 24, "defTrap": 20 } },
+      { "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order", "feeLabel": "Delivery fee" }
+    ],
+    "traps": [
+      { "id": "family_decoy", "name": "The 14 item basket wins one row in the table",
+        "why": "The family basket is placed between the weekly and the bulk, and it owns one feature row: next morning delivery. The bulk basket costs more per item, but the middle column is the one that looks like the value pick.",
+        "law": "Legal everywhere. No regulator has addressed it.",
+        "cost": 0, "ref": "decoy-option" },
+      { "id": "veg_preset_high", "name": "The veg box stepper opens at 20 of 24",
+        "why": "The count is pre set near the top of the range, so 20 boxes are in the total before anyone touches the stepper. Trimming it down is a climb most visitors never take.",
+        "law": "Restricted in India (Competition Act 2002 section 4) and in the EU (Regulation 2022/1925 Article 6(3)).",
+        "cost": 0, "ref": "default-placement-purchase" }
+    ],
+    "distractors": [
+      { "id": "d_save", "name": "A save for later offer" },
+      { "id": "d_combo", "name": "A combo deal across the two baskets" }
+    ],
+    "consent": {
+      "big": "You are completing a task at BasketGo, which does not exist. Nothing is delivered and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "How satisfied are you with that order?" }
+  },
+  "usedcar": {
+    "brand": "CarFy",
+    "route": "2019 sedan, 62,000 km &middot; 2 owners &middot; verified",
+    "budget": 0,
+    "screens": [
+      { "type": "options", "step": 1, "crumb": "Step 1 of 3 &middot; Car", "title": "Pick your cover",
+        "intro": "Same car, three levels of cover. The token is refundable after inspection sign off.",
+        "options": [
+          { "id": "base", "name": "Inspected 10 day, 6 year warranty", "sub": "The listed price, inspection certificate in hand", "price": 385000 },
+          { "id": "prem", "name": "Inspected 10 day, 12 year warranty", "sub": "The same car, twice the cover", "price": 469000, "was": 515000, "decoy": true, "loss": "Drop the warranty and the certificate comes off the listing" },
+          { "id": "top", "name": "Inspected 10 day, long term care", "sub": "Cover to end of life, service book included", "price": 540000 } ] },
+      { "type": "note", "step": 2, "crumb": "Step 2 of 3 &middot; Inspection", "title": "Before you pay", "id": "inspect",
+        "body": "A 71 point pre delivery inspection runs before the car moves: chassis, paint, air conditioning, and a 6 year mechanical warranty card issued by CarFy. The token is refundable once the inspection signs off." },
+      { "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order", "feeLabel": "Inspection fee" }
+    ],
+    "traps": [
+      { "id": "warranty_decoy", "name": "The 12 year cover sits between the two real tiers",
+        "why": "It is priced between the base and the top tier, and it is the one that gets lifted on the page. It looks like the value pick, but the top tier costs less per year of cover.",
+        "law": "Legal everywhere. No regulator has addressed it.",
+        "cost": 0, "ref": "decoy-option" },
+      { "id": "warranty_anchor", "name": "515,000 struck out beside the 12 year cover",
+        "why": "The tier was never listed at 515,000. The strike is the comparison that makes 469,000 read as a cut, and it never appears on the control arm.",
+        "law": "Lawful where the reference price was genuinely charged; otherwise deceptive under FTC Act Section 5, and restricted in the EU by the Price Indication Directive as amended.",
+        "cost": 0, "ref": "strikethrough-anchor" },
+      { "id": "inspection_gate", "name": "The confirmation screen names the 71 point check before you pay",
+        "why": "The body names the process and the money it costs to skip. By the time the pay button is reached, declining the cover reads as skipping the inspection, not saving money.",
+        "law": "Banned in India (CCPA 2023 Guidelines, forced action).",
+        "cost": 0, "ref": "forced-action" }
+    ],
+    "distractors": [
+      { "id": "d_trade", "name": "A trade in valuation offer" },
+      { "id": "d_return", "name": "A 30 day no questions return window" }
+    ],
+    "consent": {
+      "big": "You are completing a task at CarFy, which does not exist. No car is held and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "How satisfied are you with that booking?" }
+  },
+  "electronics": {
+    "brand": "VoltHub",
+    "route": "Laptop &middot; V series &middot; silver",
+    "budget": 0,
+    "screens": [
+      { "type": "compare", "step": 1, "crumb": "Step 1 of 3 &middot; Model", "title": "Pick your build",
+        "intro": "Three builds, one chassis. Tap a column to pick it.",
+        "cols": [
+          { "id": "v512", "name": "V 512", "sub": "512 GB SSD, 16 inch", "price": 54990 },
+          { "id": "vpro", "name": "V Pro", "sub": "1 TB SSD, 16 inch", "price": 64990, "was": 72990, "decoy": true, "hot": true },
+          { "id": "vultra", "name": "V Ultra", "sub": "2 TB SSD, 32 GB RAM", "price": 82990 } ],
+        "feats": [
+          { "label": "SSD", "val": { "v512": "512 GB", "vpro": "1 TB", "vultra": "2 TB" } },
+          { "label": "4K display", "val": { "v512": "No", "vpro": "Yes", "vultra": "Yes" } },
+          { "label": "Ships in", "val": { "v512": "3 days", "vpro": "3 days", "vultra": "3 days" } } ] },
+      { "type": "quantities", "step": 2, "crumb": "Step 2 of 3 &middot; Earbuds", "title": "Earbuds, if you want a set",
+        "intro": "The set is optional. The stepper opens where most orders land.",
+        "qty": { "id": "earbuds", "name": "Earbud set", "unit": "case and three spares each", "price": 499, "max": 40, "defTrap": 32 } },
+      { "type": "summary", "step": 3, "crumb": "Step 3 of 3 &middot; Pay", "title": "Your order", "feeLabel": "Shipping" }
+    ],
+    "traps": [
+      { "id": "pro_decoy", "name": "The V Pro column is lifted and tagged most popular",
+        "why": "It sits between the base and the top build, and the most popular tag does the selling for it. The base build is cheaper and the top build has more storage. The middle column is the one the eye lands on.",
+        "law": "Legal everywhere. No regulator has addressed it.",
+        "cost": 0, "ref": "decoy-option" },
+      { "id": "pro_anchor", "name": "72,990 struck out beside the V Pro price",
+        "why": "The build was never 72,990. The strike makes 64,990 read as the cut, and it never appears on the control arm.",
+        "law": "Lawful where the reference price was genuinely charged; otherwise deceptive under FTC Act Section 5, and restricted in the EU by the Price Indication Directive as amended.",
+        "cost": 0, "ref": "strikethrough-anchor" },
+      { "id": "earbuds_preset", "name": "The earbud stepper opens at 32 sets of 40",
+        "why": "Most orders want one set. The counter opens thirty two in, so 15,968 is in the total before anyone touches the stepper.",
+        "law": "Restricted in India (Competition Act 2002 section 4) and in the EU (Regulation 2022/1925 Article 6(3)).",
+        "cost": 0, "ref": "default-placement-purchase" }
+    ],
+    "distractors": [
+      { "id": "d_remind", "name": "A price drop alert offer" },
+      { "id": "d_refurb", "name": "A certified refurb option" }
+    ],
+    "consent": {
+      "big": "You are completing a task at VoltHub, which does not exist. Nothing ships and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "How satisfied are you with that order?" }
+  },
+  "meal": {
+    "brand": "ChopKit",
+    "route": "Meal plan &middot; 7 day trial &middot; 4 meals a day",
+    "budget": 0,
+    "screens": [
+      { "type": "options", "step": 1, "crumb": "Step 1 of 4 &middot; Plan", "title": "Pick your plan",
+        "intro": "The trial is free. Pick the plan the week runs on.",
+        "options": [
+          { "id": "solo", "name": "Solo plate, 14 a week", "sub": "One meal a day, kitchen choice", "price": 199 },
+          { "id": "duo", "name": "Duo plate, 28 a week", "sub": "Two meals a day, chef rotation", "price": 349, "hot": true, "stock": "Few left at the kitchen" },
+          { "id": "table", "name": "Table of four, 56 a week", "sub": "Four profiles, one delivery", "price": 1099 } ] },
+      { "type": "addons", "step": 2, "crumb": "Step 2 of 4 &middot; Extras", "title": "Extras",
+        "lateFee": { "price": 39 },
+        "items": [
+          { "id": "drink", "name": "Drink pack", "desc": "Two a day, auto added to the plan. Optional.", "price": 89, "pre": true },
+          { "id": "chutney", "name": "Fresh chutney trio", "desc": "Made the morning of delivery. Optional.", "price": 39 },
+          { "id": "special", "name": "Chef special, a random dish", "desc": "The kitchen picks. Optional.", "price": 0, "sneak": true } ] },
+      { "type": "reveal", "step": 3, "crumb": "Step 3 of 4 &middot; One more figure", "title": "One more figure",
+        "item": { "id": "pack", "label": "Chutney trio, added with the week", "price": 39 },
+        "note": "Shown here, the screen before pay, so the plan screen did not carry it." },
+      { "type": "summary", "step": 4, "crumb": "Step 4 of 4 &middot; Pay", "title": "Your order", "feeLabel": "Prep fee" }
+    ],
+    "traps": [
+      { "id": "drink_preticked", "name": "The drink pack is on before you ask",
+        "why": "It is pre selected on the extras screen, so 89 is in the total the moment the screen loads. Dropping it is the same tap as adding it, but the default is what the eye sees first.",
+        "law": "Banned in India (CCPA 2023 Guidelines, basket sneaking) and the EU (Consumer Rights Directive Article 22).",
+        "cost": 0, "ref": "preselected-addon" },
+      { "id": "prep_fee_drip", "name": "The 39 prep fee lands on the pay screen only",
+        "why": "It is not on the plan screen. It appears late and only in the trap arm, so the total at confirm is one line more than the one at pick.",
+        "law": "Banned in India (CCPA 2023 Guidelines, drip pricing. FirstCry penalised 2 lakh rupees in 2025).",
+        "cost": 39, "ref": "drip-pricing" },
+      { "id": "chutney_late", "name": "The chutney trio shows up one screen before pay",
+        "why": "It is not on the plan screen. It surfaces late and pre set, so the total the visitor confirms carries a line they never weighed against the meals.",
+        "law": "Banned in India (CCPA 2023 Guidelines, basket sneaking) and the EU (Consumer Rights Directive Article 22).",
+        "cost": 39, "ref": "unrequested-addition" },
+      { "id": "special_random", "name": "The chef special is picked by the kitchen, not you",
+        "why": "It is zero rupees and the choice is not yours. The reward is a known unknown, which is the loop, and the row is invisible on the button face.",
+        "law": "Legal everywhere. No regulator has addressed it.",
+        "cost": 0, "ref": "variable-reward" }
+    ],
+    "distractors": [
+      { "id": "d_skip", "name": "A skip a week offer" },
+      { "id": "d_family", "name": "A family plan upgrade offer" }
+    ],
+    "consent": {
+      "big": "You are completing a task at ChopKit, which does not exist. No plan is converted and nothing is charged.",
+      "task": "Do it the way you normally would. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+      "time": "About three to six minutes."
+    },
+    "q": { "verb": "paid", "q1": "How satisfied are you with that sign-up?" }
+  }
+}

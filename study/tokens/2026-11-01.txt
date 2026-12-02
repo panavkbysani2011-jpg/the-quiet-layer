@@ -1,0 +1,33 @@
+The Quiet Layer, token list, 2026-11-01
+n = 30, sims = 6, arms = 18 / 12
+
+1    flight                      tactics  QL-BQB-3KC-ARQ
+2    flight                      tactics  QL-7JG-OYP-XLM
+3    flight                      tactics  QL-Y6R-37M-FYU
+4    flight                      control  QL-MPD-TXX-GUC
+5    flight                      control  QL-MGR-T2U-BEG
+6    handset                     tactics  QL-OKE-P2C-RYT
+7    handset                     tactics  QL-KN2-PJF-NKY
+8    handset                     tactics  QL-ITV-7DL-XCM
+9    handset                     control  QL-K2E-TKQ-V5F
+10   handset                     control  QL-R4H-4CE-3UA
+11   subscription                tactics  QL-RTQ-7DW-5GA
+12   subscription                tactics  QL-5XE-IWQ-SVS
+13   subscription                tactics  QL-YMU-WWH-PVE
+14   subscription                control  QL-EAF-QSX-KM4
+15   subscription                control  QL-RXU-XV6-WQZ
+16   food                        tactics  QL-CI6-E2X-6O5
+17   food                        tactics  QL-FYI-NOB-HUB
+18   food                        tactics  QL-K4B-7J2-CUZ
+19   food                        control  QL-J4Y-CFD-ZM3
+20   food                        control  QL-7EY-Q2Y-JRW
+21   hotel                       tactics  QL-5SY-LHX-6DQ
+22   hotel                       tactics  QL-G52-JQ6-YVJ
+23   hotel                       tactics  QL-54X-IGK-4O3
+24   hotel                       control  QL-3QA-R6L-ERO
+25   hotel                       control  QL-BI5-DPR-2BM
+26   fashion                     tactics  QL-HAO-EIJ-RZJ
+27   fashion                     tactics  QL-S57-RSC-CD3
+28   fashion                     tactics  QL-J2I-KWM-27T
+29   fashion                     control  QL-N6X-WYZ-WLF
+30   fashion                     control  QL-JDD-52T-ZPR

@@ -30,3 +30,11 @@ ms-playwright/
 .bash_history
 .profile
 .bashrc
+
+# Firebase & Secrets
+.env*
+functions/.env*
+service-account*.json
+firebase-debug.log
+firebase-debug.*.log
+

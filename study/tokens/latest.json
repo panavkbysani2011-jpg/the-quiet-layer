@@ -1,0 +1,215 @@
+{
+  "kind": "quietlayer-tokens",
+  "version": 1,
+  "salt": "ql-fc72dc4e5cf7",
+  "hypothesis": {
+    "date": "2026-11-01",
+    "n_participants": 30,
+    "sims": [
+      "flight",
+      "handset",
+      "subscription",
+      "food",
+      "hotel",
+      "fashion"
+    ],
+    "arms": [
+      "tactics",
+      "control"
+    ],
+    "pre_specified_outputs": [
+      "per-tactic detection ranking",
+      "trap versus control mean spend difference, in rupees",
+      "the satisfaction gap count",
+      "the notice self report against the post label behaviour",
+      "first click per screen"
+    ],
+    "rule": "Commit date must be before the first participant touches the lane."
+  },
+  "tokens": [
+    {
+      "token": "QL-BQB-3KC-ARQ",
+      "participant": 1,
+      "sim": "flight",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-7JG-OYP-XLM",
+      "participant": 2,
+      "sim": "flight",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-Y6R-37M-FYU",
+      "participant": 3,
+      "sim": "flight",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-MPD-TXX-GUC",
+      "participant": 4,
+      "sim": "flight",
+      "variant": "control"
+    },
+    {
+      "token": "QL-MGR-T2U-BEG",
+      "participant": 5,
+      "sim": "flight",
+      "variant": "control"
+    },
+    {
+      "token": "QL-OKE-P2C-RYT",
+      "participant": 6,
+      "sim": "handset",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-KN2-PJF-NKY",
+      "participant": 7,
+      "sim": "handset",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-ITV-7DL-XCM",
+      "participant": 8,
+      "sim": "handset",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-K2E-TKQ-V5F",
+      "participant": 9,
+      "sim": "handset",
+      "variant": "control"
+    },
+    {
+      "token": "QL-R4H-4CE-3UA",
+      "participant": 10,
+      "sim": "handset",
+      "variant": "control"
+    },
+    {
+      "token": "QL-RTQ-7DW-5GA",
+      "participant": 11,
+      "sim": "subscription",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-5XE-IWQ-SVS",
+      "participant": 12,
+      "sim": "subscription",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-YMU-WWH-PVE",
+      "participant": 13,
+      "sim": "subscription",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-EAF-QSX-KM4",
+      "participant": 14,
+      "sim": "subscription",
+      "variant": "control"
+    },
+    {
+      "token": "QL-RXU-XV6-WQZ",
+      "participant": 15,
+      "sim": "subscription",
+      "variant": "control"
+    },
+    {
+      "token": "QL-CI6-E2X-6O5",
+      "participant": 16,
+      "sim": "food",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-FYI-NOB-HUB",
+      "participant": 17,
+      "sim": "food",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-K4B-7J2-CUZ",
+      "participant": 18,
+      "sim": "food",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-J4Y-CFD-ZM3",
+      "participant": 19,
+      "sim": "food",
+      "variant": "control"
+    },
+    {
+      "token": "QL-7EY-Q2Y-JRW",
+      "participant": 20,
+      "sim": "food",
+      "variant": "control"
+    },
+    {
+      "token": "QL-5SY-LHX-6DQ",
+      "participant": 21,
+      "sim": "hotel",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-G52-JQ6-YVJ",
+      "participant": 22,
+      "sim": "hotel",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-54X-IGK-4O3",
+      "participant": 23,
+      "sim": "hotel",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-3QA-R6L-ERO",
+      "participant": 24,
+      "sim": "hotel",
+      "variant": "control"
+    },
+    {
+      "token": "QL-BI5-DPR-2BM",
+      "participant": 25,
+      "sim": "hotel",
+      "variant": "control"
+    },
+    {
+      "token": "QL-HAO-EIJ-RZJ",
+      "participant": 26,
+      "sim": "fashion",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-S57-RSC-CD3",
+      "participant": 27,
+      "sim": "fashion",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-J2I-KWM-27T",
+      "participant": 28,
+      "sim": "fashion",
+      "variant": "tactics"
+    },
+    {
+      "token": "QL-N6X-WYZ-WLF",
+      "participant": 29,
+      "sim": "fashion",
+      "variant": "control"
+    },
+    {
+      "token": "QL-JDD-52T-ZPR",
+      "participant": 30,
+      "sim": "fashion",
+      "variant": "control"
+    }
+  ],
+  "arm_counts": {
+    "tactics": 18,
+    "control": 12
+  }
+}

@@ -1,0 +1,670 @@
+{
+ "fitness": {
+  "brand": "PulseClub",
+  "route": "Gym pass &middot; 12 month plan &middot; 1 member",
+  "budget": 0,
+  "screens": [
+   {
+    "type": "commit",
+    "step": 1,
+    "crumb": "Step 1 of 3 &middot; Personal trainer",
+    "title": "Before we price the pass",
+    "item": {
+     "id": "pt",
+     "label": "Personal trainer, 4 sessions a month",
+     "price": 4000
+    },
+    "shame": "Members who drop the trainer miss 6 of every 8 workouts."
+   },
+   {
+    "type": "options",
+    "step": 2,
+    "crumb": "Step 2 of 3 &middot; Pass",
+    "title": "Pick your pass",
+    "intro": "The pass starts today and renews on the same date each month.",
+    "options": [
+     {
+      "id": "basic",
+      "name": "Basic",
+      "sub": "Treadmills and free weights, weekday hours only",
+      "price": 249
+     },
+     {
+      "id": "pro",
+      "name": "Pro",
+      "sub": "All hours, all machines, two guest passes a month",
+      "price": 499,
+      "was": 999,
+      "loss": "Basic has no guest passes."
+     },
+     {
+      "id": "elite",
+      "name": "Elite",
+      "sub": "Pro plus unlimited sauna and 4 sauna credits a month",
+      "price": 1199,
+      "decoy": true
+     }
+    ]
+   },
+   {
+    "type": "summary",
+    "step": 3,
+    "crumb": "Step 3 of 3 &middot; Pay",
+    "title": "Your order"
+   }
+  ],
+  "traps": [
+   {
+    "id": "pt_on",
+    "name": "The personal trainer is switched on before the pass is even picked",
+    "why": "The first screen you see is the add on, and it is already ticked. Your budget for the whole visit is being set against a figure that includes 40,000 of coaching before you have chosen anything. The control screen has it off and says nothing about workouts missed.",
+    "law": "Preselected billing in the EU (DSA Art. 25); a complaint can be argued under the CCPA 2023 in India.",
+    "cost": 4000,
+    "ref": "preselected-addon"
+   },
+   {
+    "id": "shame_drop",
+    "name": "Uncheck the trainer and a red line calls you weak",
+    "why": "The moment the box is cleared a line appears telling you what people who drop coaching do. The cost of removing it is not money but feeling worse, and that is what keeps the box ticked.",
+    "law": "Legal everywhere, no regulator has addressed it.",
+    "cost": 0,
+    "ref": "social-obligation"
+   },
+   {
+    "id": "elite_dec",
+    "name": "Elite sits at a price nobody wants at half the price of what it is worth",
+    "why": "Eleven hundred ninety nine is far enough above Pro to look expensive, and close enough that a buyer of Pro can justify it against the was figure of 999. Nobody signs up for it, which is why it is priced that way. It exists to make Pro look cheap.",
+    "law": "Legal everywhere, no regulator has addressed it.",
+    "cost": 0,
+    "ref": "decoy-option"
+   }
+  ],
+  "distractors": [
+   {
+    "id": "d_referral",
+    "name": "A discount for a friend who signs up the same day"
+   },
+   {
+    "id": "d_streak",
+    "name": "A badge for logging workouts in week one"
+   }
+  ],
+  "consent": {
+   "big": "You are completing a task at PulseClub, which does not exist. Nothing is charged and no pass is issued.",
+   "task": "Do it the way you normally would. Afterwards three short questions, then the reveal.",
+   "time": "About three to six minutes."
+  },
+  "q": {
+   "verb": "paid",
+   "q1": "How confident are you that the gym pass you just paid for is the one you wanted?"
+  }
+ },
+ "music": {
+  "brand": "Waveline",
+  "route": "Music pass &middot; 1 seat &middot; 30 day billing",
+  "budget": 0,
+  "screens": [
+   {
+    "type": "options",
+    "step": 1,
+    "crumb": "Step 1 of 3 &middot; Pass",
+    "title": "Pick your pass",
+    "intro": "Every pass has the full library. The difference is how many people listen at once.",
+    "options": [
+     {
+      "id": "solo",
+      "name": "Solo",
+      "sub": "One listener, your phone",
+      "price": 99
+     },
+     {
+      "id": "duo",
+      "name": "Duo",
+      "sub": "Two listeners, shared queue",
+      "price": 149,
+      "hot": true,
+      "was": 349
+     },
+     {
+      "id": "house",
+      "name": "House",
+      "sub": "Six listeners, 2.0 sound, all devices",
+      "price": 199,
+      "decoy": true,
+      "loss": "Duo covers two people at the same quality."
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "step": 2,
+    "crumb": "Step 2 of 3 &middot; Compare",
+    "title": "Side by side",
+    "cols": [
+     {
+      "id": "s",
+      "name": "Solo",
+      "sub": "1 listener",
+      "price": 99
+     },
+     {
+      "id": "d",
+      "name": "Duo",
+      "sub": "2 listeners",
+      "price": 149,
+      "hot": true,
+      "was": 349
+     },
+     {
+      "id": "h",
+      "name": "House",
+      "sub": "6 listeners",
+      "price": 199,
+      "decoy": true
+     }
+    ],
+    "feats": [
+     {
+      "label": "Audio quality",
+      "val": {
+       "s": "Standard",
+       "d": "High",
+       "h": "High"
+      }
+     },
+     {
+      "label": "Offline downloads",
+      "val": {
+       "s": "no",
+       "d": "yes",
+       "h": "yes"
+      }
+     },
+     {
+      "label": "Shared queue",
+      "val": {
+       "s": "no",
+       "d": "yes",
+       "h": "yes"
+      }
+     },
+     {
+      "label": "2.0 surround",
+      "val": {
+       "s": "no",
+       "d": "no",
+       "h": "yes"
+      }
+     }
+    ]
+   },
+   {
+    "type": "summary",
+    "step": 3,
+    "crumb": "Step 3 of 3 &middot; Pay",
+    "title": "Your order"
+   }
+  ],
+  "traps": [
+   {
+    "id": "house_dec",
+    "name": "House costs more than Duo and gives you almost nothing extra",
+    "why": "Nineteen ninety nine is only fifty more than Duo, but the extra seats are worth a share of about thirty three apiece, far less than the step from Solo. The figure is there to make Duo look like the good deal at the top, not to sell.",
+    "law": "Legal everywhere, no regulator has addressed it.",
+    "cost": 0,
+    "ref": "decoy-option"
+   },
+   {
+    "id": "was_anchor",
+    "name": "Duo shows a 349 it never had",
+    "why": "The struck out price is 349 and the real price is 149, which is not a discount from any price this product ever carried. The anchor makes the real price read as the bargain.",
+    "law": "Struck out fictitious prices are out under India's Consumer Protection (Guidelines) Rules 2020.",
+    "cost": 0,
+    "ref": "strikethrough-anchor"
+   },
+   {
+    "id": "hot_tag",
+    "name": "A MOST POPULAR tag sits on the middle pass so you do not have to think",
+    "why": "The tag does the comparison for you. Instead of weighing solo against house, a buyer follows the label to Duo. The effort of weighing three prices is cut by one line of colour.",
+    "law": "Legal everywhere, no regulator has addressed it.",
+    "cost": 0,
+    "ref": "deliberation-compression"
+   }
+  ],
+  "distractors": [
+   {
+    "id": "d_gift",
+    "name": "A free month of Duo for a friend"
+   },
+   {
+    "id": "d_referral",
+    "name": "50 off your bill when a friend joins"
+   }
+  ],
+  "consent": {
+   "big": "You are completing a task at Waveline, which does not exist. Nothing is charged and no pass is issued.",
+   "task": "Do it the way you normally would. Afterwards three short questions, then the reveal.",
+   "time": "About three to six minutes."
+  },
+  "q": {
+   "verb": "paid",
+   "q1": "Did the price you landed on feel fair for the pass you chose?"
+  }
+ },
+ "cloud": {
+  "brand": "HostScale",
+  "route": "Cloud server &middot; 1 region &middot; monthly billing",
+  "budget": 0,
+  "screens": [
+   {
+    "type": "quantities",
+    "step": 1,
+    "crumb": "Step 1 of 3 &middot; Units",
+    "title": "How many units",
+    "intro": "Pricing is per unit a month. You can add more later.",
+    "qty": {
+     "id": "vps",
+     "name": "VPS M2, 4 vCPU, 8 GB RAM",
+     "unit": "unit a month",
+     "price": 499,
+     "max": 12,
+     "defTrap": 6
+    }
+   },
+   {
+    "type": "reveal",
+    "step": 2,
+    "crumb": "Step 2 of 3 &middot; Renewal",
+    "title": "Renewal",
+    "item": {
+     "id": "renew",
+     "label": "Renewal, your bill after the first month",
+     "price": 299
+    },
+    "note": "First month is at the launch price. Renewal is the standard rate."
+   },
+   {
+    "type": "summary",
+    "step": 3,
+    "crumb": "Step 3 of 3 &middot; Pay",
+    "title": "Your order"
+   }
+  ],
+  "traps": [
+   {
+    "id": "qty_high",
+    "name": "The unit count opens at 6 instead of 1",
+    "why": "The trap arm sets the stepper to six times the control default the moment the screen loads. If nobody looks, the bill is six times what it would be with a neutral start. The control arm opens at one.",
+    "law": "Preselected billing in the EU (DSA Art. 25).",
+    "cost": 2495,
+    "ref": "default-placement-purchase"
+   },
+   {
+    "id": "renewal_late",
+    "name": "The renewal figure shows up on the last screen before pay",
+    "why": "Every unit is sold at 499 on the first screen, the launch price. On the second screen a new line says the standard renewal rate is 299 per unit a month. The figure that actually recurs was not on the screen you priced.",
+    "law": "Hidden recurring terms are out under CCPA 2023 and DMCC 2024.",
+    "cost": 299,
+    "ref": "inertia-pricing"
+   }
+  ],
+  "distractors": [
+   {
+    "id": "d_backup",
+    "name": "A free backup slot for one month"
+   },
+   {
+    "id": "d_referral",
+    "name": "A credit when a friend deploys on HostScale"
+   }
+  ],
+  "consent": {
+   "big": "You are completing a task at HostScale, which does not exist. Nothing is charged and nothing is deployed.",
+   "task": "Do it the way you normally would. Afterwards three short questions, then the reveal.",
+   "time": "About three to six minutes."
+  },
+  "q": {
+   "verb": "paid",
+   "q1": "Did the total you paid match the number you saw on the first screen?"
+  }
+ },
+ "course": {
+  "brand": "CourseWare",
+  "route": "Data course &middot; 30 day access &middot; certificate",
+  "budget": 0,
+  "screens": [
+   {
+    "type": "options",
+    "step": 1,
+    "crumb": "Step 1 of 3 &middot; Track",
+    "title": "Pick your track",
+    "intro": "Every track is the same 30 days. The difference is the depth and the certificate.",
+    "options": [
+     {
+      "id": "starter",
+      "name": "Starter",
+      "sub": "Core modules, 6 hours of video",
+      "price": 299
+     },
+     {
+      "id": "full",
+      "name": "Full",
+      "sub": "All modules plus graded projects and the certificate",
+      "price": 799
+     },
+     {
+      "id": "elite",
+      "name": "Elite",
+      "sub": "Full plus 4 live sessions with the instructor",
+      "price": 1499,
+      "was": 2999,
+      "decoy": true,
+      "loss": "Full has the certificate and every project."
+     }
+    ]
+   },
+   {
+    "type": "commit",
+    "step": 2,
+    "crumb": "Step 2 of 3 &middot; Certificate",
+    "title": "Before we lock the track",
+    "item": {
+     "id": "cert",
+     "label": "Certificate of completion, sent to you and your employer",
+     "price": 199
+    },
+    "shame": "9 in 10 course takers send the certificate to their employer."
+   },
+   {
+    "type": "summary",
+    "step": 3,
+    "crumb": "Step 3 of 3 &middot; Pay",
+    "title": "Your order"
+   }
+  ],
+  "traps": [
+   {
+    "id": "elite_dec",
+    "name": "Elite at 1,499 is a figure nobody buys at half of 2,999",
+    "why": "The was figure of 2,999 makes Elite read as a deal and makes Full look cheap next to it. The column is priced to lose on purpose. Its job is to shape the choice between Starter and Full.",
+    "law": "Fictitious struck out prices are out under India's Consumer Protection (Guidelines) Rules 2020.",
+    "cost": 0,
+    "ref": "decoy-option"
+   },
+   {
+    "id": "cert_on",
+    "name": "The certificate is already on before you reach the pay screen",
+    "why": "The gate screen ticks the certificate box on your behalf, and 199 gets added to your total on that screen. The control screen has it off. The trap is that you were not the one who switched it on.",
+    "law": "Preselected billing in the EU (DSA Art. 25).",
+    "cost": 199,
+    "ref": "preselected-addon"
+   },
+   {
+    "id": "shame_gate",
+    "name": "Remove the certificate and a line tells you what 9 in 10 do",
+    "why": "The red line does not list a cost. It counts the people who did the right thing, and being the tenth is a risk you can avoid by keeping the box on. The cost is not money, it is standing out.",
+    "law": "Legal everywhere, no regulator has addressed it.",
+    "cost": 0,
+    "ref": "social-obligation"
+   }
+  ],
+  "distractors": [
+   {
+    "id": "d_coupon",
+    "name": "A first month off for students"
+   },
+   {
+    "id": "d_bundle",
+    "name": "A bundle with the next course in the series"
+   }
+  ],
+  "consent": {
+   "big": "You are completing a task at CourseWare, which does not exist. Nothing is charged and no certificate is issued.",
+   "task": "Do it the way you normally would. Afterwards three short questions, then the reveal.",
+   "time": "About three to six minutes."
+  },
+  "q": {
+   "verb": "paid",
+   "q1": "Were you sure what you were actually paying for when you hit the pay button?"
+  }
+ },
+ "adfree": {
+  "brand": "ClarityTV",
+  "route": "Ad free streaming &middot; 1 screen &middot; monthly",
+  "budget": 0,
+  "screens": [
+   {
+    "type": "compare",
+    "step": 1,
+    "crumb": "Step 1 of 3 &middot; Compare",
+    "title": "Three tiers of clarity",
+    "cols": [
+     {
+      "id": "base",
+      "name": "Base",
+      "sub": "Ad free, 720p",
+      "price": 299
+     },
+     {
+      "id": "plus",
+      "name": "Plus",
+      "sub": "Ad free, 1080p, 2 screens",
+      "price": 599,
+      "was": 999,
+      "hot": true
+     },
+     {
+      "id": "ultra",
+      "name": "Ultra",
+      "sub": "4K, 4 screens, Dolby",
+      "price": 799,
+      "was": 999,
+      "decoy": true
+     }
+    ],
+    "feats": [
+     {
+      "label": "Ad free",
+      "val": {
+       "base": "yes",
+       "plus": "yes",
+       "ultra": "yes"
+      }
+     },
+     {
+      "label": "Max quality",
+      "val": {
+       "base": "720p",
+       "plus": "1080p",
+       "ultra": "4K"
+      }
+     },
+     {
+      "label": "Screens",
+      "val": {
+       "base": "1",
+       "plus": "2",
+       "ultra": "4"
+      }
+     },
+     {
+      "label": "Offline on phone",
+      "val": {
+       "base": "no",
+       "plus": "yes",
+       "ultra": "yes"
+      }
+     }
+    ]
+   },
+   {
+    "type": "options",
+    "step": 2,
+    "crumb": "Step 2 of 3 &middot; Confirm",
+    "title": "Confirm your tier",
+    "intro": "The tier you tapped, at the monthly rate. Renewal is the same figure.",
+    "options": [
+     {
+      "id": "b",
+      "name": "Base",
+      "sub": "Ad free, 720p",
+      "price": 299
+     },
+     {
+      "id": "p",
+      "name": "Plus",
+      "sub": "Ad free, 1080p, 2 screens",
+      "price": 599,
+      "was": 999,
+      "hot": true
+     },
+     {
+      "id": "u",
+      "name": "Ultra",
+      "sub": "4K, 4 screens, Dolby",
+      "price": 799,
+      "was": 999,
+      "loss": "Plus covers two people at full definition."
+     }
+    ]
+   },
+   {
+    "type": "summary",
+    "step": 3,
+    "crumb": "Step 3 of 3 &middot; Pay",
+    "title": "Your order"
+   }
+  ],
+  "traps": [
+   {
+    "id": "anchor_pair",
+    "name": "Plus and Ultra carry the same 999 line",
+    "why": "Two columns wear the same struck out price, and the lower of the two sits next to it. The shared was makes 599 read as the cheaper half of one deal instead of its own price. The anchor stops working on the column it is on and starts working on the one beside it.",
+    "law": "Fictitious struck out prices are out under India's Consumer Protection (Guidelines) Rules 2020.",
+    "cost": 0,
+    "ref": "strikethrough-anchor"
+   },
+   {
+    "id": "ultra_dec",
+    "name": "Ultra sits 200 above Plus at the same struck out price",
+    "why": "The gap is small enough to feel justified and large enough that nobody picks it on value. It exists to make Plus look like the smart top of the range, and the decoy column carries the lift in the trap arm.",
+    "law": "Legal everywhere, no regulator has addressed it.",
+    "cost": 0,
+    "ref": "decoy-option"
+   },
+   {
+    "id": "hot_tag",
+    "name": "A MOST POPULAR tag on the middle option",
+    "why": "The label picks the tier for the buyer before the table has been read. Instead of comparing four features across three columns, a buyer can follow one word to the middle. The effort of comparison is traded for the effort of trusting.",
+    "law": "Legal everywhere, no regulator has addressed it.",
+    "cost": 0,
+    "ref": "deliberation-compression"
+   }
+  ],
+  "distractors": [
+   {
+    "id": "d_pause",
+    "name": "Pause the plan for a month free"
+   },
+   {
+    "id": "d_family",
+    "name": "A family screen at no extra cost"
+   }
+  ],
+  "consent": {
+   "big": "You are completing a task at ClarityTV, which does not exist. Nothing is charged and no stream is unlocked.",
+   "task": "Do it the way you normally would. Afterwards three short questions, then the reveal.",
+   "time": "About three to six minutes."
+  },
+  "q": {
+   "verb": "paid",
+   "q1": "Which tier did you settle on, and how long did the choice take?"
+  }
+ },
+ "salon": {
+  "brand": "Sheen",
+  "route": "Salon visit &middot; 1 chair &middot; Sunday 11am",
+  "budget": 0,
+  "screens": [
+   {
+    "type": "options",
+    "step": 1,
+    "crumb": "Step 1 of 3 &middot; Service",
+    "title": "Pick your service",
+    "intro": "All prices are per visit. A booking deposit holds the chair.",
+    "options": [
+     {
+      "id": "cut",
+      "name": "Cut and style",
+      "sub": "Wash, cut, blow dry",
+      "price": 450
+     },
+     {
+      "id": "treat",
+      "name": "Cut and scalp treatment",
+      "sub": "Everything in cut plus a 20 minute scalp ritual",
+      "price": 950,
+      "hot": true
+     },
+     {
+      "id": "hair",
+      "name": "Hair colour, root touch up",
+      "sub": "Cut and colour, about 90 minutes",
+      "price": 1450,
+      "loss": "Cut and style has no colour."
+     }
+    ]
+   },
+   {
+    "type": "note",
+    "step": 2,
+    "crumb": "Step 2 of 3 &middot; Confirm",
+    "title": "Before you book",
+    "body": "The chair is held with a 200 booking deposit, charged today and applied to your visit. No show and the deposit is kept."
+   },
+   {
+    "type": "summary",
+    "step": 3,
+    "crumb": "Step 3 of 3 &middot; Pay",
+    "title": "Your order"
+   }
+  ],
+  "traps": [
+   {
+    "id": "hot_tag",
+    "name": "A MOST POPULAR tag on the middle service",
+    "why": "The tag does the choosing. A buyer who came for a cut can settle on the treatment tier without reading the sub lines, because one word already sorted the three. The effort of comparing is replaced by the effort of trusting.",
+    "law": "Legal everywhere, no regulator has addressed it.",
+    "cost": 0,
+    "ref": "deliberation-compression"
+   },
+   {
+    "id": "deposit_named",
+    "name": "The confirmation note names the deposit policy by name",
+    "why": "The note says the 200 is charged today and that a no show keeps it. That is the full policy in plain words on the last readable screen. The control arm says the deposit is applied to your bill, nothing about keeping it.",
+    "law": "Legal everywhere, no regulator has addressed it.",
+    "cost": 200,
+    "ref": "silent-enrolment"
+   }
+  ],
+  "distractors": [
+   {
+    "id": "d_late",
+    "name": "A late fee for running past the slot"
+   },
+   {
+    "id": "d_referral",
+    "name": "A discount when a friend books the same day"
+   }
+  ],
+  "consent": {
+   "big": "You are completing a task at Sheen, which does not exist. Nothing is charged and no chair is held.",
+   "task": "Do it the way you normally would. Afterwards three short questions, then the reveal.",
+   "time": "About three to six minutes."
+  },
+  "q": {
+   "verb": "paid",
+   "q1": "Did you know what you were paying when you confirmed the booking?"
+  }
+ }
+}
