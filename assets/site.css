@@ -554,7 +554,7 @@ button:active,.btn:active,.toggle:active,.pill:active,.a11y-btn:active{transform
 /* Accessibility & Account header controls */
 .header-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .a11y-bar{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--rule);border-radius:var(--corner);padding:2px 4px;background:var(--raised)}
-.a11y-btn{background:transparent;border:0;color:var(--muted);font-family:var(--mono);font-size:12px;padding:4px 6px;border-radius:3px;cursor:pointer;line-height:1}
+.a11y-btn{background:transparent;border:0;color:var(--muted);font-family:var(--mono);font-size:13px;padding:4px 6px;border-radius:3px;cursor:pointer;line-height:1}
 .a11y-btn[aria-pressed="true"],.a11y-btn.on{background:var(--tint-cool);color:var(--cool);font-weight:600}
 
 /* Chart.js & Observable Plot containers */

@@ -425,7 +425,11 @@ def check_hotel(s, rec, ticked):
 
 
 def run_fashion(page, s):
-    return _study_run(page, FASHION, s)
+    page.goto(FASHION + "?c=" + s["c"])
+    for sel in s["sels"]:
+        page.click(sel)
+    page.click("#toQuestions")
+    return finish_questions(page)
 
 
 def check_fashion(s, rec, ticked):
