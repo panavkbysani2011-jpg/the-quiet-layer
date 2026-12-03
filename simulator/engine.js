@@ -368,11 +368,54 @@ window.SimEngine = (function () {
       return rec;
     }
     function save() {
+      var rec = sessionRecord();
       try {
         var all = JSON.parse(localStorage.getItem(KEY) || "[]");
-        all.push(sessionRecord());
+        all.push(rec);
         localStorage.setItem(KEY, JSON.stringify(all));
       } catch (e) { /* private mode, the reveal still works */ }
+      upload(rec);
+    }
+
+    /* ---------------- the live upload, study runs only ---------
+       The local record is the source of truth, always. When the
+       build carries a live endpoint, a study run, the one with a run
+       code on the link, also posts the same record to the backend,
+       including the deep telemetry the six field table does not
+       carry. A visitor run, no code, stays on the device, because a
+       run without a code has no record to enter and none to delete. */
+    function apiBase() {
+      var q = (typeof window !== "undefined" && window.QL_FIREBASE) || null;
+      if (!q) return null;
+      if (q.submitUrl) return q.submitUrl;
+      if (q.apiBase) return q.apiBase.replace(/\/$/, "");
+      if (q.adminUrl) return q.adminUrl.replace(/\/admin$/, "") + "/submitRun";
+      return null;
+    }
+    function upload(rec) {
+      if (!S.run) return;
+      var url = apiBase();
+      if (!url) return;
+      var payload = {
+        code: S.run,
+        sim: cfg.scenario,
+        variant: S.condition,
+        completed: 1,
+        total: rec.total,
+        satisfaction: rec.satisfaction,
+        secondTicks: rec.secondTicks || [],
+        clicks: S.events,
+        telemetryExt: rec.telemetryExt || null,
+        elementDwellMs: rec.elementDwellMs || {}
+      };
+      try {
+        fetch(url, {
+          method: "POST",
+          keepalive: true,
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) { /* the local record already holds everything */ }
     }
     function exportAll() {
       var all = localStorage.getItem(KEY) || "[]";
