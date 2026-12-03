@@ -1,0 +1,132 @@
+/* =====================================================================
+   The Quiet Layer. Shared storefront and research styles, W2.
+   Every visitor sim links this and then sets --accent, --topbar and its
+   brand colour, so the shop reads as its own shop and the chrome,
+   the questionnaire and the reveal read as the study. The storefronts
+   use plain grounds, not the warm paper: the shop is the subject, the
+   paper is the study of it. One shared stylesheet, so a new sim in a
+   built group is a data file, not a new component.
+   ===================================================================== */
+
+:root{
+  --sim:#eef1f5;           /* the sim ground, both themes */
+  --ink:#1f2733;
+  --mut:#5a6573;
+  --line:#d7dde6;
+  --card:#fff;
+  --accent:#15399b;       /* the shop's own colour, set per sim */
+  --hot:#c2410c;
+  --cool:#0d7a6f;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     background:var(--sim);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 150px}
+
+/* ---------- the storefront, deliberately ordinary ---------- */
+.topbar{background:var(--topbar,#15399b);color:#fff;padding:13px 0}
+.topbar .wrap,.route .wrap,.bar .wrap,.budget .wrap{padding-bottom:0}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:800;font-size:19px;letter-spacing:-.5px}
+.logo span{color:var(--accent2,#ffc62e)}
+.crumb{font-size:13px;opacity:.85}
+.route{background:#fff;border-bottom:1px solid var(--line);padding:12px 0;font-size:13.5px;color:var(--mut)}
+.route b{color:var(--ink)}
+.budget{background:#fffbe9;border-bottom:1px solid #f0e3b0;padding:10px 0;font-size:13.5px;color:#6a5600}
+.budget b{color:#3d3100}
+h3.sec{font-size:18px;font-weight:700;margin:22px 0 4px}
+p.sub{color:var(--mut);font-size:13.5px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;display:block;color:var(--ink)}
+.item .n{font-weight:700;font-size:14.5px}
+.item .d{color:var(--mut);font-size:13px;margin:3px 0 10px}
+.item .row{display:flex;align-items:center;justify-content:space-between}
+.item .p{font-weight:800;font-size:16px}
+.add{background:var(--ink);color:#fff;padding:8px 16px;border-radius:4px;font-weight:700;font-size:13px}
+.add.on{background:#0b7a4b}
+.pick{background:var(--accent,#ff6b00);color:#fff;padding:10px 20px;border-radius:4px;font-weight:700;font-size:14px}
+.go2{background:var(--accent,#15399b);color:#fff;padding:11px 24px;border-radius:5px;font-weight:700;font-size:15px;margin-left:auto}
+.urgent{background:#fff4e5;border:1px solid #ffbd6b;border-radius:6px;padding:11px 14px;margin:12px 0;
+        font-size:13.5px;color:#8a4b00;display:flex;gap:10px;align-items:center}
+.urgent b{font-variant-numeric:tabular-nums}
+.rows div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;font-size:14px;
+          border-bottom:1px solid #eef1f5}
+.rows div.tot{border:0;border-top:2px solid var(--ink);margin-top:6px;padding-top:12px;
+              font-size:19px;font-weight:800}
+.rows div.new{color:var(--hot)}
+.rows div.over{color:var(--hot);font-weight:700}
+.tag{display:inline-block;background:var(--accent,#15399b);color:#fff;font-size:13px;font-weight:800;
+     padding:3px 8px;border-radius:3px;letter-spacing:.04em;margin-left:8px;vertical-align:1px}
+.was{color:#98a1ad;font-size:14px;font-weight:600;text-decoration:line-through;margin-right:8px}
+/* the decoy lift: the one option the layout pushes toward. Trap arm
+   only, and the control has no lift, so the shape of the choice is
+   the honest replacement, same as the timer and the counters. */
+button.optlift,th.optlift,.item.optlift{border:2px solid var(--accent,#15399b);box-shadow:0 0 0 3px rgba(21,57,155,.08)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+     padding:11px 0;box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:9}
+.bar .wrap{display:flex;align-items:center;gap:14px}
+.bar .amt{font-size:21px;font-weight:800}
+.bar .amt.over{color:var(--hot)}
+.bar .lbl{font-size:13px;color:var(--mut)}
+.bar .go2,.bar .pick{margin-left:auto}
+@media(max-width:620px){.bar .go2,.bar .pick{width:100%;text-align:center}}
+
+/* ---------- the research wrapper, the project palette ---------- */
+.lab{background:#faf7f2;min-height:100vh;padding:56px 22px 90px}
+.lab .inner{max-width:660px;margin:0 auto}
+.lab h1{font:400 34px/1.15 Georgia,serif;color:#1a1815;margin-bottom:16px;letter-spacing:-.01em}
+.lab h2{font:600 13px/1.2 -apple-system,sans-serif;text-transform:uppercase;letter-spacing:.12em;
+        color:#8a8175;margin:34px 0 14px;border-top:1px solid #e2dbcf;padding-top:14px}
+.lab p{color:#4a453d;margin-bottom:14px;max-width:60ch}
+.lab .big{font-size:17px;color:#1a1815}
+.lab ul{margin:0 0 16px 20px}.lab li{margin-bottom:7px}
+.go{background:#1a1815;color:#faf7f2;padding:13px 26px;border-radius:3px;font-weight:600;margin-top:10px}
+.go:disabled{background:#c9c2b6;cursor:not-allowed}
+.ghost{background:none;color:#8a8175;padding:13px 6px;text-decoration:underline}
+.scale{display:flex;gap:8px;margin:6px 0 20px;flex-wrap:wrap}
+.scale button{background:#fff;border:1px solid #d9d1c4;border-radius:4px;padding:11px 20px;color:#4a453d}
+.scale button.on{background:#1a1815;color:#faf7f2}
+textarea{width:100%;min-height:96px;padding:12px;border:1px solid #d9d1c4;border-radius:4px;font:inherit;background:#fff}
+.check{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid #e2dbcf;
+       border-radius:4px;margin-bottom:8px;background:#fff;cursor:pointer}
+.check input{margin-top:2px;width:17px;height:17px}
+.check span{font-size:14.5px;color:#1a1815}
+.rev{border:1px solid #e2dbcf;border-left:3px solid var(--hot);background:#fff;padding:15px 17px;margin-bottom:11px}
+.rev.clean{border-left-color:var(--cool)}
+.rev h5{font:600 14.5px/1.3 -apple-system,sans-serif;color:#1a1815;margin-bottom:5px}
+.rev p{font-size:13.5px;color:#4a453d;margin:0}
+.rev .meta{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#8a8175;font-weight:600;margin-top:7px}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#e2dbcf;border:1px solid #e2dbcf;margin:18px 0 26px}
+.tally div{background:#faf7f2;padding:15px 13px}
+.tally b{display:block;font:400 26px/1.1 Georgia,serif;color:#1a1815}
+.tally span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:#8a8175;margin-top:7px}
+.adaptive-cue{font-size:13px;color:#5a6573;background:#f4f6f8;border:1px solid #d7dde6;border-radius:4px;padding:8px 12px;margin:8px 0}
+@media(max-width:620px){.tally{grid-template-columns:1fr 1fr}}
+
+/* ---------- dark mode ---------- */
+[data-theme="dark"]{
+  --sim:#11161f;
+  --ink:#e5eaf2;
+  --mut:#9aa5b5;
+  --line:#283244;
+  --card:#1a2230;
+  --hot:#fb923c;
+  --cool:#2dd4bf;
+}
+[data-theme="dark"] .route,[data-theme="dark"] .bar{background:var(--card);border-color:var(--line)}
+[data-theme="dark"] .budget{background:#2b2511;border-color:#524416;color:#fde68a}
+[data-theme="dark"] .budget b{color:#fef3c7}
+[data-theme="dark"] .urgent{background:#2d1f12;border-color:#7c4314;color:#fdba74}
+[data-theme="dark"] .rows div{border-bottom-color:var(--line)}
+[data-theme="dark"] .add{background:#283244;color:var(--ink)}
+[data-theme="dark"] .lab{background:#121316;color:var(--ink)}
+[data-theme="dark"] .lab h1,[data-theme="dark"] .lab .big,[data-theme="dark"] .check span,[data-theme="dark"] .rev h5,[data-theme="dark"] .tally b{color:var(--ink)}
+[data-theme="dark"] .lab p,[data-theme="dark"] .rev p,[data-theme="dark"] .scale button{color:var(--mut)}
+[data-theme="dark"] .scale button,[data-theme="dark"] textarea,[data-theme="dark"] .check,[data-theme="dark"] .rev,[data-theme="dark"] .tally div{background:var(--card);border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .tally{background:var(--line);border-color:var(--line)}
+[data-theme="dark"] .scale button.on,[data-theme="dark"] .go{background:var(--ink);color:#11161f}
+[data-theme="dark"] .adaptive-cue{background:var(--card);border-color:var(--line);color:var(--mut)}

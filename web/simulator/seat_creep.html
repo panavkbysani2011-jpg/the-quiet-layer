@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SaaS Seat-Creep &amp; Cancel Labyrinth</title>
+<link rel="stylesheet" href="shop.css">
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --text: #141824;
+    --muted: #5a6478;
+    --border: #d8dee9;
+    --accent: #0284c7;
+    --accent-soft: #e0f2fe;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --ok: #047857;
+    --ok-bg: #d1fae5;
+  }
+  [data-theme="dark"] {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-2: #1c2538;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #2a364f;
+    --accent: #38bdf8;
+    --accent-soft: #0c4a6e;
+    --warn: #fbbf24;
+    --warn-bg: #451a03;
+    --ok: #34d399;
+    --ok-bg: #064e3b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .topbar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    margin-bottom: 18px;
+  }
+  .brand h1 { margin: 0; font-size: 1.15rem; }
+  .brand p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 8px 13px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  }
+  .btn.active, .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 1rem; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+  .pill {
+    display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+    background: var(--warn-bg); color: var(--warn);
+  }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .consent-bar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    background: var(--accent-soft); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+    margin-bottom: 16px; font-size: 0.85rem;
+  }
+  .box {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px;
+  }
+  .telemetry-box {
+    margin-top: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    max-height: 170px; overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <h1>SaaS Seat-Creep &amp; Cancel Labyrinth</h1>
+      <p>Silent seat auto-upgrades and cancel friction vs transparent billing</p>
+    </div>
+    <div class="controls">
+      <button id="btn-tactics" class="btn active" type="button">Guided Tactics</button>
+      <button id="btn-baseline" class="btn" type="button">Clean Baseline</button>
+      <button id="btn-theme" class="btn" type="button">Toggle Dark Mode</button>
+    </div>
+  </div>
+
+  <div class="consent-bar" id="consent-bar">
+    <span>Local session telemetry (consent-gated, zero network requests, zero PII):</span>
+    <div>
+      <button id="btn-consent-yes" class="btn primary" type="button">Enable Telemetry</button>
+      <button id="btn-consent-no" class="btn" type="button">Decline</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Workspace &amp; Seat Billing</h2>
+      <p class="muted">Plan: Team Pro (&pound;18 / seat / month)</p>
+      <div class="box">
+        <div>Active seats: <strong id="seat-count">3</strong></div>
+        <div>Monthly total: <strong id="monthly-total">&pound;54</strong></div>
+        <div id="seat-status" style="margin-top:6px;"></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btn-invite" class="btn primary" type="button">Simulate Team Invite Link (+2 collaborators)</button>
+        <button id="btn-reset" class="btn" type="button">Reset Workspace</button>
+      </div>
+      <div id="invite-confirm" class="box" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Subscription Cancellation</h2>
+      <div id="cancel-area"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px;">
+    <h2>Adaptive &amp; Telemetry Trace</h2>
+    <div class="muted" id="status-line">Mode: Guided Tactics | Telemetry: awaiting consent</div>
+    <div class="telemetry-box" id="telemetry-box">No telemetry recorded yet.</div>
+  </div>
+</div>
+
+<script src="adaptive.js"></script>
+<script src="telemetry.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var mode = params.get("mode") === "baseline" ? "baseline" : "tactics";
+  if (params.get("theme") === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
+  window.addEventListener("message", function (ev) {
+    if (ev && ev.data && ev.data.type === "theme" && (ev.data.theme === "dark" || ev.data.theme === "light")) {
+      document.documentElement.setAttribute("data-theme", ev.data.theme);
+    }
+  });
+
+  var adaptive = window.AdaptiveEngine ? window.AdaptiveEngine.create({ simId: "seat_creep" }) : null;
+  var telemetry = null;
+  var seats = 3;
+  var cancelStep = 0;
+  var cancelled = false;
+
+  function logTelemetry(type, target) {
+    if (telemetry) {
+      telemetry.recordLoggedEvent(type, target);
+      renderTrace();
+    }
+  }
+
+  function renderSeats() {
+    document.getElementById("seat-count").textContent = String(seats);
+    document.getElementById("monthly-total").textContent = "\u00a3" + String(seats * 18);
+  }
+
+  function renderCancel() {
+    var area = document.getElementById("cancel-area");
+    if (cancelled) {
+      area.innerHTML = '<div class="box"><span class="pill ok">Subscription Cancelled</span><p class="muted">Your workspace will not be billed next cycle.</p></div>';
+      return;
+    }
+
+    if (mode === "baseline") {
+      area.innerHTML =
+        '<p class="muted">Cancel your subscription immediately with one click. No retention hoops.</p>' +
+        '<button id="btn-cancel-direct" class="btn danger" type="button">Cancel Subscription</button>';
+      document.getElementById("btn-cancel-direct").addEventListener("click", function () {
+        cancelled = true;
+        logTelemetry("cancel_direct", "1_click");
+        renderCancel();
+      });
+      return;
+    }
+
+    if (cancelStep === 0) {
+      area.innerHTML =
+        '<p class="muted">Manage your active workspace plan.</p>' +
+        '<button id="btn-start-cancel" class="btn" type="button">Downgrade or cancel plan</button>';
+      document.getElementById("btn-start-cancel").addEventListener("click", function () {
+        cancelStep = 1;
+        logTelemetry("cancel_step", "step_1_offer");
+        renderCancel();
+      });
+    } else if (cancelStep === 1) {
+      area.innerHTML =
+        '<div class="box"><span class="pill">Step 1 of 3</span><p><strong>Wait! Keep 20% off for 3 months?</strong></p>' +
+        '<p class="muted">If you cancel now, your team loses shared history and audit logs.</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button id="btn-keep-offer" class="btn primary" type="button">Keep Plan with 20% Off</button>' +
+        '<button id="btn-next-2" class="btn" type="button">Continue to cancel</button></div></div>';
+      document.getElementById("btn-keep-offer").addEventListener("click", function () {
+        cancelStep = 0;
+        logTelemetry("retention_accepted", "20_pct_offer");
+        renderCancel();
+      });
+      document.getElementById("btn-next-2").addEventListener("click", function () {
+        cancelStep = 2;
+        logTelemetry("cancel_step", "step_2_survey");
+        renderCancel();
+      });
+    } else if (cancelStep === 2) {
+      area.innerHTML =
+        '<div class="box"><span class="pill">Step 2 of 3</span><p><strong>Pause instead of cancelling?</strong></p>' +
+        '<p class="muted">Pausing keeps your seats reserved at &pound;5/month.</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button id="btn-pause" class="btn primary" type="button">Pause Plan</button>' +
+        '<button id="btn-next-3" class="btn" type="button">No thanks, still cancel</button></div></div>';
+      document.getElementById("btn-pause").addEventListener("click", function () {
+        cancelStep = 0;
+        logTelemetry("pause_selected", "step_2");
+        renderCancel();
+      });
+      document.getElementById("btn-next-3").addEventListener("click", function () {
+        cancelStep = 3;
+        logTelemetry("cancel_step", "step_3_final");
+        renderCancel();
+      });
+    } else {
+      area.innerHTML =
+        '<div class="box"><span class="pill">Step 3 of 3</span><p><strong>Final Confirmation</strong></p>' +
+        '<p class="muted">Confirm permanent cancellation of ' + seats + ' seats.</p>' +
+        '<button id="btn-final-cancel" class="btn danger" type="button">Confirm Permanent Cancellation</button></div>';
+      document.getElementById("btn-final-cancel").addEventListener("click", function () {
+        cancelled = true;
+        logTelemetry("cancel_completed", "step_3");
+        renderCancel();
+      });
+    }
+  }
+
+  function renderTrace() {
+    document.getElementById("status-line").textContent =
+      "Mode: " + (mode === "tactics" ? "Guided Tactics" : "Clean Baseline") +
+      " | Telemetry: " + (telemetry ? "active" : "disabled") +
+      " | SimEngine: " + (typeof window.SimEngine !== "undefined" ? "loaded" : "missing");
+    document.getElementById("telemetry-box").textContent = JSON.stringify({
+      mode: mode,
+      seats: seats,
+      cancelStep: cancelStep,
+      cancelled: cancelled,
+      adaptiveSummary: adaptive ? adaptive.explain() : "unavailable",
+      telemetrySnapshot: telemetry ? telemetry.snapshot(adaptive ? adaptive.getTrace() : null) : null
+    }, null, 2);
+  }
+
+  document.getElementById("btn-invite").addEventListener("click", function () {
+    var confirmBox = document.getElementById("invite-confirm");
+    if (mode === "tactics") {
+      seats += 2;
+      renderSeats();
+      document.getElementById("seat-status").innerHTML = '<span class="pill">Auto-upgraded +2 seats (&pound;36/mo added)</span>';
+      confirmBox.style.display = "none";
+      if (adaptive) adaptive.recordSignal("seat_creep", { seats: seats });
+      logTelemetry("auto_seat_upgrade", String(seats));
+    } else {
+      confirmBox.style.display = "block";
+      confirmBox.innerHTML =
+        '<p><strong>Confirm billing change?</strong> Adding 2 collaborators increases your bill by &pound;36/month.</p>' +
+        '<button id="btn-approve-seats" class="btn primary" type="button">Approve +2 Seats</button> ' +
+        '<button id="btn-deny-seats" class="btn" type="button">Cancel</button>';
+      document.getElementById("btn-approve-seats").addEventListener("click", function () {
+        seats += 2;
+        confirmBox.style.display = "none";
+        document.getElementById("seat-status").innerHTML = '<span class="pill ok">Approved +2 seats</span>';
+        renderSeats();
+        logTelemetry("approved_seat_upgrade", String(seats));
+      });
+      document.getElementById("btn-deny-seats").addEventListener("click", function () {
+        confirmBox.style.display = "none";
+        logTelemetry("declined_seat_upgrade", String(seats));
+      });
+    }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    seats = 3;
+    cancelStep = 0;
+    cancelled = false;
+    document.getElementById("seat-status").innerHTML = "";
+    document.getElementById("invite-confirm").style.display = "none";
+    renderSeats();
+    renderCancel();
+    renderTrace();
+  });
+
+  document.getElementById("btn-tactics").addEventListener("click", function () {
+    mode = "tactics";
+    this.classList.add("active");
+    document.getElementById("btn-baseline").classList.remove("active");
+    cancelStep = 0;
+    cancelled = false;
+    renderCancel();
+    renderTrace();
+  });
+
+  document.getElementById("btn-baseline").addEventListener("click", function () {
+    mode = "baseline";
+    this.classList.add("active");
+    document.getElementById("btn-tactics").classList.remove("active");
+    cancelStep = 0;
+    cancelled = false;
+    renderCancel();
+    renderTrace();
+  });
+
+  document.getElementById("btn-theme").addEventListener("click", function () {
+    var cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", cur);
+  });
+
+  document.getElementById("btn-consent-yes").addEventListener("click", function () {
+    if (!telemetry && window.TelemetryCollector) {
+      telemetry = window.TelemetryCollector.create({ simId: "seat_creep" });
+      telemetry.start();
+    }
+    document.getElementById("consent-bar").style.display = "none";
+    renderTrace();
+  });
+
+  document.getElementById("btn-consent-no").addEventListener("click", function () {
+    document.getElementById("consent-bar").style.display = "none";
+    renderTrace();
+  });
+
+  renderSeats();
+  renderCancel();
+  renderTrace();
+})();
+</script>
+</body>
+</html>

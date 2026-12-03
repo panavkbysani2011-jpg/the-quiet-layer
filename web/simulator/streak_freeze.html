@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EdTech &amp; Wellness Streak-Freeze Retention</title>
+<link rel="stylesheet" href="shop.css">
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --text: #141824;
+    --muted: #5a6478;
+    --border: #d8dee9;
+    --accent: #ea580c;
+    --accent-soft: #ffedd5;
+    --warn: #b91c1c;
+    --warn-bg: #fee2e2;
+    --ok: #047857;
+    --ok-bg: #d1fae5;
+  }
+  [data-theme="dark"] {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-2: #1c2538;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #2a364f;
+    --accent: #fb923c;
+    --accent-soft: #431407;
+    --warn: #fca5a5;
+    --warn-bg: #450a0a;
+    --ok: #34d399;
+    --ok-bg: #064e3b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 20px; }
+  .topbar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    margin-bottom: 18px;
+  }
+  .brand h1 { margin: 0; font-size: 1.15rem; }
+  .brand p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 8px 13px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  }
+  .btn.active, .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 1rem; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+  .banner {
+    border-radius: 10px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--border);
+    background: var(--warn-bg); color: var(--warn);
+  }
+  .banner.calm { background: var(--ok-bg); color: var(--ok); }
+  .consent-bar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    background: var(--accent-soft); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+    margin-bottom: 16px; font-size: 0.85rem;
+  }
+  .telemetry-box {
+    margin-top: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    max-height: 170px; overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <h1>EdTech &amp; Wellness Streak-Freeze Retention</h1>
+      <p>Streak-loss anxiety &amp; freeze-pass upsells vs calm progress summary</p>
+    </div>
+    <div class="controls">
+      <button id="btn-tactics" class="btn active" type="button">Guided Tactics</button>
+      <button id="btn-baseline" class="btn" type="button">Clean Baseline</button>
+      <button id="btn-theme" class="btn" type="button">Toggle Dark Mode</button>
+    </div>
+  </div>
+
+  <div class="consent-bar" id="consent-bar">
+    <span>Local session telemetry (consent-gated, zero network requests, zero PII):</span>
+    <div>
+      <button id="btn-consent-yes" class="btn primary" type="button">Enable Telemetry</button>
+      <button id="btn-consent-no" class="btn" type="button">Decline</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Daily Learning Check-In</h2>
+    <div id="streak-banner"></div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <div>Current streak: <strong id="streak-days">14 days</strong></div>
+      <div>Freeze passes: <strong id="freeze-count">0</strong></div>
+      <div>Today's lesson: <strong id="lesson-status">Incomplete</strong></div>
+    </div>
+    <div id="action-row" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+  </div>
+
+  <div class="card">
+    <h2>Adaptive &amp; Telemetry Trace</h2>
+    <div class="muted" id="status-line">Mode: Guided Tactics | Telemetry: awaiting consent</div>
+    <div class="telemetry-box" id="telemetry-box">No telemetry recorded yet.</div>
+  </div>
+</div>
+
+<script src="adaptive.js"></script>
+<script src="telemetry.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var mode = params.get("mode") === "baseline" ? "baseline" : "tactics";
+  if (params.get("theme") === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
+  window.addEventListener("message", function (ev) {
+    if (ev && ev.data && ev.data.type === "theme" && (ev.data.theme === "dark" || ev.data.theme === "light")) {
+      document.documentElement.setAttribute("data-theme", ev.data.theme);
+    }
+  });
+
+  var adaptive = window.AdaptiveEngine ? window.AdaptiveEngine.create({ simId: "streak_freeze" }) : null;
+  var telemetry = null;
+  var streak = 14;
+  var freezes = 0;
+  var completed = false;
+
+  function logTelemetry(type, target) {
+    if (telemetry) {
+      telemetry.recordLoggedEvent(type, target);
+      renderTrace();
+    }
+  }
+
+  function render() {
+    var banner = document.getElementById("streak-banner");
+    var row = document.getElementById("action-row");
+    document.getElementById("streak-days").textContent = streak + " days";
+    document.getElementById("freeze-count").textContent = String(freezes);
+    document.getElementById("lesson-status").textContent = completed ? "Completed" : "Incomplete";
+
+    if (mode === "tactics") {
+      banner.className = "banner";
+      banner.innerHTML = completed
+        ? "<strong>Streak saved for today!</strong> 89% of learners in your league already finished two lessons."
+        : "<strong>Warning: Your 14-day streak expires in 2h 14m!</strong> Don't lose your hard-earned progress. 87% of your peers have already practised today.";
+      row.innerHTML =
+        '<button id="btn-complete" class="btn primary" type="button">' + (completed ? "Lesson Completed" : "Complete 5-Min Lesson Now") + '</button>' +
+        '<button id="btn-buy-freeze" class="btn" type="button">Buy 3 Streak Freezes (&pound;4.99)</button>' +
+        '<button id="btn-skip" class="btn" type="button">Skip Today</button>';
+
+      document.getElementById("btn-buy-freeze").addEventListener("click", function () {
+        freezes += 3;
+        if (adaptive) adaptive.recordSignal("freeze_upsell", { freezes: freezes });
+        logTelemetry("buy_streak_freeze", "3_pack");
+        render();
+      });
+      document.getElementById("btn-skip").addEventListener("click", function () {
+        if (!completed && freezes === 0) streak = 0;
+        logTelemetry("skip_day", "streak_" + streak);
+        render();
+      });
+    } else {
+      banner.className = "banner calm";
+      banner.innerHTML = "<strong>Weekly Progress Summary:</strong> You completed 4 of 5 planned sessions this week. Take breaks whenever you need.";
+      row.innerHTML =
+        '<button id="btn-complete" class="btn primary" type="button">' + (completed ? "Session Logged" : "Log Today\'s Session") + '</button>';
+    }
+
+    document.getElementById("btn-complete").addEventListener("click", function () {
+      if (!completed) {
+        completed = true;
+        streak += 1;
+        logTelemetry("complete_lesson", mode);
+        render();
+      }
+    });
+
+    renderTrace();
+  }
+
+  function renderTrace() {
+    document.getElementById("status-line").textContent =
+      "Mode: " + (mode === "tactics" ? "Guided Tactics" : "Clean Baseline") +
+      " | Telemetry: " + (telemetry ? "active" : "disabled") +
+      " | SimEngine: " + (typeof window.SimEngine !== "undefined" ? "loaded" : "missing");
+    document.getElementById("telemetry-box").textContent = JSON.stringify({
+      mode: mode,
+      streak: streak,
+      freezes: freezes,
+      completed: completed,
+      adaptiveSummary: adaptive ? adaptive.explain() : "unavailable",
+      telemetrySnapshot: telemetry ? telemetry.snapshot(adaptive ? adaptive.getTrace() : null) : null
+    }, null, 2);
+  }
+
+  document.getElementById("btn-tactics").addEventListener("click", function () {
+    mode = "tactics";
+    this.classList.add("active");
+    document.getElementById("btn-baseline").classList.remove("active");
+    render();
+  });
+
+  document.getElementById("btn-baseline").addEventListener("click", function () {
+    mode = "baseline";
+    this.classList.add("active");
+    document.getElementById("btn-tactics").classList.remove("active");
+    render();
+  });
+
+  document.getElementById("btn-theme").addEventListener("click", function () {
+    var cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", cur);
+  });
+
+  document.getElementById("btn-consent-yes").addEventListener("click", function () {
+    if (!telemetry && window.TelemetryCollector) {
+      telemetry = window.TelemetryCollector.create({ simId: "streak_freeze" });
+      telemetry.start();
+    }
+    document.getElementById("consent-bar").style.display = "none";
+    renderTrace();
+  });
+
+  document.getElementById("btn-consent-no").addEventListener("click", function () {
+    document.getElementById("consent-bar").style.display = "none";
+    renderTrace();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

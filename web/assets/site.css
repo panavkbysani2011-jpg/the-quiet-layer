@@ -1,0 +1,576 @@
+/* =====================================================================
+   The Quiet Layer. Design system, W6.
+   Two themes are two sets of the same tokens. A theme is the swap of
+   the tokens, not a filter. The chrome themes; the sim does not.
+   ===================================================================== */
+
+:root{
+  color-scheme: light;
+  /* light, the paper */
+  --bg:#faf7f2;
+  --raised:#fdfbf4;
+  --ink:#4a453d;
+  --head:#1a1815;
+  --muted:#8a8175;
+  --rule:#e2dbcf;
+  --hot:#c2410c;
+  --cool:#0d7a6f;
+  --amber:#a16207;
+  --sim:#eef1f5;
+
+  /* washes, 3 to 5 percent, tint system. No new hues, only dilutions. */
+  --tint-hot:rgba(194,65,12,.05);
+  --tint-cool:rgba(13,122,111,.05);
+  --tint-amber:rgba(161,98,7,.05);
+
+  /* the three faces */
+  --serif:"Playfair Display",Georgia,"Times New Roman",serif;
+  --sans:"Inter","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","Courier New",monospace;
+
+  /* the grid */
+  --gutter:72px;
+  --sidebar:240px;
+  --section:96px;
+  --maxread:68ch;
+
+  --corner:4px;
+  --ease-out:cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+[data-theme="dark"]{
+  color-scheme: dark;
+  /* dark, the one that reads. Not black, the eye strain rule. */
+  --bg:#16130f;
+  --raised:#1f1b16;
+  --ink:#d8d0c2;
+  --head:#ece5d8;
+  --muted:#9a9284;
+  --rule:#332e27;
+  --hot:#e06730;
+  --cool:#3fae9f;
+  --amber:#c78a1e;
+  --sim:#eef1f5;
+
+  --tint-hot:rgba(224,103,48,.09);
+  --tint-cool:rgba(63,174,159,.09);
+  --tint-amber:rgba(199,138,30,.09);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+/* ----------------------------------------------------------------
+   type roles. Inter is the body, the serif is the display, mono is
+   the number. The fourth face is not here, that is everywhere.
+---------------------------------------------------------------- */
+h1,h2,h3{font-family:var(--serif);color:var(--head);font-weight:400;letter-spacing:-.01em}
+h1{font-size:clamp(40px,6vw,56px);line-height:1.05;margin:0 0 18px}
+h2{font-family:var(--sans);font-size:15px;font-weight:600;text-transform:uppercase;
+   letter-spacing:.13em;color:var(--muted);border-top:1px solid var(--rule);
+   padding-top:14px;margin:0}
+h3{font-size:24px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 16px;max-width:var(--maxread)}
+a{color:inherit;text-underline-offset:3px}
+h1,h2,h3,section[id]{scroll-margin-top:84px}
+
+.serif{font-family:var(--serif)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.hot{color:var(--hot)}
+.cool{color:var(--cool)}
+.amber{color:var(--amber)}
+.muted{color:var(--muted)}
+.lead{font-size:19px;line-height:1.6;color:var(--head);max-width:60ch}
+.kicker{font-size:13px;text-transform:uppercase;letter-spacing:.18em;color:var(--muted);font-weight:600;margin:0 0 18px}
+
+/* the number set as a ledger. mono, tabular, no count up, no fade. */
+.figrow{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);
+  border:1px solid var(--rule);margin:32px 0}
+.fig{background:var(--bg);padding:20px 18px}
+.fig b{display:block;font-family:var(--serif);font-size:34px;line-height:1;color:var(--head);font-weight:400}
+.fig .n{display:block;font-family:var(--mono);font-size:30px;line-height:1;color:var(--head)}
+.fig span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-top:9px;line-height:1.4}
+.fig.hole b,.fig.hole .n{color:var(--hot)}
+
+/* the fact cells are links, not divs. A big number is an invite to
+   its page, and an invite that does nothing is the thing the owner
+   called out. Each figure goes to the page its data lives on. The
+   hover is the T71 hairline, one pixel inset, no lift. */
+a.fig{display:block;text-decoration:none;color:inherit}
+a.fig:hover{outline:1px solid var(--muted);outline-offset:-1px;transition:outline-color .15s}
+@media (prefers-reduced-motion:reduce){a.fig:hover{transition:none}}
+
+/* ----------------------------------------------------------------
+   the card. A specimen, same anatomy on every page. Corner 4px,
+   one hairline, no shadow. 4px is the maximum on the site.
+---------------------------------------------------------------- */
+.card{
+  display:block;
+  text-decoration:none;
+  background:var(--raised);
+  border:1px solid var(--rule);
+  border-radius:var(--corner);
+  padding:12px;
+  position:relative;
+}
+.card .top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:20px}
+.card .grp{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.card .nm{font-family:var(--sans);font-size:20px;line-height:1.2;color:var(--head);font-weight:600;margin:10px 0 4px}
+.card .nm.serif{font-family:var(--serif);font-weight:400}
+.card .ln{font-size:15px;line-height:1.5;color:var(--ink);max-width:52ch}
+.card .num{font-family:var(--mono);font-size:14px;color:var(--head);text-align:right;float:right}
+.card .badge{position:absolute;top:12px;right:12px;width:16px;height:16px}
+/* the company badge corner. 16px, one stroke weight, the specimen rule. */
+.card .cbadge{position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:5px}
+.card .cbadge i{width:16px;height:16px;border:1px solid var(--head);border-radius:2px;
+  font:600 8px/14px var(--mono);font-style:normal;text-align:center;color:var(--head);flex:none}
+.card .cbadge b{font-family:var(--mono);font-size:13px;color:var(--muted);font-weight:600}
+.card .cbadge .sq{width:7px;height:7px}
+.card.has-corner .top{padding-right:88px}
+
+/* tint by state. The interface card takes the strongest wash. */
+.card .wash-hot{background:var(--tint-hot)}
+.card .wash-cool{background:var(--tint-cool)}
+.card .wash-amber{background:var(--tint-amber)}
+.tint-hot{background:var(--tint-hot)}
+.tint-cool{background:var(--tint-cool)}
+.tint-amber{background:var(--tint-amber)}
+
+/* the state square, the only filled shape on the X ray. 8px. */
+.sq{width:8px;height:8px;display:inline-block;flex:none}
+.sq.cool{background:var(--cool)}
+.sq.hot{background:var(--hot)}
+.sq.paper{background:var(--bg);border:1px solid var(--rule)}
+.sq.muted{background:var(--muted)}
+.sq.amber{background:var(--amber)}
+
+/* hover. The hairline darkens ten percent, no lift, no shadow, T71. */
+.card.hoverable:hover{border-color:var(--muted);transition:border-color .15s}
+@media (prefers-reduced-motion:reduce){.card.hoverable:hover{transition:none}}
+
+/* ----------------------------------------------------------------
+   masthead. name in display serif, four nav links, square theme
+   toggle. Not a pill, not a sliding switch.
+---------------------------------------------------------------- */
+.masthead{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:20px var(--gutter);border-bottom:1px solid var(--rule);
+  position:sticky;top:0;background:var(--bg);z-index:20;
+}
+.masthead .name{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--head);letter-spacing:-.01em;text-decoration:none}
+.masthead .name small{display:block;font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted);margin-top:2px}
+nav.main{display:flex;align-items:center;gap:4px}
+nav.main a{
+  font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;
+  padding:8px 14px;border-radius:var(--corner);border:1px solid transparent;
+}
+nav.main a.on{color:var(--head);border-color:var(--rule);background:var(--raised)}
+.toggle{
+  width:40px;height:40px;border:1px solid var(--rule);border-radius:var(--corner);
+  background:var(--raised);color:var(--head);cursor:pointer;display:grid;place-items:center;
+  font-family:var(--mono);font-size:13px;font-weight:600;padding:0;
+}
+.toggle:hover{border-color:var(--muted)}
+
+/* the nav is five items. The owner's 1 November ask: there was no
+   home in the bar, and the missing home was the item. The four item
+   rule is broken on purpose, and it is written down here so it is
+   not treated as a regression by the next pass. */
+
+/* ----------------------------------------------------------------
+   page layout. content, and an optional 240px sidebar on the right.
+   A sidebar lists what is on the page. It does not link to what is
+   not. That is the whole difference between a section and clutter.
+---------------------------------------------------------------- */
+/* the app shell. Main, an optional 240px sidebar, the masthead and
+   footer spanning both. A sidebar lists what is on the page. It does
+   not link to what is not. */
+.app{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) var(--sidebar);
+  gap:0 64px;
+  max-width:1240px;margin:0 auto;
+  align-items:start;
+}
+.app > .masthead,.app > footer.foot{grid-column:1 / -1}
+.app > main{padding:48px var(--gutter) var(--section)}
+.app > .side{padding:48px 0 0}
+.app.nowide,.app.center{grid-template-columns:minmax(0,1fr)}
+.app.center > main{max-width:1120px;margin:0 auto}
+.app.wide{grid-template-columns:minmax(0,1fr) var(--sidebar)}
+/* grid items default to min-width:auto, which lets the track inflate
+   to the content's min-content width and the page overflow, T76. */
+.app > main,.app > .side{min-width:0}
+
+main h2{margin:56px 0 18px}
+main > section{margin-bottom:var(--section)}
+
+aside.side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto}
+.side .shead{font-size:13px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);
+  font-weight:600;margin:20px 0 8px}
+.side .shead:first-child{margin-top:0}
+.side ol,.side ul{list-style:none;margin:0}
+.side ol{counter-reset:s 0}
+.side li{font-size:13.5px;color:var(--muted);padding:7px 0;line-height:1.35}
+.side li a{color:var(--muted);text-decoration:none;border-bottom:1px solid transparent}
+.side li a:hover{color:var(--head)}
+.side li.cur{color:var(--head);font-weight:500}
+.side li.cur a{color:var(--head);border-color:var(--head)}
+.side li .n{font-family:var(--mono);font-size:13px;color:var(--muted);margin-right:8px}
+.side li .sq{margin-right:8px;vertical-align:baseline}
+
+/* the mobile collapsing section list */
+@media (max-width:960px){
+  :root{--gutter:20px}
+  .app,.app.wide{grid-template-columns:minmax(0,1fr);gap:24px}
+  /* the masthead is a flex row. On 375 the name, the four links and
+     the toggle do not fit, so it wraps: the links drop under the name
+     and the toggle stays square in the corner. */
+  .masthead{flex-wrap:wrap;gap:10px}
+  .masthead .name{min-width:0}
+  /* the masthead wraps nav.main cleanly under 960 so six links never
+     overflow a 375px viewport while staying readable at 13px. */
+  nav.main{order:3;flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;gap:4px 2px}
+  nav.main a{font-size:13px;padding:6px 6px}
+  .toggle{order:2;margin-left:auto}
+  .app > main,.app > .side{padding:24px 20px 40px}
+  .app > .side{order:-1}
+  aside.side{position:static;max-height:none;
+    border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);padding:14px}
+  .masthead{padding:14px 20px}
+  .masthead .name{font-size:20px}
+  .figrow{grid-template-columns:repeat(2,1fr)}
+  /* the lab hub stacks: the group list on top, the card below */
+  .lab .grid{grid-template-columns:1fr;gap:24px}
+  .ledger .row,.card .row{grid-template-columns:1fr}
+  .ledger .row .v{text-align:left;margin-top:4px}
+}
+/* at 375 the fact row stays 2 wide. Four single columns make the home
+   run over the T41 two-viewport budget; two columns with two rows does
+   not, and the 11px labels still fit the 175px cells. */
+@media (max-width:520px){.figrow{grid-template-columns:repeat(2,1fr)}}
+
+/* ----------------------------------------------------------------
+   home, one job per block, five blocks. Anti clutter budget.
+---------------------------------------------------------------- */
+.home{max-width:1000px;margin:0 auto}
+/* the five second rule: what this is, why it matters, and what it
+   does all land inside the first viewport. The three answers are the
+   thesis, the facts, and the entries, and this spacing keeps them
+   there. */
+.home .kicker{margin-bottom:14px}
+.home .thesis{
+  border-left:2px solid var(--hot);padding:6px 0 6px 24px;margin:22px 0;
+  font-family:var(--serif);font-size:clamp(24px,3.2vw,32px);line-height:1.35;color:var(--head);max-width:22ch}
+.home .lead{margin-top:14px;font-size:14px}
+.figrow{margin:20px 0}
+.fig{padding:14px 16px}
+.fig .n{font-size:24px}
+.fig b{font-size:28px}
+.entries{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);
+  border:1px solid var(--rule);margin:26px 0}
+.entries .card{background:var(--bg)}
+.entries .card .nm{font-size:18px}
+.entries .card .ln{color:var(--muted);font-size:14px;margin:0}
+.entries .card a{display:block;text-decoration:none}
+.home .ledger+.ledger{margin-top:24px}
+@media (max-width:760px){.entries{grid-template-columns:1fr}}
+
+/* ----------------------------------------------------------------
+   the method grid, the catalog. The specimen card in a two-column
+   grid, grouped under the six layer headings, and a filter row that
+   is also the address. One card, one click, the whole card is the
+   link. The row of 138 is gone; it is six short sections instead.
+----------------------------------------------------------------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+.chip{
+  font-family:var(--sans);font-size:13px;font-weight:500;color:var(--muted);
+  background:transparent;border:1px solid var(--rule);border-radius:var(--corner);
+  padding:6px 12px;cursor:pointer;
+}
+.chip.on{color:var(--head);border-color:var(--muted);background:var(--raised)}
+.msec{margin:32px 0}
+.mhead{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.13em;
+  color:var(--muted);border-top:1px solid var(--rule);padding-top:14px;margin:0}
+.mhead .mono{margin-left:8px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);
+  border:1px solid var(--rule);margin-top:16px}
+.mcard{background:var(--bg);display:block;text-decoration:none}
+.mcard .top{min-height:16px}
+.mcard .ln{font-size:13px;color:var(--muted);margin:0;line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mcard .cfoot{display:flex;align-items:center;gap:8px;margin-top:12px}
+.msec[hidden]{display:none}
+
+/* the method entry. The section the page is made of. One rule for
+   every section heading, the field pair, and the reading width. The
+   side panel is gone from this page, so nothing competes with the
+   main column for the width. */
+.csec{margin:32px 0;max-width:var(--maxread)}
+.chead{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.13em;
+  color:var(--muted);border-top:1px solid var(--rule);padding-top:14px;margin:0 0 16px}
+.cfield{padding:14px 0;border-bottom:1px solid var(--rule)}
+.cfield:last-child{border-bottom:0}
+.cfield .ck{font-family:var(--mono);font-size:13px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--muted);font-weight:600;padding-bottom:6px}
+.cfield .cv{font-size:15px;line-height:1.6;color:var(--ink)}
+.cfield .cv p{margin:6px 0 0}
+@media (max-width:520px){
+  .csec{margin:24px 0}
+  .cfield .ck{letter-spacing:.06em}
+}
+@media (max-width:520px){
+  .mgrid{grid-template-columns:1fr}
+  .chips{margin:16px 0}
+  .msec{margin:20px 0}
+}
+
+/* the table, house style, matching the catalogue build. Numbered
+   columns right aligned and tabular, so a figure reads as measured. */
+main table{border-collapse:collapse;width:100%;margin:20px 0;font-size:14px}
+main th{font-size:13px;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);font-weight:600;
+  text-align:left;padding:0 10px 9px 0;border-bottom:1px solid var(--rule)}
+main td{padding:10px 10px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink)}
+main td.y{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--head);text-align:right}
+main th:nth-child(n+3){text-align:right}
+
+.ledger{border:1px solid var(--rule);background:var(--raised);padding:22px;border-radius:var(--corner)}
+.ledger .row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:baseline;
+  padding:12px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.ledger .row:last-child{border-bottom:0}
+.ledger .row .v{font-family:var(--mono);font-size:15px;color:var(--head);text-align:right}
+.ledger .row .cap{color:var(--muted);font-size:13px}
+
+/* ----------------------------------------------------------------
+   the lab hub. Left sidebar the groups, right the selected card.
+   Hick. One decision per layer.
+---------------------------------------------------------------- */
+.lab .grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;align-items:start}
+.lab .list{border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);overflow:hidden}
+.labSearch{padding:10px 12px;border-bottom:1px solid var(--rule);background:var(--bg)}
+.labSearch input{width:100%;padding:7px 10px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);color:var(--head);font:inherit;font-size:13px}
+.armToggle{display:inline-flex;gap:6px;margin:10px 0 14px}
+.mfilter{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.mfilter input{flex:1 1 220px;max-width:320px;padding:8px 11px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);color:var(--head);font:inherit;font-size:14px}
+.lab .ghead{font-size:13px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);
+  font-weight:700;padding:10px 14px;border-bottom:1px solid var(--rule);
+  display:flex;align-items:center;gap:8px;background:var(--bg)}
+.lab .row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+  padding:10px 14px;border-bottom:1px solid var(--rule);cursor:pointer;text-decoration:none;
+  color:var(--ink)}
+.lab .row:last-child{border-bottom:0}
+.lab .row:hover{background:var(--tint-cool)}
+.lab .row.sel{background:var(--tint-cool);border-left:2px solid var(--cool)}
+.lab .row .nm{font-size:14.5px;font-weight:500;color:var(--head)}
+.lab .row .task{font-size:13px;color:var(--muted);grid-column:2}
+.lab .row .dur{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.lab .row .sq{grid-row:span 2;align-self:start;margin-top:4px}
+.lab .row .add{font-family:var(--mono);font-size:13px;color:var(--amber);text-transform:uppercase;letter-spacing:.06em}
+/* the row is a button now, not a link, because a pick is an action,
+   not a page. The reset keeps the house grid; the hover is the same
+   cool tint, and the selected row is the two-pixel cool rule. */
+.lab .row{width:100%;text-align:left;background:transparent;border:0;font:inherit;
+  color:inherit;box-sizing:border-box}
+.lab .row.addrow{opacity:.6}
+/* the detail panel. A slot per opened sim, kept hidden, so a switch
+   shows the slot, it does not reload the frame. The frame is the
+   specimen; the strip below it is the numbered screens, the same as
+   the /sim/:id sidebar, moved into the panel so the page holds both. */
+#labDetail{min-width:0}
+/* the two panels own their scroll, the owner's 3 November ask. When
+   the grid is side by side (961 and up) the list and the running sim
+   each scroll inside themselves, so picking the last row, ticket,
+   does not send the page back to the top. Below 961 the panels
+   stack and the page scroll returns, the single column rule. */
+@media (min-width:961px){
+  .lab .list{max-height:calc(100vh - 200px);overflow-y:auto;overscroll-behavior:contain;position:sticky;top:84px}
+}
+.lab.collapsed .grid{grid-template-columns:minmax(0,1fr);gap:0}
+.lab.collapsed .list{display:none}
+.simSlot:fullscreen,.simSlot:-webkit-full-screen{background:var(--bg);padding:20px;overflow-y:auto}
+.simSlot:fullscreen .simframe,.simSlot:-webkit-full-screen .simframe{height:calc(100vh - 140px)}
+.simSlot h2{font-family:var(--serif);font-size:24px;font-weight:400;color:var(--head);margin:8px 0}
+.simframe{width:100%;height:600px;border:1px solid var(--rule);border-radius:4px;
+  background:var(--sim);display:block}
+.simctas{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+.simScr{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:24px;padding-top:14px;
+  border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+.simScr .mono{color:var(--head);margin-right:6px;font-size:13px}
+@media (max-width:520px){
+  .simframe{height:480px}
+  .lab .grid{grid-template-columns:1fr;gap:24px}
+}
+
+/* ----------------------------------------------------------------
+   buttons. one filled button per page, Hick. 44px minimum, Fitts.
+---------------------------------------------------------------- */
+.btn{
+  font-family:var(--sans);font-size:15px;font-weight:600;
+  background:var(--head);color:var(--bg);border:1px solid var(--head);
+  padding:0 22px;height:48px;min-height:44px;border-radius:var(--corner);cursor:pointer;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:hover{background:var(--ink)}
+.btn.ghost{background:transparent;color:var(--head);border-color:var(--rule)}
+.btn.ghost:hover{border-color:var(--muted);background:transparent}
+.btn.hot{background:var(--hot);border-color:var(--hot);color:#fff}
+.btn:disabled{background:var(--muted);border-color:var(--muted);cursor:not-allowed}
+.btn.tall{height:56px}
+
+/* the form. Two fields at most on login. Keyboard never covers. */
+.field{margin:14px 0}
+.field label{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--muted);font-weight:600;margin-bottom:6px}
+.field input{width:100%;font:400 15px var(--sans);color:var(--head);background:var(--bg);
+  border:1px solid var(--rule);border-radius:var(--corner);padding:12px;outline:none}
+.field input:focus{border-color:var(--cool);box-shadow:0 0 0 2px var(--tint-cool)}
+
+/* the account page. One centered column: the kicker, the h1, the card and
+   the note all share it, so nothing on the page is off axis. */
+.account{max-width:380px;margin:0 auto}
+
+/* ----------------------------------------------------------------
+   footer. four links, one line.
+---------------------------------------------------------------- */
+footer.foot{
+  border-top:1px solid var(--rule);margin-top:var(--section);
+  padding:24px var(--gutter);display:flex;flex-wrap:wrap;gap:16px;
+  justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);
+}
+footer.foot .line{font-family:var(--mono);font-size:13px}
+footer.foot nav{display:flex;gap:14px;flex-wrap:wrap}
+footer.foot a{color:var(--muted);text-decoration:none}
+footer.foot a:hover{color:var(--head)}
+
+/* ----------------------------------------------------------------
+   404. the three routes, in house style.
+---------------------------------------------------------------- */
+.no404{text-align:center;padding:64px 0}
+.no404 .big{font-family:var(--serif);font-size:72px;color:var(--muted);line-height:1}
+
+/* the focus ring, T3. 2px, offset, never removed. */
+:focus-visible{outline:2px solid var(--cool);outline-offset:2px;border-radius:var(--corner)}
+
+/* the reduced motion crossfade is the only load motion, 200ms with a
+   4px rise. Under reduced motion it is instant. */
+@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.app.swap{animation:rise .2s ease both}
+@media (prefers-reduced-motion:reduce){.app.swap{animation:none}}
+
+/* mobile overrides, last, so they beat the base rules above.
+   The earlier media block sits before the .lab base rule and loses
+   the cascade, T76. */
+/* mobile compression, <520. The home at 375 measured 2.56 viewports
+   tall at the desktop rhythm; the T41 budget is two. The section gaps
+   drop 96 to 48 and 24 to 16, the ledger breathes less, the fact cells
+   thin out. Nothing on the page loses its block. */
+@media (max-width:520px){
+  .home .kicker{margin-bottom:8px}
+  .home .thesis{margin:12px 0;padding-left:16px}
+  .figrow{margin:12px 0}
+  .fig{padding:10px 12px}
+  .entries{margin:14px 0}
+  /* the T69 sweep lifted the fact labels to 13px, and home at 375 ran
+     back over the T41 two-viewport budget by a hair. The margin trim
+     here gives it back; it is spacing, not type, so the 13px floor
+     the sweep set stays whole. */
+  .home .ledger{padding:12px}
+  .home .ledger+.ledger{margin-top:16px}
+  .home .ledger .row{padding:10px 0}
+  /* the three home entry cards, the biggest single block on the page
+     at 375. Tighter padding and type keeps them on the budget without
+     losing the specimen anatomy. Scoped to .home, so the two other
+     .entries grids (lab, scores) keep their spacing. */
+  .home .entries{margin:16px 0}
+  .home .entries .card{padding:10px 12px}
+  .home .entries .card .nm{font-size:15px;margin:8px 0 3px}
+  .home .entries .card .ln{font-size:13px}
+}
+
+@media (max-width:960px){
+  .lab .grid{grid-template-columns:minmax(0,1fr);gap:24px}
+  .entries{grid-template-columns:1fr}
+  /* the card grids that are set inline in the app (badges, company
+     cards, scorecard) hold their column count from an inline style,
+     so a class rule would not reach them. The attribute selector
+     does, and it keeps the card min-content from forcing a 23px
+     overflow at 375. T76. */
+  main div[style*="grid-template-columns:repeat(3"]{grid-template-columns:1fr !important}
+  main div[style*="grid-template-columns:repeat(2"]{grid-template-columns:1fr !important}
+  main div[style*="grid-template-columns:auto 1fr"]{grid-template-columns:1fr !important}
+  /* the footer. Under 960 the 96px section gap sits on top of main's own
+     40px bottom padding, so home runs over the T41 two-viewport budget.
+     Drop the margin to zero: main's 40px bottom padding is the only gap,
+     and the footer hugs the content instead of floating a screen below it.
+     Lives in this block, the last one, so it beats the footer base rule
+     above on source order. */
+  footer.foot{margin-top:0;padding:20px}
+}
+
+/* Theme swap: suppress transitions so tokens flip cleanly */
+html.theme-swapping *,html.theme-swapping *::before,html.theme-swapping *::after{transition:none !important}
+
+/* High contrast & reduced motion modes */
+[data-contrast="high"]{
+  --ink:#1a1815;
+  --head:#000000;
+  --muted:#4a453d;
+  --rule:#8a8175;
+}
+[data-theme="dark"][data-contrast="high"]{
+  --ink:#f5f2eb;
+  --head:#ffffff;
+  --muted:#d8d0c2;
+  --rule:#8a8175;
+}
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after{
+  animation-duration:0.01ms !important;
+  animation-iteration-count:1 !important;
+  transition-duration:0.01ms !important;
+  scroll-behavior:auto !important;
+}
+
+/* Tactile press feedback & hover-only highlights */
+button:active,.btn:active,.toggle:active,.pill:active,.a11y-btn:active{transform:scale(0.97);transition:transform 0.1s var(--ease-out)}
+@media (hover:hover){
+  .card.hoverable:hover{border-color:var(--muted);transition:border-color .15s var(--ease-out)}
+  .entries .card:hover{border-color:var(--muted)}
+}
+.entries .card{text-decoration:none}
+
+/* Accessibility & Account header controls */
+.header-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.a11y-bar{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--rule);border-radius:var(--corner);padding:2px 4px;background:var(--raised)}
+.a11y-btn{background:transparent;border:0;color:var(--muted);font-family:var(--mono);font-size:13px;padding:4px 6px;border-radius:3px;cursor:pointer;line-height:1}
+.a11y-btn[aria-pressed="true"],.a11y-btn.on{background:var(--tint-cool);color:var(--cool);font-weight:600}
+
+/* Chart.js & Observable Plot containers */
+.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.chart-card{background:var(--raised);border:1px solid var(--rule);border-radius:var(--corner);padding:16px;min-width:0}
+.chart-card h3{font-family:var(--sans);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
+.chart-wrap{position:relative;height:260px;width:100%}
+.plot-wrap{width:100%;overflow-x:auto}
+.plot-wrap svg{max-width:100%;height:auto;display:block;font-family:var(--sans)}
+@media (max-width:760px){.chart-grid{grid-template-columns:1fr}}
+
+/* 3-column Seller / Buyer / Author comparison cards */
+.cmp-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.cmp-card{border:1px solid var(--rule);border-radius:var(--corner);padding:14px}
+.cmp-card.seller{background:var(--tint-cool);border-color:var(--cool)}
+.cmp-card.buyer{background:var(--tint-amber);border-color:var(--amber)}
+.cmp-card.author{background:var(--tint-hot);border-color:var(--hot)}
+.cmp-card .cmp-lbl{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px;display:block}
+@media (max-width:760px){.cmp-grid-3{grid-template-columns:1fr}}

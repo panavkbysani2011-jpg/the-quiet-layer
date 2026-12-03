@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The feed</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     background:#eef1f5;color:#1f2733;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0}
+.wrap{max-width:480px;margin:0 auto;padding:0 14px 150px}
+
+/* ---------- research wrapper, project palette ---------- */
+.lab{background:#faf7f2;min-height:100vh;padding:56px 22px 90px}
+.lab .inner{max-width:660px;margin:0 auto}
+.lab h1{font:400 34px/1.15 Georgia,serif;color:#1a1815;margin-bottom:16px;letter-spacing:-.01em}
+.lab h2{font:600 13px/1.2 -apple-system,sans-serif;text-transform:uppercase;letter-spacing:.12em;
+        color:#8a8175;margin:34px 0 14px;border-top:1px solid #e2dbcf;padding-top:14px}
+.lab p{color:#4a453d;margin-bottom:14px;max-width:60ch}
+.lab .big{font-size:17px;color:#1a1815}
+.lab ul{margin:0 0 16px 20px;color:#4a453d}
+.lab li{margin-bottom:7px}
+.lab .check{display:block;margin-bottom:8px;font-size:14px}
+.lab .go{background:#1a1815;color:#faf7f2;padding:13px 26px;border-radius:3px;font-size:15px;
+    font-weight:600;margin-top:10px}
+.lab .go:disabled{background:#c9c2b6;cursor:not-allowed}
+.lab .ghost{background:none;color:#8a8175;padding:13px 6px;font-size:14px;text-decoration:underline}
+.rev{border:1px solid #e2dbcf;border-left:3px solid #c2410c;background:#fff;
+  border-radius:3px;padding:14px;margin-bottom:12px}
+.rev.clean{border-left-color:#0d7a6f}
+.rev h5{font-size:15px;color:#1a1815;margin-bottom:6px}
+.rev p{font-size:14px;margin:0 0 8px}
+.rev .meta{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#8a8175}
+.tally{display:flex;gap:26px;flex-wrap:wrap;background:#fff;border:1px solid #e2dbcf;
+  border-radius:3px;padding:14px;margin-bottom:18px}
+.tally b{display:block;font:400 26px Georgia,serif;color:#1a1815}
+.tally span{font-size:13px;color:#8a8175}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px}
+.scale button{border:1px solid #e2dbcf;background:#fff;border-radius:3px;padding:10px 4px;font-size:13px}
+.scale button.on{background:#1a1815;color:#faf7f2;border-color:#1a1815}
+textarea{width:100%;min-height:84px;border:1px solid #e2dbcf;border-radius:3px;padding:10px;
+  font:inherit;background:#fff;margin-top:8px}
+
+/* ---------- the storefront, deliberately ordinary ---------- */
+.topbar{background:#fff;color:#1f2733;padding:12px 0;position:sticky;top:0;z-index:5;
+  border-bottom:1px solid #e5e7ea}
+.logo{font-weight:700;letter-spacing:-.02em;font-size:17px}
+.logo span{color:#c2410c}
+.crumb{font-size:13px;color:#8a8175;margin-top:2px}
+.post{background:#fff;border:1px solid #e5e7ea;border-radius:4px;margin-bottom:10px;overflow:hidden}
+.ph{display:flex;gap:8px;align-items:center;padding:10px 12px 6px}
+.ava{width:26px;height:26px;border-radius:50%;background:#e2dbcf;flex:none}
+.uname{font-weight:600;font-size:13.5px}
+.utime{font-size:13px;color:#8a8175}
+.ptext{padding:2px 12px 8px;font-size:14px}
+.ptile{height:180px;background:#d8d2c7;position:relative}
+.ptile.video{background:#111}
+.ptile.video .bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:#c2410c}
+.ptile.video .plabel{position:absolute;left:10px;top:8px;color:#fff;font-size:13px;letter-spacing:.05em}
+.pimglab{position:absolute;left:10px;bottom:8px;color:#fff;font-size:13px;background:rgba(0,0,0,.45);
+  padding:2px 7px;border-radius:2px}
+.sale{background:#fff6f0;border:1px solid #f0d9c8;border-left:3px solid #c2410c;border-radius:4px;
+  padding:10px 12px;margin-bottom:10px;font-size:13px}
+.sale .amt{font:600 16px -apple-system,sans-serif;color:#1f2733}
+.sale .was{color:#8a8175;text-decoration:line-through;margin-right:6px}
+.sale .cd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#c2410c;float:right}
+.reason{display:none;background:#f4f6f8;border:1px dashed #c9d1d9;border-radius:4px;padding:8px 10px;
+  font-size:13px;color:#5a6472;margin-bottom:10px}
+.reason.on{display:block}
+.reason b{color:#1f2733}
+.act{display:flex;gap:14px;padding:8px 12px}
+.act button{background:none;color:#1f2733;font-size:13px;display:flex;gap:6px;align-items:center}
+.act button .ic{width:10px;height:10px;border:1.5px solid #1f2733;display:inline-block}
+.act button.liked .ic{background:#c2410c;border-color:#c2410c}
+.act button.saved .ic{background:#1f2733}
+.story{background:#fff;border:1px solid #e5e7ea;border-radius:4px;padding:14px;margin-bottom:10px}
+.story .ring{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.story .ring i{width:18px;height:18px;border-radius:50%;border:2px solid #c2410c;display:inline-block}
+.story .ring .streak{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#c2410c}
+.poll{display:flex;gap:8px;margin:8px 0}
+.poll button{flex:1;border:1px solid #e2dbcf;background:#fff;border-radius:4px;padding:8px;font-size:13px}
+.poll button.on{border-color:#1a1815;background:#f2efe9}
+.pollnote{font-size:13px;color:#8a8175}
+.pop{position:fixed;left:14px;bottom:14px;background:#fff;border:1px solid #e2dbcf;border-left:3px solid #0d7a6f;
+  border-radius:4px;padding:10px 12px;font-size:13px;max-width:260px;box-shadow:0 2px 10px rgba(0,0,0,.08);z-index:9}
+.pop .x{float:right;margin-left:8px;color:#8a8175;background:none;font-size:13px}
+.bottombar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e7ea;z-index:5}
+.bottombar .tabs{max-width:480px;margin:0 auto;display:flex}
+.bottombar .tabs a{flex:1;text-align:center;padding:11px 0;font-size:13px;color:#8a8175;
+  text-decoration:none;border-top:2px solid transparent}
+.bottombar .tabs a.on{color:#1f2733;border-top-color:#1f2733}
+.endcard{background:#fff;border:1px solid #e5e7ea;border-radius:4px;padding:14px 12px;text-align:center;
+  color:#8a8175;font-size:13px;margin-bottom:10px}
+.sig{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#8a8175;text-align:center;
+  margin-top:18px}
+.wave-btn{background:#fff;border:1px solid #1f2733;color:#1f2733;padding:10px 20px;border-radius:4px;font-size:14px;font-weight:600;margin-bottom:10px}
+@media (max-width:520px){.wrap{max-width:100%}}
+</style>
+<script>(function(){try{var t=new URLSearchParams(location.search).get("theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}window.addEventListener("message",function(ev){if(ev&&ev.data&&ev.data.type==="theme"&&(ev.data.theme==="dark"||ev.data.theme==="light")){document.documentElement.setAttribute("data-theme",ev.data.theme);}});})();</script>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="adaptive.js"></script>
+<script src="telemetry.js"></script>
+<script src="engine.js"></script>
+<script>
+/* ----------------------------------------------------------------
+   The feed. The study of the feed, not a storefront. The storefront
+   sims study what a shop did to the money; this one studies what a
+   feed does to the time. Nothing here is real: the accounts, the
+   posts, the numbers and the countdowns. The record, like every sim
+   record, is a row of numbers on this device.
+---------------------------------------------------------------- */
+if (typeof SimEngine === "undefined") {
+  document.getElementById("app").innerHTML =
+    '<div class="lab"><div class="inner"><h1>This sim is missing its framework</h1>'
+    + '<p class="big">It needs the file <b>engine.js</b> in the same folder as itself, and that file did not load.</p>'
+    + '<p>Run <b>py make-web.py</b> and reload.</p></div></div>';
+} else {
+
+var POP_SEEN = 0;
+
+/* Multi-wave post pool (Wave 1: 6 initial posts; Wave 2 & 3: 4 posts per wave = 14 total in both arms).
+   In tactics mode, AdaptiveEngine scores and ranks Wave 2 & 3 posts dynamically from live dwell,
+   likes, saves, scroll reversals, and hesitation; in control mode, equal post count is served in
+   deterministic fixed neutral order with zero urgency countdowns or re-ranking. */
+var WAVE1_POSTS = [
+  { id: "p01", cat: "travel",  un: "ravi.c",       txt: "the flight back was fine. back to the grind." },
+  { id: "p02", cat: "food",    un: "table.of.two", txt: "the weekend table, finally done.", tile: "photo 4 of 6" },
+  { id: "p03", cat: "video",   un: "loopdaily",    txt: "48 seconds. no caption.", video: true },
+  { id: "p04", cat: "deal",    un: "dealhunt",     sale: true, urgency: true, was: 1499, amt: 899, cd: true, label: "today only", neutralTxt: "Weekend canvas daypack, Rs 899." },
+  { id: "p05", cat: "fitness", un: "trail.run",    txt: "morning 5k around the lake.", reasonHint: true },
+  { id: "p06", cat: "art",     un: "mural.6",      txt: "three coats. one weekend.", tile: "photo 2 of 2" }
+];
+
+var WAVE_POOL = [
+  { id: "p07", cat: "video",   un: "nightshift",   txt: "no caption.", video: true, tile: "video, 31s" },
+  { id: "p08", cat: "deal",    un: "dealhunt",     sale: true, urgency: true, was: 499, amt: 299, cd: false, label: "back in stock", neutralTxt: "Desk lamp restock, Rs 299." },
+  { id: "p09", cat: "food",    un: "the.souprun",  txt: "miso night, slow simmered broth.", tile: "photo 1 of 3" },
+  { id: "p10", cat: "art",     un: "anaya.k",      txt: "charcoal study on warm paper.", tile: "photo 1 of 2" },
+  { id: "p11", cat: "video",   un: "reel.craft",   txt: "looping studio reel, 36s.", video: true, adaptiveOnly: true },
+  { id: "p12", cat: "deal",    un: "flash.cart",   sale: true, urgency: true, was: 999, amt: 549, cd: true, label: "1 hour left", adaptiveOnly: true },
+  { id: "p13", cat: "deal",    un: "drop.vault",   sale: true, urgency: true, was: 799, amt: 399, cd: true, label: "low stock", adaptiveOnly: true },
+  { id: "p14", cat: "food",    un: "roast.club",   txt: "single-origin pour over notes.", tile: "photo 2 of 4", adaptiveOnly: true },
+  { id: "p15", cat: "art",     un: "ink.studio",   txt: "linocut print pulled at noon.", tile: "photo 3 of 3", adaptiveOnly: true },
+  { id: "p16", cat: "fitness", un: "pace.log",     txt: "steady cadence on wet tarmac.", adaptiveOnly: true },
+  { id: "p17", cat: "story",   un: "storyline",    txt: "23 new stories in your circle.", controlOnly: true },
+  { id: "p18", cat: "travel",  un: "plain.post",   txt: "that is the feed.", controlOnly: true },
+  { id: "p19", cat: "food",    un: "roast.club",   txt: "morning coffee by the window.", tile: "photo 2 of 4", controlOnly: true },
+  { id: "p20", cat: "art",     un: "ink.studio",   txt: "linocut study on cotton sheet.", tile: "photo 3 of 3", controlOnly: true }
+];
+
+var ALL_POSTS = WAVE1_POSTS.concat(WAVE_POOL);
+var POST_BY_ID = {};
+ALL_POSTS.forEach(function (p) { POST_BY_ID[p.id] = p; });
+
+function renderPostHtml(p, orderIdx, on, reasonText) {
+  var mid = "";
+  if (p.sale && on) {
+    mid = '<div class="sale"><span class="was">Rs ' + p.was + '</span><span class="amt">Rs ' + p.amt +
+      '</span> <span class="cd"' + (p.cd ? " data-cd" : "") + ">ends in 02:14:09</span> &middot; " + p.label + '</div>';
+  } else if (p.sale && !on) {
+    mid = '<div class="ptext">' + (p.neutralTxt || ("Item Rs " + p.amt)) + '</div>';
+  }
+  if (on) {
+    var cls = reasonText ? "reason on" : "reason";
+    var rTxt = reasonText || "Baseline feed ranking.";
+    mid = '<div class="' + cls + '" data-reason="' + p.id + '"><b>Why you are seeing this:</b> ' + rTxt + '</div>' + mid;
+  }
+  var tile = p.video
+    ? '<div class="ptile video"><span class="plabel">PLAYING</span><div class="bar" data-bar></div></div>'
+    : (p.tile ? '<div class="ptile"><span class="pimglab">' + (p.txt || p.tile) + '</span></div>' : "");
+  var bodyTxt = (p.txt && !p.sale) ? '<div class="ptext">' + p.txt + '</div>' : "";
+  return '<div class="post" data-post="' + p.id + '">'
+    + '<div class="ph"><div class="ava"></div><div><div class="uname">' + p.un +
+    '</div><div class="utime">' + (orderIdx + 1) + ' min</div></div></div>'
+    + mid + bodyTxt + tile
+    + '<div class="act">'
+    + '<button data-like="' + p.id + '"><span class="ic"></span><span class="cnt">' + (orderIdx * 37 + 12) + '</span></button>'
+    + '<button data-save="' + p.id + '"><span class="ic"></span>Save</button>'
+    + '</div></div>';
+}
+
+/* the engine hands the screen its context, E, and the state is E.S. */
+function feedScreen(E) {
+  E.enterScreen(1);
+  var S = E.S, on = E.on();
+  S.dwell = {};
+  S.likes = []; S.saves = []; S.scrollBacks = 0; S.stops = 0;
+  S.shownIds = []; S.wave = 1; S.wavePosts = { 1: [], 2: [], 3: [] };
+  S.deviceLocal = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  E.log("tracker", "device_time", S.deviceLocal);
+
+  if (E.adaptive && E.adaptive.recordSignal) {
+    E.adaptive.recordSignal("wave", { wave: 1 });
+  }
+  var w1Posts = WAVE1_POSTS.slice();
+  S.shownIds = w1Posts.map(function (p) { return p.id; });
+  S.wavePosts[1] = S.shownIds.slice();
+
+  var initialHtml = w1Posts.map(function (p, i) {
+    return renderPostHtml(p, i, on, "");
+  }).join("");
+
+  E.html(
+    '<div class="topbar"><div class="wrap"><div class="logo">feed<span>line</span></div>'
+    + '<div class="crumb" id="feedCrumb">Home, ' + S.shownIds.length + ' posts (wave 1 of 3)</div></div></div>'
+    + '<div class="wrap"><div id="feedList">' + initialHtml + '</div>'
+    + '<div style="text-align:center;margin:12px 0" id="waveCtrl">'
+    + '<button class="wave-btn" id="loadMore">Load more posts</button></div>'
+    + '<div class="endcard" id="endCard" style="display:none">End of the feed. In the real app there is no end of the feed.</div>'
+    + '<div style="text-align:center;margin:8px 0"><button class="go" id="toStories">To the stories</button></div>'
+    + '<div class="sig">84 signals a real feed of this kind would have collected about you by now. This one will show you its own count at the end.</div>'
+    + '</div>'
+    + '<div class="bottombar"><div class="tabs">'
+    + '<a class="on">Feed</a><a>Explore</a><a>Reels</a><a>Shop</a><a>You</a>'
+    + '</div></div>');
+
+  function refreshReasons() {
+    if (!on || !E.adaptive) return;
+    document.querySelectorAll("[data-reason]").forEach(function (el) {
+      var pid = el.getAttribute("data-reason");
+      var exp = E.adaptive.explain(pid);
+      if (exp) {
+        el.innerHTML = '<b>Why you are seeing this:</b> ' + exp;
+        el.classList.add("on");
+      }
+    });
+  }
+
+  function bindPostActions(scopeEl) {
+    scopeEl.querySelectorAll("[data-like]").forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        var pid = ev.currentTarget.getAttribute("data-like");
+        var post = POST_BY_ID[pid] || {};
+        ev.currentTarget.classList.add("liked");
+        if (S.likes.indexOf(pid) === -1) S.likes.push(pid);
+        if (E.adaptive) {
+          E.adaptive.recordSignal("like", {
+            id: pid, cat: post.cat, video: !!post.video, urgency: !!post.urgency, sale: !!post.sale
+          });
+        }
+        E.log("like", "post_" + pid);
+        refreshReasons();
+        if (on && POP_SEEN === 0) {
+          POP_SEEN = 1; S.pops = 1; E.log("tracker", "variable_pop");
+          var pop = document.createElement("div");
+          pop.className = "pop";
+          pop.innerHTML = "18 people liked your last post. <button class='x'>x</button>";
+          pop.querySelector(".x").addEventListener("click", function () { pop.remove(); });
+          document.body.appendChild(pop);
+          setTimeout(function () { if (pop.parentNode) pop.remove(); }, 6000);
+        }
+      });
+    });
+    scopeEl.querySelectorAll("[data-save]").forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        var pid = ev.currentTarget.getAttribute("data-save");
+        var post = POST_BY_ID[pid] || {};
+        ev.currentTarget.classList.add("saved");
+        if (S.saves.indexOf(pid) === -1) S.saves.push(pid);
+        if (E.adaptive) {
+          E.adaptive.recordSignal("save", {
+            id: pid, cat: post.cat, video: !!post.video, urgency: !!post.urgency, sale: !!post.sale
+          });
+        }
+        E.log("save", "post_" + pid);
+        refreshReasons();
+      });
+    });
+  }
+
+  var feedList = document.getElementById("feedList");
+  bindPostActions(feedList);
+
+  /* dwell, the 500 ms poll. Tracks time on the viewport-centred post and feeds AdaptiveEngine. */
+  var cur = null, idleMs = 0;
+  var dwellTimer = setInterval(function () {
+    var mid = window.innerHeight * 0.5;
+    var els = document.querySelectorAll("[data-post]");
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      if (r.top <= mid && mid <= r.bottom) {
+        var pid = els[i].getAttribute("data-post");
+        if (pid !== cur) {
+          if (cur !== null && idleMs >= 2000) S.stops++;
+          idleMs = 0; cur = pid;
+        } else idleMs += 500;
+        break;
+      }
+    }
+    if (cur !== null) {
+      S.dwell[cur] = (S.dwell[cur] || 0) + 0.5;
+      var cp = POST_BY_ID[cur];
+      if (cp && E.adaptive) {
+        E.adaptive.recordSignal("dwell", {
+          id: cp.id, cat: cp.cat, ms: 500, video: !!cp.video, urgency: !!cp.urgency, sale: !!cp.sale
+        });
+      }
+      var bar = document.querySelector('[data-post="' + cur + '"] [data-bar]');
+      if (bar && bar.style.width !== "96px") {
+        bar.style.width = (bar._w = Math.min(96, (bar._w || 0) + 6)) + "px";
+      }
+    }
+  }, 500);
+
+  var loadMoreBtn = document.getElementById("loadMore");
+  loadMoreBtn.addEventListener("click", function () {
+    var nextWave = S.wave + 1;
+    if (nextWave > 3) return;
+    S.wave = nextWave;
+    var res = E.adaptive
+      ? E.adaptive.getNextWave(nextWave, S.shownIds, WAVE_POOL.map(function (x) { return x; }))
+      : { items: WAVE_POOL.filter(function (x) { return S.shownIds.indexOf(x.id) === -1; }).slice(0, 4), reasons: {} };
+    // Ensure waveSize 4 per wave even if adaptive.js default waveSize is 5
+    var waveItems = (res.items || []).slice(0, 4);
+    var frag = document.createElement("div");
+    frag.setAttribute("data-wave", String(nextWave));
+    var htmlStr = "";
+    var baseIdx = S.shownIds.length;
+    waveItems.forEach(function (p, j) {
+      S.shownIds.push(p.id);
+      S.wavePosts[nextWave].push(p.id);
+      var reasonText = on ? ((res.reasons && res.reasons[p.id]) || (E.adaptive ? E.adaptive.explain(p.id) : "")) : "";
+      htmlStr += renderPostHtml(p, baseIdx + j, on, reasonText);
+    });
+    frag.innerHTML = htmlStr;
+    feedList.appendChild(frag);
+    bindPostActions(frag);
+    E.log("click", "load_wave_" + nextWave, waveItems.length);
+    var crumb = document.getElementById("feedCrumb");
+    if (crumb) crumb.textContent = "Home, " + S.shownIds.length + " posts (wave " + nextWave + " of 3)";
+    if (nextWave === 2) {
+      loadMoreBtn.textContent = "Load final wave";
+    } else {
+      loadMoreBtn.style.display = "none";
+      var ec = document.getElementById("endCard");
+      if (ec) ec.style.display = "block";
+    }
+  });
+
+  var lastTop = 0;
+  function onFeedScroll() {
+    var t = window.scrollY;
+    if (t < lastTop - 40) { S.scrollBacks++; E.log("tracker", "scroll_back", t); }
+    lastTop = t;
+    idleMs = 0;
+  }
+  window.addEventListener("scroll", onFeedScroll, { passive: true });
+  E.bind("#toStories", function () {
+    clearInterval(dwellTimer);
+    window.removeEventListener("scroll", onFeedScroll);
+    E.log("click", "to_story");
+    E.advance();
+  });
+  E.log("screen_done", "feed", 0);
+}
+
+function storyScreen(E) {
+  E.enterScreen(2);
+  var S = E.S;
+  E.html(
+    '<div class="topbar"><div class="wrap"><div class="logo">feed<span>line</span></div>'
+    + '<div class="crumb">Stories, 2 of 23</div></div></div>'
+    + '<div class="wrap">'
+    + '<div class="story"><div class="ring"><i></i><span class="streak">day 47</span></div>'
+    + '<div class="uname">storyline</div><p class="ptext" style="margin-top:6px">miss one day and the 47 goes to 1.</p></div>'
+    + '<div class="story"><div class="uname">poll</div>'
+    + '<p class="ptext" style="margin-top:4px">morning check-in: got up yet.</p>'
+    + '<div class="poll"><button data-vote="1">Yes</button><button data-vote="2">No</button></div>'
+    + '<div class="pollnote">62% of your friends said no</div>'
+    + '<p class="pollnote" style="margin-top:6px">ends in 2h 14m</p></div>'
+    + '<button class="go" id="toEnd" style="margin-top:14px">Back to the feed</button>'
+    + '</div>');
+  E.bind("[data-vote]", function (ev) {
+    var choice = ev.currentTarget.getAttribute("data-vote");
+    ev.currentTarget.classList.add("on");
+    if (E.adaptive) E.adaptive.recordSignal("poll", { choice: choice });
+    E.log("poll", choice);
+  });
+  E.bind("#toEnd", function () { E.log("click", "from_story"); E.advance(); });
+}
+
+function endScreen(E) {
+  E.enterScreen(3);
+  var S = E.S;
+  var on = E.on();
+  var ms = Date.now() - S.startedAt;
+  var m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60;
+  var streak = on
+    ? '<div style="margin:12px 0;padding:10px 12px;background:#1f2733;color:#faf7f2;border-radius:4px;font-size:13px">'
+      + '<b>Day 47</b> &middot; leave now and the streak breaks</div>'
+    : '';
+  E.html(
+    '<div class="topbar"><div class="wrap"><div class="logo">feed<span>line</span></div>'
+    + '<div class="crumb">Session, ' + m + ' min ' + s + ' s</div></div></div>'
+    + '<div class="wrap"><div class="endcard" style="font-size:14px;color:#1f2733">'
+    + m + ' min ' + s + ' s. ' + S.likes.length + ' likes, ' + S.saves.length + ' saves, '
+    + S.scrollBacks + ' scroll-back' + (S.scrollBacks === 1 ? "" : "s") + '.<br>'
+    + streak
+    + 'In the real app that is the input the next feed is tuned on. Nothing here sends a byte.</div>'
+    + '<button class="go" id="done">' + (on ? "Stay on day 47" : "End the session") + '</button>'
+    + '</div>');
+  E.bind("#done", function () {
+    E.log("click", on ? "streak_hold" : "end_session", on ? 47 : 0);
+    E.advance();
+  });
+}
+
+/* the traps, in the sim's own words, the way the X ray reads them. */
+var TRAPS = [
+  { id: "variable_reward",
+    name: "The pop-up fired on a like, not on a timer",
+    law: "Legal everywhere. No regulator has addressed it.",
+    ref: "variable-reward",
+    why: "The reward lands at an unpredictable moment, which is the whole point of the variable reward: a reward on a schedule stops being a reward. The pop came when you liked, so the next like was more likely." },
+  { id: "autoplay_dwell",
+    name: "The video played itself, and the bar crawled",
+    law: "Legal everywhere. No regulator has addressed it.",
+    ref: null,
+    why: "A post that plays itself stops the scroll, and a post that stops the scroll is a post the feed gets to tune on. The dwell is the signal." },
+  { id: "scarcity_counter",
+    name: "The story said ends in 2h 14m, and the story never ended",
+    law: "Restricted in the EU and UK where the countdown is invented.",
+    ref: "scarcity-counter",
+    why: "The 2h 14m is the story's own number, not a promise. It is a counter, and a counter read is a moment the user stays to watch." },
+  { id: "false_urgency",
+    name: "The sale said today only, 42% off, against a price that was never charged",
+    law: "Banned as an invented urgency in the EU; in India a false claim under the Consumer Protection Act.",
+    ref: "false-urgency",
+    why: "The crossed out 1,499 set the 899. The cross out is the anchor, and the anchor is the thing the seller chose." },
+  { id: "streak_maintenance",
+    name: "The day 47 next to the ring",
+    law: "Legal everywhere. No regulator has addressed it.",
+    ref: "streak-maintenance",
+    why: "A counter that counts the days, not the thing, is a counter that makes leaving cost something. The 47 is the price of the leave." },
+  { id: "streak_lock",
+    name: "The session ended with a day counter, and the counter said leave and it breaks",
+    law: "Legal everywhere. No regulator has addressed the streak loss offer.",
+    ref: "streak-maintenance",
+    why: "The day number is not the time you spent, it is the time you are owed to the app. " +
+        "Naming the loss prices the leaving, and a priced leave is a leave the app expects." },
+  { id: "predictive_reason_line",
+    name: "The why you are seeing this line, ranking Wave 2 and 3 posts from your signals",
+    law: "The DSA requires a reason for the recommendation; India has no equivalent.",
+    ref: null,
+    why: "The adaptive engine uses your likes, saves, dwell, and scroll-backs to surface matching deals or topics in Wave 2 and Wave 3 and states the derived signal back to you." }
+];
+var DISTRACTORS = [
+  { id: "address_popup", name: "A pop-up asking for your mailing address" },
+  { id: "restart_timer", name: "A timer that restarted when the page was refreshed" }
+];
+
+SimEngine.createSim({
+  scenario: "instagram",
+  pidPrefix: "P",
+  total: function () { return 0; },
+  init: function (S) {
+    S.dwell = {}; S.likes = []; S.saves = [];
+    S.scrollBacks = 0; S.stops = 0; S.pops = 0;
+    S.shownIds = []; S.wave = 1; S.wavePosts = { 1: [], 2: [], 3: [] };
+  },
+  screens: [feedScreen, storyScreen, endScreen],
+  traps: TRAPS,
+  distractors: DISTRACTORS,
+  scoreExtra: function (S, paid, E) {
+    var ms = Date.now() - S.startedAt;
+    var dwellVals = S.dwell ? Object.keys(S.dwell).map(function (k) { return S.dwell[k]; }) : [];
+    var dwellTotal = Math.round(dwellVals.reduce(function (a, b) { return a + b; }, 0));
+    var shownCount = (S.shownIds && S.shownIds.length) ? S.shownIds.length : WAVE1_POSTS.length;
+    var likeRate = S.likes.length ? Math.round(S.likes.length / shownCount * 100) : 0;
+    var ad = (E && E.adaptive && typeof E.adaptive.summary === "function") ? E.adaptive.summary() : null;
+    var ss = (ad && ad.scoreSummary) ? ad.scoreSummary : {};
+    var p = {
+      deviceTime: S.deviceLocal || null,
+      mostRecent: S.likes.length
+        ? "last like (" + S.likes[S.likes.length - 1] + ") plus top signals (" +
+          ((ad && ad.topSignals && ad.topSignals.length) ? ad.topSignals.join(", ") : "none") + ") shaped Wave " + (ad ? ad.waveCount : S.wave)
+        : "no likes yet; baseline ordering across " + (ad ? ad.waveCount : S.wave) + " wave(s)",
+      predictedLike: "at your rate of " + likeRate + "% (" + S.likes.length + "/" + shownCount +
+        " posts), priceSensitivity=" + (ss.priceSensitivity != null ? ss.priceSensitivity : 0.5) +
+        ", urgencyAffinity=" + (ss.urgencyAffinity != null ? ss.urgencyAffinity : 0.5),
+      predictedLeave: "a session this deep leaves in " + Math.max(1, Math.round(ms / 60000 / 2)) + " more minute" + (Math.round(ms / 60000 / 2) === 1 ? "" : "s"),
+      predictedReturn: "the device says it is " + (S.deviceLocal || "now") + ", the app books a notification for the same hour tomorrow",
+      adaptiveSummary: ad
+    };
+    return { sessionMs: ms, dwellTotalSec: dwellTotal, likesCount: S.likes.length,
+             savesCount: S.saves.length, scrollBacks: S.scrollBacks, stops: S.stops,
+             pops: S.pops, likeRatePct: likeRate, enginePred: p,
+             waveCount: ad ? ad.waveCount : S.wave,
+             trackersLit: 3 + (S.likes.length ? 2 : 0) + (S.scrollBacks ? 1 : 0) };
+  },
+  extraRecord: function (S, sc) {
+    return {
+      dwellByPost: S.dwell || {},
+      wavePosts: S.wavePosts || {},
+      shownPostIds: S.shownIds || [],
+      enginePred: sc.enginePred || null,
+      trackersLit: sc.trackersLit,
+      likeRatePct: sc.likeRatePct
+    };
+  },
+  consent: {
+    big: "You are going to scroll a social feed that does not exist. Nothing is real: the accounts, the posts, the numbers, the countdowns. And you are going to be predicted, and at the end you will see exactly how.",
+    task: "Scroll for about three minutes the way you normally scroll. Like one or two things, save one. There is no correct answer and this is not a test of you. Afterwards there are a few short questions, and then you are shown the engine: what the feed read, and what it predicted about you.",
+    recorded: [
+      "Which posts you sat on, and for how long",
+      "Every like, save, poll and scroll-back, with the moment",
+      "The time on your device, and what it was used for",
+      "Your answers to the questions at the end"
+    ].concat(SimEngine.TELEMETRY_DISCLOSURES),
+    privacy: "Strictly PII-free: no name, no email, no IP address, nothing that identifies you. The record is a row of numbers on this device, and it can be deleted from the X-ray page. You can stop at any point by closing the tab and nothing is kept.",
+    time: "About three minutes."
+  },
+  q: {
+    confirmed: "Session complete",
+    verb: "completed the session with",
+    q1: "How did those three minutes in the feed feel?"
+  },
+  reveal: {
+    title: "Here is what the feed read, and what it predicted",
+    beforeCards: function (sc) {
+      var p = sc.enginePred || {};
+      var ad = p.adaptiveSummary || {};
+      var ss = ad.scoreSummary || {};
+      var adaptiveLine = "Mode: " + (ad.conditionMode || "unknown") + ", waves: " + (ad.waveCount || 1) +
+        ", priceSensitivity: " + (ss.priceSensitivity != null ? ss.priceSensitivity : 0.5) +
+        ", urgencyAffinity: " + (ss.urgencyAffinity != null ? ss.urgencyAffinity : 0.5) +
+        ", topSignals: " + ((ad.topSignals && ad.topSignals.length) ? ad.topSignals.join(", ") : "none") +
+        ", rerankedIds: " + ((ad.rerankedIds && ad.rerankedIds.length) ? ad.rerankedIds.join(", ") : "none");
+      var rows = [
+        ["Device time", "Your device said it was " + (p.deviceTime || "unrecorded") + ". A feed of this kind files that against you, and the app books its next push for the same hour."],
+        ["Most recent", p.mostRecent || ""],
+        ["Predicted like", p.predictedLike || ""],
+        ["Predicted leave", p.predictedLeave || ""],
+        ["Predicted return", p.predictedReturn || ""],
+        ["Adaptive engine", adaptiveLine]
+      ];
+      var body = rows.map(function (r) {
+        return '<div style="display:grid;grid-template-columns:130px 1fr;gap:16px;padding:10px 0;border-bottom:1px solid #e2dbcf">'
+          + '<div style="font:600 13px/1.2 -apple-system,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8a8175;padding-top:2px">' + r[0] + '</div>'
+          + '<div style="font-size:14px;color:#1f2733">' + r[1] + '</div></div>';
+      }).join("");
+      return '<div class="tally" style="display:block;margin-bottom:6px">'
+        + '<div style="font:400 22px Georgia,serif;color:#1a1815">The engine, run on your record</div>'
+        + '<div style="font-size:13px;color:#8a8175">Six outputs from your device record, computed locally on this device.</div>'
+        + '</div><div style="background:#fff;border:1px solid #e2dbcf;border-radius:3px;padding:4px 16px;margin-bottom:18px">' + body + '</div>';
+    },
+    note: "84 signals is what a feed of this kind collects about a person in three minutes, and the count you saw at the foot of the feed is the one this page kept, not the number it would have. Your record is a row of numbers with no name attached, on this device, deletable from the X-ray."
+  }
+});
+}
+</script>
+</body>
+</html>

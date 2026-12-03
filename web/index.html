@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-GB" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Quiet Layer. How spending is engineered, and how much of it you can see</title>
+<meta name="description" content="The Quiet Layer studies the persuasion hidden in ordinary checkout screens: a catalogue of 143 methods, 75 company audits, and a set of storefronts that measure how much of it a shopper actually notices.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#faf7f2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=3">
+<script>
+(function(){
+  try {
+    var d = document.documentElement;
+    var t = localStorage.getItem('pp_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    d.setAttribute('data-theme', t);
+    var fs = localStorage.getItem('pp_font_scale');
+    if (fs) d.style.fontSize = fs;
+    var hc = localStorage.getItem('pp_contrast');
+    if (hc === 'high') d.setAttribute('data-contrast', 'high');
+    var rm = localStorage.getItem('pp_motion');
+    if (rm === 'reduced') d.setAttribute('data-motion', 'reduced');
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', t === 'dark' ? '#141210' : '#faf7f2');
+  } catch (e) {}
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6/dist/plot.umd.min.js" defer></script>
+</head>
+<body>
+<div id="app" aria-busy="true"></div>
+<noscript><p style="padding:24px;font-family:monospace">The Quiet Layer needs JavaScript. The catalogue data is plain JSON, and the two working simulations run without a build step.</p></noscript>
+<script src="/assets/simspec.js?v=3" defer></script>
+<script src="/assets/app.js?v=3" defer></script>
+</body>
+</html>

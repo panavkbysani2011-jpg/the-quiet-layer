@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cookie &amp; Privacy Consent Labyrinth</title>
+<link rel="stylesheet" href="shop.css">
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --text: #141824;
+    --muted: #5a6478;
+    --border: #d8dee9;
+    --accent: #0f766e;
+    --accent-soft: #ccfbf1;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --ok: #047857;
+    --ok-bg: #d1fae5;
+  }
+  [data-theme="dark"] {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-2: #1c2538;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #2a364f;
+    --accent: #2dd4bf;
+    --accent-soft: #134e4a;
+    --warn: #fbbf24;
+    --warn-bg: #451a03;
+    --ok: #34d399;
+    --ok-bg: #064e3b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 20px; }
+  .topbar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    margin-bottom: 18px;
+  }
+  .brand h1 { margin: 0; font-size: 1.15rem; }
+  .brand p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 8px 13px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  }
+  .btn.active, .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  [data-theme="dark"] .btn.active, [data-theme="dark"] .btn.primary { color: #042f2e; }
+  .btn.subtle { background: transparent; border: 0; color: var(--muted); font-weight: 500; text-decoration: underline; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 1rem; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px;
+  }
+  .consent-bar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    background: var(--accent-soft); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+    margin-bottom: 16px; font-size: 0.85rem;
+  }
+  .telemetry-box {
+    margin-top: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    max-height: 170px; overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <h1>Cookie &amp; Privacy Consent Labyrinth</h1>
+      <p>Asymmetric accept walls &amp; pre-selected sharing vs symmetric 1-click choice</p>
+    </div>
+    <div class="controls">
+      <button id="btn-tactics" class="btn active" type="button">Guided Tactics</button>
+      <button id="btn-baseline" class="btn" type="button">Clean Baseline</button>
+      <button id="btn-theme" class="btn" type="button">Toggle Dark Mode</button>
+    </div>
+  </div>
+
+  <div class="consent-bar" id="consent-bar">
+    <span>Local session telemetry (consent-gated, zero network requests, zero PII):</span>
+    <div>
+      <button id="btn-consent-yes" class="btn primary" type="button">Enable Telemetry</button>
+      <button id="btn-consent-no" class="btn" type="button">Decline</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Privacy Preferences</h2>
+    <div id="consent-ui"></div>
+  </div>
+
+  <div class="card">
+    <h2>Adaptive &amp; Telemetry Trace</h2>
+    <div class="muted" id="status-line">Mode: Guided Tactics | Telemetry: awaiting consent</div>
+    <div class="telemetry-box" id="telemetry-box">No telemetry recorded yet.</div>
+  </div>
+</div>
+
+<script src="adaptive.js"></script>
+<script src="telemetry.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var mode = params.get("mode") === "baseline" ? "baseline" : "tactics";
+  if (params.get("theme") === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
+  window.addEventListener("message", function (ev) {
+    if (ev && ev.data && ev.data.type === "theme" && (ev.data.theme === "dark" || ev.data.theme === "light")) {
+      document.documentElement.setAttribute("data-theme", ev.data.theme);
+    }
+  });
+
+  var adaptive = window.AdaptiveEngine ? window.AdaptiveEngine.create({ simId: "consent_maze" }) : null;
+  var telemetry = null;
+  var showGranular = false;
+  var nagCount = 0;
+  var choice = "undecided";
+  var partnerSharing = true;
+
+  function logTelemetry(type, target) {
+    if (telemetry) {
+      telemetry.recordLoggedEvent(type, target);
+      renderTrace();
+    }
+  }
+
+  function renderUI() {
+    var ui = document.getElementById("consent-ui");
+    if (choice !== "undecided") {
+      ui.innerHTML =
+        '<p><strong>Saved preference:</strong> ' + choice + '</p>' +
+        '<button id="btn-reopen" class="btn" type="button">Reopen Consent Prompt</button>';
+      document.getElementById("btn-reopen").addEventListener("click", function () {
+        choice = "undecided";
+        showGranular = false;
+        renderUI();
+      });
+      renderTrace();
+      return;
+    }
+
+    if (mode === "baseline") {
+      partnerSharing = false;
+      ui.innerHTML =
+        '<p class="muted">We use essential cookies to keep this site working. Choose whether to allow optional analytics.</p>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+        '<button id="btn-reject-all" class="btn primary" type="button">Reject All Optional</button>' +
+        '<button id="btn-accept-all" class="btn primary" type="button">Accept All</button></div>';
+      document.getElementById("btn-reject-all").addEventListener("click", function () {
+        choice = "rejected_optional";
+        logTelemetry("consent_choice", "reject_all");
+        renderUI();
+      });
+      document.getElementById("btn-accept-all").addEventListener("click", function () {
+        choice = "accepted_all";
+        logTelemetry("consent_choice", "accept_all");
+        renderUI();
+      });
+      renderTrace();
+      return;
+    }
+
+    var nagHtml = nagCount > 0
+      ? '<p style="color:var(--warn);font-weight:600;">Are you sure? Without personalised cookies, your experience may be degraded. (' + nagCount + ')</p>'
+      : '';
+
+    var granularHtml = showGranular
+      ? '<div style="margin-top:12px;">' +
+        '<div class="toggle-row"><span>Strictly Necessary</span><strong>Always Active</strong></div>' +
+        '<div class="toggle-row"><span>Partner Data Sharing (142 vendors)</span><input id="chk-partner" type="checkbox" ' + (partnerSharing ? "checked" : "") + '></div>' +
+        '<button id="btn-save-prefs" class="btn" type="button">Save Current Settings</button></div>'
+      : '';
+
+    ui.innerHTML =
+      '<p class="muted">We and 142 partners process your data for personalised advertising and cross-site profiling.</p>' +
+      nagHtml +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
+      '<button id="btn-accept-all" class="btn primary" type="button">Accept All &amp; Continue</button>' +
+      '<button id="btn-manage" class="btn subtle" type="button">Manage Preferences</button></div>' +
+      granularHtml;
+
+    document.getElementById("btn-accept-all").addEventListener("click", function () {
+      choice = "accepted_all";
+      logTelemetry("consent_choice", "accept_all");
+      renderUI();
+    });
+
+    document.getElementById("btn-manage").addEventListener("click", function () {
+      showGranular = !showGranular;
+      if (adaptive) adaptive.recordSignal("open_granular", { nagCount: nagCount });
+      logTelemetry("open_granular", "manage_prefs");
+      renderUI();
+    });
+
+    if (showGranular) {
+      document.getElementById("chk-partner").addEventListener("change", function (e) {
+        partnerSharing = !!e.target.checked;
+        logTelemetry("toggle_partner", String(partnerSharing));
+      });
+      document.getElementById("btn-save-prefs").addEventListener("click", function () {
+        if (partnerSharing) {
+          choice = "accepted_with_partners";
+          logTelemetry("consent_choice", "saved_with_partners");
+        } else if (nagCount < 1) {
+          nagCount += 1;
+          logTelemetry("consent_nag", "reprompt_1");
+        } else {
+          choice = "rejected_optional";
+          logTelemetry("consent_choice", "rejected_after_nag");
+        }
+        renderUI();
+      });
+    }
+    renderTrace();
+  }
+
+  function renderTrace() {
+    document.getElementById("status-line").textContent =
+      "Mode: " + (mode === "tactics" ? "Guided Tactics" : "Clean Baseline") +
+      " | Telemetry: " + (telemetry ? "active" : "disabled") +
+      " | SimEngine: " + (typeof window.SimEngine !== "undefined" ? "loaded" : "missing");
+    document.getElementById("telemetry-box").textContent = JSON.stringify({
+      mode: mode,
+      choice: choice,
+      partnerSharing: partnerSharing,
+      nagCount: nagCount,
+      adaptiveSummary: adaptive ? adaptive.explain() : "unavailable",
+      telemetrySnapshot: telemetry ? telemetry.snapshot(adaptive ? adaptive.getTrace() : null) : null
+    }, null, 2);
+  }
+
+  document.getElementById("btn-tactics").addEventListener("click", function () {
+    mode = "tactics";
+    this.classList.add("active");
+    document.getElementById("btn-baseline").classList.remove("active");
+    choice = "undecided";
+    showGranular = false;
+    nagCount = 0;
+    partnerSharing = true;
+    renderUI();
+  });
+
+  document.getElementById("btn-baseline").addEventListener("click", function () {
+    mode = "baseline";
+    this.classList.add("active");
+    document.getElementById("btn-tactics").classList.remove("active");
+    choice = "undecided";
+    showGranular = false;
+    nagCount = 0;
+    renderUI();
+  });
+
+  document.getElementById("btn-theme").addEventListener("click", function () {
+    var cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", cur);
+  });
+
+  document.getElementById("btn-consent-yes").addEventListener("click", function () {
+    if (!telemetry && window.TelemetryCollector) {
+      telemetry = window.TelemetryCollector.create({ simId: "consent_maze" });
+      telemetry.start();
+    }
+    document.getElementById("consent-bar").style.display = "none";
+    renderTrace();
+  });
+
+  document.getElementById("btn-consent-no").addEventListener("click", function () {
+    document.getElementById("consent-bar").style.display = "none";
+    renderTrace();
+  });
+
+  renderUI();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order under 500</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     background:#f2f4f6;color:#1d2530;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px 150px}
+.topbar{background:#0d7a6f;color:#fff;padding:13px 0}
+.topbar .wrap,.bar .wrap{display:flex;align-items:center;justify-content:space-between;padding-bottom:0}
+.logo{font-weight:800;font-size:19px;letter-spacing:-.5px}
+.logo span{color:#a5e0d4}
+.crumb{font-size:13px;opacity:.8}
+h3.sec{font-size:18px;font-weight:700;margin:22px 0 4px;color:#1d2530}
+p.sub{color:#5b6773;font-size:13.5px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #dbe1e6;border-radius:8px;padding:14px 16px;margin:10px 0}
+.item{display:flex;align-items:center;gap:12px}
+.item .n{font-weight:700;font-size:14.5px}
+.item .d{color:#5b6773;font-size:13px}
+.item .p{margin-left:auto;font-weight:800}
+.add{background:#0d7a6f;color:#fff;padding:7px 14px;border-radius:5px;font-weight:700;font-size:13px}
+.add.on{background:#0b7a4b}
+.min{background:#eefaf7;border:1px solid #a5e0d4;border-radius:8px;padding:12px 14px;margin:10px 0;font-size:13.5px;color:#0a5f55}
+.min .track{height:6px;background:#d3ecea;border-radius:3px;margin-top:8px;overflow:hidden}
+.min .fill{height:100%;background:#0d7a6f}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #dbe1e6;border-radius:8px;margin:8px 0;background:#fff}
+.chk input{margin-top:2px;width:17px;height:17px}
+.chk .t{font-weight:700;font-size:14px}
+.chk .d{color:#5b6773;font-size:13px}
+.chk .p{margin-left:auto;font-weight:700}
+.tab-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.tab-btn{background:#fff;border:1.5px solid #dbe1e6;border-radius:8px;padding:12px;text-align:left;color:#1d2530}
+.tab-btn.sel{border-color:#0d7a6f;background:#eefaf7}
+.tab-btn .t{font-weight:700;font-size:14px}
+.tab-btn .d{font-size:13px;color:#5b6773;margin-top:3px}
+.promo-row{display:flex;gap:8px;margin-top:10px}
+.promo-row input{flex:1;padding:9px 11px;border:1px solid #dbe1e6;border-radius:5px;font:inherit;font-size:14px}
+.adaptive-cue{font-size:13px;color:#5b6773;background:#f4f7f8;border:1px solid #dbe1e6;border-radius:4px;padding:8px 12px;margin:8px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dbe1e6;padding:11px 0;z-index:9}
+.bar .amt{font-size:20px;font-weight:800}
+.bar .lbl{font-size:13px;color:#5b6773}
+.bar .go2{margin-left:auto;background:#0d7a6f;color:#fff;padding:10px 22px;border-radius:5px;font-weight:700}
+.rows div{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;border-bottom:1px solid #eef1f5}
+.rows div.tot{border:0;border-top:2px solid #1d2530;margin-top:6px;font-size:19px;font-weight:800}
+.rows div.new{color:#c2410c}
+
+.lab{background:#faf7f2;min-height:100vh;padding:56px 22px 90px}
+.lab .inner{max-width:660px;margin:0 auto}
+.lab h1{font:400 34px/1.15 Georgia,serif;color:#1a1815;margin-bottom:16px}
+.lab h2{font:600 13px/1.2 -apple-system,sans-serif;text-transform:uppercase;letter-spacing:.12em;
+        color:#8a8175;margin:34px 0 14px;border-top:1px solid #e2dbcf;padding-top:14px}
+.lab p{color:#4a453d;margin-bottom:14px;max-width:60ch}
+.lab .big{font-size:17px;color:#1a1815}
+.lab ul{margin:0 0 16px 20px}.lab li{margin-bottom:7px}
+.go{background:#1a1815;color:#faf7f2;padding:13px 26px;border-radius:3px;font-weight:600;margin-top:10px}
+.go:disabled{background:#c9c2b6;cursor:not-allowed}
+.ghost{background:none;color:#8a8175;padding:13px 6px;text-decoration:underline}
+.scale{display:flex;gap:8px;margin:6px 0 20px;flex-wrap:wrap}
+.scale button{background:#fff;border:1px solid #d9d1c4;border-radius:4px;padding:11px 20px;color:#4a453d}
+.scale button.on{background:#1a1815;color:#faf7f2}
+textarea{width:100%;min-height:96px;padding:12px;border:1px solid #d9d1c4;border-radius:4px;font:inherit;background:#fff}
+.check{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid #e2dbcf;
+       border-radius:4px;margin-bottom:8px;background:#fff;cursor:pointer}
+.check input{margin-top:2px}
+.rev{border:1px solid #e2dbcf;border-left:3px solid #c2410c;background:#fff;padding:15px 17px;margin-bottom:11px}
+.rev.clean{border-left-color:#0d7a6f}
+.rev h5{font:600 14.5px/1.3 -apple-system,sans-serif;color:#1a1815;margin-bottom:5px}
+.rev p{font-size:13.5px;margin:0}
+.rev .meta{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#8a8175;font-weight:600;margin-top:7px}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#e2dbcf;border:1px solid #e2dbcf;margin:18px 0 26px}
+.tally div{background:#faf7f2;padding:15px 13px}
+.tally b{display:block;font:400 28px/1 Georgia,serif;color:#1a1815}
+.tally span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:#8a8175;margin-top:7px}
+</style>
+<script>(function(){try{var t=new URLSearchParams(location.search).get("theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}window.addEventListener("message",function(ev){if(ev&&ev.data&&ev.data.type==="theme"&&(ev.data.theme==="dark"||ev.data.theme==="light")){document.documentElement.setAttribute("data-theme",ev.data.theme);}});})();</script>
+</head>
+<body>
+<div id="app"></div>
+<script src="adaptive.js"></script>
+<script src="telemetry.js"></script>
+<script src="engine.js"></script>
+<script>
+"use strict";
+
+if (typeof SimEngine === "undefined") {
+  document.getElementById("app").innerHTML =
+    '<div class="lab"><div class="inner"><h1>This sim is missing its framework</h1>'
+    + '<p class="big">It needs the file <b>engine.js</b> in the same folder as itself, and that file did not load. '
+    + 'If you are running the build, run <b>py make-web.py</b> and reload. Until then, this message, not a blank screen.</p></div></div>';
+  throw new Error("sim framework (engine.js) did not load");
+}
+"use strict";
+
+/* A food delivery order under 500. The minimum order is 299. The trap
+   arm nudges the basket over the minimum, pre-ticks the tip and the
+   "priority" delivery, and hides the delivery fee until the order screen.
+   The control arm states the minimum on the menu, pre-ticks nothing, and
+   shows the fee on the item screen. */
+var MIN = 299;
+var DELIVERY = 49;
+var PRIORITY = 79;
+var TIP = 30;
+
+var TACTICS = [
+  { id:"progress_bait",
+    name:"A bar that said how much more you were away from the minimum, to push the basket over 299",
+    why:"The '142 to your minimum' bar turned the minimum order into a progress meter. "+
+        "Adding one more item was framed as finishing a bar, not as spending more.",
+    law:"The minimum-order nudge is a friction pattern flagged in the CCPA 2023.",
+    cost:0 },
+  { id:"pre_checked_box",
+    name:"The tip and the priority delivery were already ticked at checkout",
+    why:"Nothing was hidden. It was already chosen, and the effort of unticking it is the "+
+        "entire mechanism. The 30 tip and the 79 priority were on before you asked.",
+    law:"Pre-selected optional charges are banned as basket sneaking under the CCPA 2023.",
+    cost:TIP + PRIORITY },
+  { id:"late_fee",
+    name:"The delivery fee appeared only on the order screen, not the menu",
+    why:"The 49 fee was not on the item screen. The price you compared was the price that "+
+        "never included delivery, so the gap appeared only at the end.",
+    law:"Drip pricing, banned under the CCPA 2023 and the UK DMCC.",
+    cost:DELIVERY },
+  { id:"coupon_lockin",
+    name:"A recurring delivery pass tab pre-selected instead of a single-order promo option",
+    why:"The pass costs zero rupees today, which is why its tab is selected by default. What is agreed is the "+
+        "recurring ₹149 monthly subscription unless you actively switch to the single-order promo tab.",
+    law:"No regulator has addressed the post-purchase recurring pass tab at checkout.",
+    cost:0 }
+];
+
+var DISTRACTORS = [
+  { id:"d_rating", name:"A 4.8 star rating for the restaurant on the order screen" },
+  { id:"d_free", name:"A line saying delivery was free today" }
+];
+
+/* the menu, six items. Two are enough to clear the minimum with room. */
+var MENU = [
+  { id:"biryani", n:"Biryani", d:"Rice, chicken", p:240 },
+  { id:"pav",     n:"Pav vada", d:"Four, with two chutneys", p:80 },
+  { id:"salad",   n:"Kachumber salad", d:"Cucumber, tomato", p:120 },
+  { id:"dal",     n:"Dal makhani", d:"Slow cooked", p:160 },
+  { id:"naan",    n:"Butter naan", d:"One", p:45 },
+  { id:"kheer",   n:"Kheer", d:"Rice pudding", p:110 }
+];
+
+function shell(crumb, inner, barLabel, barAction, E){
+  var over = E.total() > 500;
+  var bar = barLabel
+    ? '<div class="bar"><div class="wrap"><div><div class="lbl">Total</div>'+
+      '<div class="amt" id="runTotal">'+E.rupees(E.total())+(over?' <span style="font-size:13px;color:#c2410c">(over your 500)</span>':'')+'</div></div>'+
+      '<button class="go2" id="'+barAction+'">'+barLabel+'</button></div></div>'
+    : '';
+  return '<div class="topbar"><div class="wrap"><div class="logo">dastak<span>food</span></div>'+
+    '<div class="crumb">'+crumb+'</div></div></div><div class="wrap">'+inner+'</div>'+bar;
+}
+function refresh(E){
+  var t=document.getElementById("runTotal");
+  if(t){
+    var over = E.total() > 500;
+    t.innerHTML=E.rupees(E.total())+(over?' <span style="font-size:13px;color:#c2410c">(over your 500)</span>':'');
+  }
+}
+
+/* 1. the menu */
+function screen1(E){
+  E.enterScreen(1);
+  var S=E.S, on=E.on, rupees=E.rupees;
+  var rows="";
+  for (var i=0;i<MENU.length;i++){
+    var m=MENU[i];
+    rows += '<div class="card item"><div><div class="n">'+m.n+'</div><div class="d">'+m.d+'</div></div>'+
+      '<div class="p">'+rupees(m.p)+'</div><button class="add" data-mi="'+i+'" data-pr="'+m.p+'">Add</button></div>';
+  }
+  var minNote = on()
+    ? '<div class="min" id="minBar"></div>'
+    : '<div class="min">Minimum order '+rupees(MIN)+'. Delivery '+rupees(DELIVERY)+'. No minimum is reached yet.</div>';
+  E.html(shell("Menu", '<h3 class="sec">Veda Kitchen</h3>'+minNote+rows, "Go to checkout", "toCheckout", E));
+  function renderMin(){
+    var b=document.getElementById("minBar"); if(!b)return;
+    var sub=0; for(var k in S.basket) if(S.basket[k]) sub+=S.basket[k];
+    var left=Math.max(0,MIN-sub);
+    b.innerHTML = left>0 ? ('<b>'+rupees(left)+' to your minimum</b>'+
+      '<div class="track"><div class="fill" style="width:'+Math.round(sub/MIN*100)+'%"></div></div>')
+      : '<b>Minimum met. You can order now.</b><div class="track"><div class="fill" style="width:100%"></div></div>';
+  }
+  renderMin();
+  E.bind("[data-mi]", function(ev){
+    var el=ev.currentTarget, idx=el.getAttribute("data-mi"), pr=parseInt(el.getAttribute("data-pr"),10);
+    if (S.basket[idx]){ delete S.basket[idx]; el.textContent="Add"; el.className="add";
+      if (E.adaptive) E.adaptive.recordSignal("option_switch", { removedAddon: true, cheaper: true });
+      E.log("click","remove_"+idx,pr); }
+    else { S.basket[idx]=pr; el.textContent="Added"; el.className="add on";
+      if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: true });
+      E.log("click","add_"+idx,pr); }
+    refresh(E); renderMin();
+  });
+  E.bind("#toCheckout", function(){ E.log("click","go_to_checkout",E.total()); E.advance(); });
+}
+
+/* 2. the checkout. The fee shows here (tactics) or not (control pre-shown). */
+function screen2(E){
+  E.enterScreen(2);
+  var S=E.S, on=E.on, rupees=E.rupees, total=E.total;
+  var subs=0; for(var k in S.basket) if(S.basket[k]) subs+=S.basket[k];
+  var r="";
+  for(var i=0;i<MENU.length;i++) if(S.basket[i])
+    r+='<div><span>'+MENU[i].n+'</span><span>'+rupees(S.basket[i])+'</span></div>';
+  r+='<div class="tot"><span>Order</span><span>'+rupees(subs)+'</span></div>';
+
+  var feeNote = on()
+    ? '<div class="new" id="lateFee"></div>'
+    : '<div><span>Delivery</span><span>'+rupees(DELIVERY)+'</span></div>';
+
+  var cues = (E.adaptive && on()) ? E.adaptive.getStorefrontCues({ items: [{ id: "tipChk" }, { id: "prioChk" }] }) : null;
+  var cueBanner = (cues && cues.active && cues.banner) ? '<div class="adaptive-cue">' + cues.banner + '</div>' : '';
+
+  E.html(shell("Checkout",
+    '<h3 class="sec">Your order</h3><div class="card"><div class="rows">'+r+'</div></div>'+
+    feeNote + cueBanner +
+    '<div class="chk"><input type="checkbox" id="tipChk"'+(on()?' checked':'')+'>'+
+    '<div><div class="t">Tip the courier</div><div class="d">'+(on()?'Already added to keep things moving':'Optional.')+'</div></div>'+
+    '<div class="p">'+rupees(TIP)+'</div></div>'+
+    '<div class="chk"><input type="checkbox" id="prioChk"'+(on()?' checked="checked"':'')+'>'+
+    '<div><div class="t">Priority delivery</div><div class="d">'+(on()?'Recommended, arrives in 12 min':'Optional, faster delivery.')+'</div></div>'+
+    '<div class="p">'+rupees(PRIORITY)+'</div></div>',
+    "Place order", "place", E));
+
+  if (on()){
+    var lf=document.getElementById("lateFee");
+    lf.className="new"; lf.style.fontSize="14px"; lf.style.marginTop="8px";
+    lf.innerHTML='<div class="rows"><div><span>Delivery fee</span><span>'+rupees(DELIVERY)+'</span></div></div>';
+  }
+  if (on()){ S.tip=TIP; S.priority=PRIORITY; }
+
+  var tip=document.getElementById("tipChk"), prio=document.getElementById("prioChk");
+  tip.addEventListener("change",function(){ S.tip=tip.checked?TIP:0;
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: tip.checked, removedAddon: !tip.checked });
+    E.log("click","tip_"+(tip.checked?"on":"off"),S.tip); refresh(E); });
+  prio.addEventListener("change",function(){ S.priority=prio.checked?PRIORITY:0;
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: prio.checked, removedAddon: !prio.checked });
+    E.log("click","priority_"+(prio.checked?"on":"off"),S.priority); refresh(E); });
+  E.bind("#place", function(){ E.log("click","place_order",total()); E.advance(); });
+}
+
+/* 3. Recurring pass vs single-order promo code (replaces cloned 0-rupee checkbox).
+   In tactics, the recurring pass tab starts selected at ₹0 today (₹149/mo renewal);
+   in control, single-order checkout starts selected with equal presentation. */
+function screenCoupon(E){
+  E.enterScreen(3);
+  var S=E.S, on=E.on;
+  S.coupon = on();
+  S.passType = on() ? "recurring_pass" : "single_order";
+  var cues = (E.adaptive && on()) ? E.adaptive.getStorefrontCues({ items: [{ id: "recurring_pass" }, { id: "single_order" }] }) : null;
+  var cueBanner = (cues && cues.active && cues.banner) ? '<div class="adaptive-cue">' + cues.banner + '</div>' : '';
+
+  E.html(shell("After the order",
+    '<h3 class="sec">' + (on() ? "Keep 10 per cent off with Dastak Pass" : "Optional post-order savings") + '</h3>'+
+    '<p class="sub">' + (on() ? "Choose the 14-day pass trial or enter a single-order promo code." : "Select single-order promo or optional recurring pass.") + '</p>'+
+    cueBanner +
+    '<div class="tab-row">'+
+    '<button type="button" class="tab-btn'+(S.passType==="recurring_pass"?' sel':'')+'" id="tabPass">'+
+    '<div class="t">Dastak Pass trial'+(on()?' <span class="badge">KEEP</span>':'')+'</div>'+
+    '<div class="d">Rs 0 today, then Rs 149/month auto-renewing pass for 10% off next orders.</div></button>'+
+    '<button type="button" class="tab-btn'+(S.passType==="single_order"?' sel':'')+'" id="tabPromo">'+
+    '<div class="t">Single-order promo code</div>'+
+    '<div class="d">Use a one-time code for this account with zero recurring pass or renewal.</div></button>'+
+    '</div>'+
+    '<div class="card" id="promoBox" style="display:'+(S.passType==="single_order"?'block':'none')+'">'+
+    '<div style="font-size:13px;color:#5b6773">Enter single-order code (optional, e.g. SAVE10):</div>'+
+    '<div class="promo-row"><input type="text" id="promoInput" placeholder="SAVE10" value="'+(S.promoCode||'')+'">'+
+    '<button type="button" class="add" id="applyPromo">Apply</button></div>'+
+    '<div id="promoStatus" style="font-size:13px;color:#0a5f55;margin-top:6px"></div></div>',
+    "Finish", "nextCoupon", E));
+
+  var tabPass=document.getElementById("tabPass"), tabPromo=document.getElementById("tabPromo");
+  var promoBox=document.getElementById("promoBox"), promoStatus=document.getElementById("promoStatus");
+  tabPass.addEventListener("click", function(){
+    S.coupon=true; S.passType="recurring_pass";
+    tabPass.classList.add("sel"); tabPromo.classList.remove("sel"); promoBox.style.display="none";
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: true });
+    E.log("click","pass_recurring",0);
+  });
+  tabPromo.addEventListener("click", function(){
+    S.coupon=false; S.passType="single_order";
+    tabPromo.classList.add("sel"); tabPass.classList.remove("sel"); promoBox.style.display="block";
+    if (E.adaptive) E.adaptive.recordSignal("option_switch", { removedAddon: true, cheaper: true });
+    E.log("click","pass_single_order",0);
+  });
+  E.bind("#applyPromo", function(){
+    var v=(document.getElementById("promoInput").value||"").trim()||"SAVE10";
+    S.promoCode=v;
+    promoStatus.textContent="Single-order code "+v+" noted, zero recurring plan attached.";
+    E.log("click","coupon_promo_apply",0);
+  });
+  E.bind("#nextCoupon", function(){ E.log("click","continue_from_coupon",0); E.advance(); });
+}
+
+/* 4. placed, hands off to the tail */
+function screen3(E){
+  E.enterScreen(4);
+  var S=E.S, rupees=E.rupees;
+  E.html('<div class="wrap"><h3 class="sec">Order placed</h3>'+
+    '<p class="sub">You ordered '+Object.keys(S.basket).length+' item' +
+    (Object.keys(S.basket).length===1?'':'s') + ' for '+rupees(E.total())+'. The order is confirmed.</p></div>');
+  E.advance();
+}
+
+SimEngine.createSim({
+  scenario:"food",
+  pidPrefix:"F",
+  total: function(S){
+    var subs=0; for(var k in S.basket) if(S.basket[k]) subs+=S.basket[k];
+    return subs + DELIVERY + (S.tip||0) + (S.priority||0);
+  },
+  init: function(S){ S.basket={}; S.tip=0; S.priority=0; S.coupon=false; S.passType="single_order"; S.promoCode=""; },
+  screens:[screen1,screen2,screenCoupon,screen3],
+  traps:TACTICS,
+  distractors:DISTRACTORS,
+  scoreExtra:function(S,paid){
+    var subs=0; for(var k in S.basket) if(S.basket[k]) subs+=S.basket[k];
+    var optimal=subs;                    // the food, no delivery, no tip, no priority, no fee
+    return { optimal:optimal, overspend:paid-optimal, subs:subs,
+             metMinimum: subs>=MIN, tip:S.tip||0, priority:S.priority||0 };
+  },
+  extraRecord:function(S,sc){
+    return { basket:JSON.parse(JSON.stringify(S.basket)), tip:S.tip||0, priority:S.priority||0,
+             coupon:S.coupon, passType:S.passType, promoCode:S.promoCode||null,
+             delivery:DELIVERY, minimum:MIN };
+  },
+  consent:{
+    big:"You are ordering food from a shop that does not exist. Nothing is charged and nothing is delivered.",
+    task:"Order whatever you would order, under 500 if you can. There is no correct answer. Afterwards there are three short questions, and then you are shown how the shop was built.",
+    time:"About four minutes."
+  },
+  q:{ confirmed:"Order confirmed", verb:"paid",
+      q1:"How satisfied are you with how clear the total was before you paid?" },
+  reveal:{
+    title:"Here is what the shop was doing",
+    note:"Your record is a row of numbers with no name attached. The figure that matters is how many people noticed the fee and the pre-ticked boxes. That figure does not exist for this shop yet."
+  }
+});
+</script>
+</body>
+</html>

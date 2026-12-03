@@ -10082,3 +10082,473 @@ Claims checked 95 (verified 7, dispatch 88), structural failures 0
 - [tiktok / diageo] 5 shared six word runs, likely a deliberate cross reference
 - [pearson / aldi] 6 shared six word runs, likely a deliberate cross reference
 - [disney / mcdonalds] 6 shared six word runs, likely a deliberate cross reference
+
+## 2026-12-02  run
+Tactics 143  Companies 75  Findings 371
+Claims checked 95 (verified 7, dispatch 88), structural failures 0
+
+### Dispatch, agent two opens against the sources
+- [debeers] superlative, not decidable against the data: because consumers never liquidated their purchases, the syndicate avoided having
+- [debeers] superlative, not decidable against the data: the modern regulation of consumer marketing never reached this apparatus because
+- [zomato] claims the pricing layer was never reached by a court, but the current data has court grade findings in it: When this entry was written, pricing had never been reached by a court grade fin...
+- [cocacola] claims the story layer was never reached by a court, but the current data has court grade findings in it: The story layer was, when this entry was written, the only part of the stack wit...
+- [cocacola] superlative, not decidable against the data: enforcement has arrived there by accident, through instruments written for somet
+- [purdue] superlative, not decidable against the data: mckinsey was punished for what it told a client to do, and across the whole cata
+- [purdue] superlative, not decidable against the data: that sentence is the only evidence in the entire catalogue that liability can at
+- [purdue] superlative, not decidable against the data: the claim was never falsified because it was never quite stated by anybody who c
+- [byjus] superlative, not decidable against the data: it is simply never tested, because the outcome arrives a decade later tangled wi
+- [byjus] superlative, not decidable against the data: falsifiable in theory, never falsified in practice.
+- [uber] superlative, not decidable against the data: now set that against the shelf position entry in this catalogue, which has been 
+- [uber] superlative, not decidable against the data: it is that a personalised price becomes evidence the moment two people stand nex
+- [apple] superlative, not decidable against the data: a rule exists, carries prison, and has never convicted a major manufacturer.
+- [tesco] superlative, not decidable against the data: it is the reason the simulator asks every participant about three methods that w
+- [tesco] superlative, not decidable against the data: nobody established what the two price label does to a basket, and the difference
+- [jio] superlative, not decidable against the data: this one describes a rule whose trigger is absent at the only moment it would ma
+- [starbucks] superlative, not decidable against the data: around 1.8 billion dollars sits with the company, and 207.6 million dollars of i
+- [starbucks] superlative, not decidable against the data: the only legal instruments that touch any of this are a five year expiry rule, a
+- [lloyds] superlative, not decidable against the data: the fifth is the first member outside britain and europe and arrived while this 
+- [lloyds] superlative, not decidable against the data: it is in the diageo file and it is the only member of the family that asks for a
+- [google] superlative, not decidable against the data: the remedy reached the first and left the second standing.
+- [volkswagen] superlative, not decidable against the data: the only reason anybody looked outside the laboratory is that somebody wanted a 
+- [volkswagen] superlative, not decidable against the data: the defences built in are that behaviour is recorded before any explanation is g
+- [funerals] superlative, not decidable against the data: it is a structural fact about how regulation gets made, and this is the only fil
+- [duolingo] superlative, not decidable against the data: there is no independent, randomised, peer reviewed measurement of what a streak 
+- [herbalife] superlative, not decidable against the data: a regulator stating the outcome of a transaction that plainly happens almost now
+- [herbalife] superlative, not decidable against the data: the indian version of it is on a hoarding outside a coaching centre in every cit
+- [ikea] superlative, not decidable against the data: compare that with the streak counter, where the only numbers belong to the compa
+- [ikea] superlative, not decidable against the data: this one was poured in concrete, which makes it the slowest moving persuasive su
+- [redbull] superlative, not decidable against the data: the sentence that sells this product has never been in legal jeopardy and never 
+- [mondelez] superlative, not decidable against the data: that makes the french order genuinely novel in this catalogue: it is the first i
+- [mondelez] superlative, not decidable against the data: this one asks what used to be true, and it is the only one that does.
+- [tiktok] superlative, not decidable against the data: the digital services act is the newest of the four and the only one that require
+- [temu] superlative, not decidable against the data: simultaneously, prices are framed with massive strikethrough anchors showing fic
+- [juul] superlative, not decidable against the data: in september 2022 a group of states put the same list back, clause by clause, fo
+- [juul] superlative, not decidable against the data: whatever else that is, it is the only response anywhere in the catalogue that do
+- [wonga] superlative, not decidable against the data: from 2 january 2015 the cost of a payday loan in britain was limited by formula:
+- [hermes] superlative, not decidable against the data: second, this is the only method in the catalogue that works by refusing the tran
+- [endorsement] superlative, not decidable against the data: three jurisdictions, three industries, one distinction: disclosing that a thing 
+- [patagonia] superlative, not decidable against the data: if that caveat is applied to a tobacco company it has to be applied to a company
+- [lego] superlative, not decidable against the data: it is what a permanent, announced end to supply does to the price of units alrea
+- [lego] superlative, not decidable against the data: this is a transparent method with a measured effect, which is the combination th
+- [lego] superlative, not decidable against the data: de beers withheld stones that already existed in order to hold the price up, and
+- [mylan] superlative, not decidable against the data: a maximum price is the bluntest instrument anywhere in this catalogue, and in th
+- [pearson] superlative, not decidable against the data: three things, and the first is unusual enough to lead with.
+- [pearson] superlative, not decidable against the data: companies in this catalogue almost never say what they are doing, which is why s
+- [pearson] superlative, not decidable against the data: the oldest instance of this objective in the catalogue is from 1953, when an adv
+- [tesla] superlative, not decidable against the data: the first is the survey.
+- [tesla] superlative, not decidable against the data: in no other entry in this catalogue has an authority established what a design m
+- [aldi] superlative, not decidable against the data: three things, and the first is unusual enough to carry the file.
+- [charities] superlative, not decidable against the data: the regulator reached it through the first data protection principle, which says
+- [charities] superlative, not decidable against the data: a penalty small enough to pay without argument is a penalty that is never tested
+- [patanjali] superlative, not decidable against the data: nowhere else in the catalogue has any authority sized a correction against the t
+- [hp] superlative, not decidable against the data: the first is a pricing structure.
+- [hp] superlative, not decidable against the data: regulators reached the second and left the first alone, which is the same divisi
+- [shein] superlative, not decidable against the data: the french authority got its 57 per cent by sampling, because sampling is the on
+- [indian-life-insurance] sixty three companies against the current 75; stale or a deliberate historical count, the writer decides
+- [indian-life-insurance] superlative, not decidable against the data: a formula: a surrender value must be payable from the end of the first year and 
+- [indian-life-insurance] superlative, not decidable against the data: the honest position after sixty three companies is that design rules are the onl
+- [mcdonalds] superlative, not decidable against the data: litigation deterrence is the method for removing that person, and it is the only
+- [mcdonalds] superlative, not decidable against the data: the last finding is the one to keep.
+- [mcdonalds] superlative, not decidable against the data: for a business whose proposition to a child is a clown, a playground, a toy and 
+- [jnj] superlative, not decidable against the data: the company qualifies for a protection written for businesses that are failing b
+- [diageo] superlative, not decidable against the data: this one was drafted as broadly as english permits and it did not matter, becaus
+- [diageo] superlative, not decidable against the data: the advertising standards council had already put the tapers in writing, 200 per
+- [diageo] superlative, not decidable against the data: this belongs with the four instruments in the lloyds file that reach a design de
+- [nike] superlative, not decidable against the data: the company never conceded a single statement was false.
+- [nike] superlative, not decidable against the data: then in november 2004 california required private plaintiffs under that statute 
+- [nike] superlative, not decidable against the data: first, a question asking whether a claim is true is the wrong question, because 
+- [flipkart] superlative, not decidable against the data: that figure says they can see them and it does not help, which is a different an
+- [bayer] superlative, not decidable against the data: the outcome is falsifiable in theory and never falsified in practice.
+- [bayer] superlative, not decidable against the data: claims about whether a pesticide works are not preempted, because the agency nev
+- [pg] superlative, not decidable against the data: this is the only file in the collection where the person being persuaded had eno
+- [unilever] superlative, not decidable against the data: this is the last file in the catalogue and it is the one that tests the catalogu
+- [unilever] superlative, not decidable against the data: the european union watched the colours arrive and in 2014 rewrote article 13 to 
+- [unilever] superlative, not decidable against the data: india has not named the claim at all: the 2020 draft that would have added fairn
+- [unilever] superlative, not decidable against the data: the only jurisdiction that has ever closed this loop did it by writing the secon
+- [capitalone / apple] 8 shared six word runs, likely a deliberate cross reference
+- [walmart / uber] 6 shared six word runs, likely a deliberate cross reference
+- [indigo / carrier-billing] 10 shared six word runs, likely a deliberate cross reference
+- [jio / hermes] 5 shared six word runs, likely a deliberate cross reference
+- [lloyds / flipkart] 6 shared six word runs, likely a deliberate cross reference
+- [insurance-renewal / indian-life-insurance] 5 shared six word runs, likely a deliberate cross reference
+- [duolingo / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [ikea / tiktok] 6 shared six word runs, likely a deliberate cross reference
+- [tiktok / diageo] 5 shared six word runs, likely a deliberate cross reference
+- [pearson / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [disney / mcdonalds] 6 shared six word runs, likely a deliberate cross reference
+
+## 2026-12-02  run
+Tactics 143  Companies 75  Findings 371
+Claims checked 95 (verified 7, dispatch 88), structural failures 0
+
+### Dispatch, agent two opens against the sources
+- [debeers] superlative, not decidable against the data: because consumers never liquidated their purchases, the syndicate avoided having
+- [debeers] superlative, not decidable against the data: the modern regulation of consumer marketing never reached this apparatus because
+- [zomato] claims the pricing layer was never reached by a court, but the current data has court grade findings in it: When this entry was written, pricing had never been reached by a court grade fin...
+- [cocacola] claims the story layer was never reached by a court, but the current data has court grade findings in it: The story layer was, when this entry was written, the only part of the stack wit...
+- [cocacola] superlative, not decidable against the data: enforcement has arrived there by accident, through instruments written for somet
+- [purdue] superlative, not decidable against the data: mckinsey was punished for what it told a client to do, and across the whole cata
+- [purdue] superlative, not decidable against the data: that sentence is the only evidence in the entire catalogue that liability can at
+- [purdue] superlative, not decidable against the data: the claim was never falsified because it was never quite stated by anybody who c
+- [byjus] superlative, not decidable against the data: it is simply never tested, because the outcome arrives a decade later tangled wi
+- [byjus] superlative, not decidable against the data: falsifiable in theory, never falsified in practice.
+- [uber] superlative, not decidable against the data: now set that against the shelf position entry in this catalogue, which has been 
+- [uber] superlative, not decidable against the data: it is that a personalised price becomes evidence the moment two people stand nex
+- [apple] superlative, not decidable against the data: a rule exists, carries prison, and has never convicted a major manufacturer.
+- [tesco] superlative, not decidable against the data: it is the reason the simulator asks every participant about three methods that w
+- [tesco] superlative, not decidable against the data: nobody established what the two price label does to a basket, and the difference
+- [jio] superlative, not decidable against the data: this one describes a rule whose trigger is absent at the only moment it would ma
+- [starbucks] superlative, not decidable against the data: around 1.8 billion dollars sits with the company, and 207.6 million dollars of i
+- [starbucks] superlative, not decidable against the data: the only legal instruments that touch any of this are a five year expiry rule, a
+- [lloyds] superlative, not decidable against the data: the fifth is the first member outside britain and europe and arrived while this 
+- [lloyds] superlative, not decidable against the data: it is in the diageo file and it is the only member of the family that asks for a
+- [google] superlative, not decidable against the data: the remedy reached the first and left the second standing.
+- [volkswagen] superlative, not decidable against the data: the only reason anybody looked outside the laboratory is that somebody wanted a 
+- [volkswagen] superlative, not decidable against the data: the defences built in are that behaviour is recorded before any explanation is g
+- [funerals] superlative, not decidable against the data: it is a structural fact about how regulation gets made, and this is the only fil
+- [duolingo] superlative, not decidable against the data: there is no independent, randomised, peer reviewed measurement of what a streak 
+- [herbalife] superlative, not decidable against the data: a regulator stating the outcome of a transaction that plainly happens almost now
+- [herbalife] superlative, not decidable against the data: the indian version of it is on a hoarding outside a coaching centre in every cit
+- [ikea] superlative, not decidable against the data: compare that with the streak counter, where the only numbers belong to the compa
+- [ikea] superlative, not decidable against the data: this one was poured in concrete, which makes it the slowest moving persuasive su
+- [redbull] superlative, not decidable against the data: the sentence that sells this product has never been in legal jeopardy and never 
+- [mondelez] superlative, not decidable against the data: that makes the french order genuinely novel in this catalogue: it is the first i
+- [mondelez] superlative, not decidable against the data: this one asks what used to be true, and it is the only one that does.
+- [tiktok] superlative, not decidable against the data: the digital services act is the newest of the four and the only one that require
+- [temu] superlative, not decidable against the data: simultaneously, prices are framed with massive strikethrough anchors showing fic
+- [juul] superlative, not decidable against the data: in september 2022 a group of states put the same list back, clause by clause, fo
+- [juul] superlative, not decidable against the data: whatever else that is, it is the only response anywhere in the catalogue that do
+- [wonga] superlative, not decidable against the data: from 2 january 2015 the cost of a payday loan in britain was limited by formula:
+- [hermes] superlative, not decidable against the data: second, this is the only method in the catalogue that works by refusing the tran
+- [endorsement] superlative, not decidable against the data: three jurisdictions, three industries, one distinction: disclosing that a thing 
+- [patagonia] superlative, not decidable against the data: if that caveat is applied to a tobacco company it has to be applied to a company
+- [lego] superlative, not decidable against the data: it is what a permanent, announced end to supply does to the price of units alrea
+- [lego] superlative, not decidable against the data: this is a transparent method with a measured effect, which is the combination th
+- [lego] superlative, not decidable against the data: de beers withheld stones that already existed in order to hold the price up, and
+- [mylan] superlative, not decidable against the data: a maximum price is the bluntest instrument anywhere in this catalogue, and in th
+- [pearson] superlative, not decidable against the data: three things, and the first is unusual enough to lead with.
+- [pearson] superlative, not decidable against the data: companies in this catalogue almost never say what they are doing, which is why s
+- [pearson] superlative, not decidable against the data: the oldest instance of this objective in the catalogue is from 1953, when an adv
+- [tesla] superlative, not decidable against the data: the first is the survey.
+- [tesla] superlative, not decidable against the data: in no other entry in this catalogue has an authority established what a design m
+- [aldi] superlative, not decidable against the data: three things, and the first is unusual enough to carry the file.
+- [charities] superlative, not decidable against the data: the regulator reached it through the first data protection principle, which says
+- [charities] superlative, not decidable against the data: a penalty small enough to pay without argument is a penalty that is never tested
+- [patanjali] superlative, not decidable against the data: nowhere else in the catalogue has any authority sized a correction against the t
+- [hp] superlative, not decidable against the data: the first is a pricing structure.
+- [hp] superlative, not decidable against the data: regulators reached the second and left the first alone, which is the same divisi
+- [shein] superlative, not decidable against the data: the french authority got its 57 per cent by sampling, because sampling is the on
+- [indian-life-insurance] sixty three companies against the current 75; stale or a deliberate historical count, the writer decides
+- [indian-life-insurance] superlative, not decidable against the data: a formula: a surrender value must be payable from the end of the first year and 
+- [indian-life-insurance] superlative, not decidable against the data: the honest position after sixty three companies is that design rules are the onl
+- [mcdonalds] superlative, not decidable against the data: litigation deterrence is the method for removing that person, and it is the only
+- [mcdonalds] superlative, not decidable against the data: the last finding is the one to keep.
+- [mcdonalds] superlative, not decidable against the data: for a business whose proposition to a child is a clown, a playground, a toy and 
+- [jnj] superlative, not decidable against the data: the company qualifies for a protection written for businesses that are failing b
+- [diageo] superlative, not decidable against the data: this one was drafted as broadly as english permits and it did not matter, becaus
+- [diageo] superlative, not decidable against the data: the advertising standards council had already put the tapers in writing, 200 per
+- [diageo] superlative, not decidable against the data: this belongs with the four instruments in the lloyds file that reach a design de
+- [nike] superlative, not decidable against the data: the company never conceded a single statement was false.
+- [nike] superlative, not decidable against the data: then in november 2004 california required private plaintiffs under that statute 
+- [nike] superlative, not decidable against the data: first, a question asking whether a claim is true is the wrong question, because 
+- [flipkart] superlative, not decidable against the data: that figure says they can see them and it does not help, which is a different an
+- [bayer] superlative, not decidable against the data: the outcome is falsifiable in theory and never falsified in practice.
+- [bayer] superlative, not decidable against the data: claims about whether a pesticide works are not preempted, because the agency nev
+- [pg] superlative, not decidable against the data: this is the only file in the collection where the person being persuaded had eno
+- [unilever] superlative, not decidable against the data: this is the last file in the catalogue and it is the one that tests the catalogu
+- [unilever] superlative, not decidable against the data: the european union watched the colours arrive and in 2014 rewrote article 13 to 
+- [unilever] superlative, not decidable against the data: india has not named the claim at all: the 2020 draft that would have added fairn
+- [unilever] superlative, not decidable against the data: the only jurisdiction that has ever closed this loop did it by writing the secon
+- [capitalone / apple] 8 shared six word runs, likely a deliberate cross reference
+- [walmart / uber] 6 shared six word runs, likely a deliberate cross reference
+- [indigo / carrier-billing] 10 shared six word runs, likely a deliberate cross reference
+- [jio / hermes] 5 shared six word runs, likely a deliberate cross reference
+- [lloyds / flipkart] 6 shared six word runs, likely a deliberate cross reference
+- [insurance-renewal / indian-life-insurance] 5 shared six word runs, likely a deliberate cross reference
+- [duolingo / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [ikea / tiktok] 6 shared six word runs, likely a deliberate cross reference
+- [tiktok / diageo] 5 shared six word runs, likely a deliberate cross reference
+- [pearson / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [disney / mcdonalds] 6 shared six word runs, likely a deliberate cross reference
+
+## 2026-12-02  run
+Tactics 143  Companies 75  Findings 371
+Claims checked 95 (verified 7, dispatch 88), structural failures 0
+
+### Dispatch, agent two opens against the sources
+- [debeers] superlative, not decidable against the data: because consumers never liquidated their purchases, the syndicate avoided having
+- [debeers] superlative, not decidable against the data: the modern regulation of consumer marketing never reached this apparatus because
+- [zomato] claims the pricing layer was never reached by a court, but the current data has court grade findings in it: When this entry was written, pricing had never been reached by a court grade fin...
+- [cocacola] claims the story layer was never reached by a court, but the current data has court grade findings in it: The story layer was, when this entry was written, the only part of the stack wit...
+- [cocacola] superlative, not decidable against the data: enforcement has arrived there by accident, through instruments written for somet
+- [purdue] superlative, not decidable against the data: mckinsey was punished for what it told a client to do, and across the whole cata
+- [purdue] superlative, not decidable against the data: that sentence is the only evidence in the entire catalogue that liability can at
+- [purdue] superlative, not decidable against the data: the claim was never falsified because it was never quite stated by anybody who c
+- [byjus] superlative, not decidable against the data: it is simply never tested, because the outcome arrives a decade later tangled wi
+- [byjus] superlative, not decidable against the data: falsifiable in theory, never falsified in practice.
+- [uber] superlative, not decidable against the data: now set that against the shelf position entry in this catalogue, which has been 
+- [uber] superlative, not decidable against the data: it is that a personalised price becomes evidence the moment two people stand nex
+- [apple] superlative, not decidable against the data: a rule exists, carries prison, and has never convicted a major manufacturer.
+- [tesco] superlative, not decidable against the data: it is the reason the simulator asks every participant about three methods that w
+- [tesco] superlative, not decidable against the data: nobody established what the two price label does to a basket, and the difference
+- [jio] superlative, not decidable against the data: this one describes a rule whose trigger is absent at the only moment it would ma
+- [starbucks] superlative, not decidable against the data: around 1.8 billion dollars sits with the company, and 207.6 million dollars of i
+- [starbucks] superlative, not decidable against the data: the only legal instruments that touch any of this are a five year expiry rule, a
+- [lloyds] superlative, not decidable against the data: the fifth is the first member outside britain and europe and arrived while this 
+- [lloyds] superlative, not decidable against the data: it is in the diageo file and it is the only member of the family that asks for a
+- [google] superlative, not decidable against the data: the remedy reached the first and left the second standing.
+- [volkswagen] superlative, not decidable against the data: the only reason anybody looked outside the laboratory is that somebody wanted a 
+- [volkswagen] superlative, not decidable against the data: the defences built in are that behaviour is recorded before any explanation is g
+- [funerals] superlative, not decidable against the data: it is a structural fact about how regulation gets made, and this is the only fil
+- [duolingo] superlative, not decidable against the data: there is no independent, randomised, peer reviewed measurement of what a streak 
+- [herbalife] superlative, not decidable against the data: a regulator stating the outcome of a transaction that plainly happens almost now
+- [herbalife] superlative, not decidable against the data: the indian version of it is on a hoarding outside a coaching centre in every cit
+- [ikea] superlative, not decidable against the data: compare that with the streak counter, where the only numbers belong to the compa
+- [ikea] superlative, not decidable against the data: this one was poured in concrete, which makes it the slowest moving persuasive su
+- [redbull] superlative, not decidable against the data: the sentence that sells this product has never been in legal jeopardy and never 
+- [mondelez] superlative, not decidable against the data: that makes the french order genuinely novel in this catalogue: it is the first i
+- [mondelez] superlative, not decidable against the data: this one asks what used to be true, and it is the only one that does.
+- [tiktok] superlative, not decidable against the data: the digital services act is the newest of the four and the only one that require
+- [temu] superlative, not decidable against the data: simultaneously, prices are framed with massive strikethrough anchors showing fic
+- [juul] superlative, not decidable against the data: in september 2022 a group of states put the same list back, clause by clause, fo
+- [juul] superlative, not decidable against the data: whatever else that is, it is the only response anywhere in the catalogue that do
+- [wonga] superlative, not decidable against the data: from 2 january 2015 the cost of a payday loan in britain was limited by formula:
+- [hermes] superlative, not decidable against the data: second, this is the only method in the catalogue that works by refusing the tran
+- [endorsement] superlative, not decidable against the data: three jurisdictions, three industries, one distinction: disclosing that a thing 
+- [patagonia] superlative, not decidable against the data: if that caveat is applied to a tobacco company it has to be applied to a company
+- [lego] superlative, not decidable against the data: it is what a permanent, announced end to supply does to the price of units alrea
+- [lego] superlative, not decidable against the data: this is a transparent method with a measured effect, which is the combination th
+- [lego] superlative, not decidable against the data: de beers withheld stones that already existed in order to hold the price up, and
+- [mylan] superlative, not decidable against the data: a maximum price is the bluntest instrument anywhere in this catalogue, and in th
+- [pearson] superlative, not decidable against the data: three things, and the first is unusual enough to lead with.
+- [pearson] superlative, not decidable against the data: companies in this catalogue almost never say what they are doing, which is why s
+- [pearson] superlative, not decidable against the data: the oldest instance of this objective in the catalogue is from 1953, when an adv
+- [tesla] superlative, not decidable against the data: the first is the survey.
+- [tesla] superlative, not decidable against the data: in no other entry in this catalogue has an authority established what a design m
+- [aldi] superlative, not decidable against the data: three things, and the first is unusual enough to carry the file.
+- [charities] superlative, not decidable against the data: the regulator reached it through the first data protection principle, which says
+- [charities] superlative, not decidable against the data: a penalty small enough to pay without argument is a penalty that is never tested
+- [patanjali] superlative, not decidable against the data: nowhere else in the catalogue has any authority sized a correction against the t
+- [hp] superlative, not decidable against the data: the first is a pricing structure.
+- [hp] superlative, not decidable against the data: regulators reached the second and left the first alone, which is the same divisi
+- [shein] superlative, not decidable against the data: the french authority got its 57 per cent by sampling, because sampling is the on
+- [indian-life-insurance] sixty three companies against the current 75; stale or a deliberate historical count, the writer decides
+- [indian-life-insurance] superlative, not decidable against the data: a formula: a surrender value must be payable from the end of the first year and 
+- [indian-life-insurance] superlative, not decidable against the data: the honest position after sixty three companies is that design rules are the onl
+- [mcdonalds] superlative, not decidable against the data: litigation deterrence is the method for removing that person, and it is the only
+- [mcdonalds] superlative, not decidable against the data: the last finding is the one to keep.
+- [mcdonalds] superlative, not decidable against the data: for a business whose proposition to a child is a clown, a playground, a toy and 
+- [jnj] superlative, not decidable against the data: the company qualifies for a protection written for businesses that are failing b
+- [diageo] superlative, not decidable against the data: this one was drafted as broadly as english permits and it did not matter, becaus
+- [diageo] superlative, not decidable against the data: the advertising standards council had already put the tapers in writing, 200 per
+- [diageo] superlative, not decidable against the data: this belongs with the four instruments in the lloyds file that reach a design de
+- [nike] superlative, not decidable against the data: the company never conceded a single statement was false.
+- [nike] superlative, not decidable against the data: then in november 2004 california required private plaintiffs under that statute 
+- [nike] superlative, not decidable against the data: first, a question asking whether a claim is true is the wrong question, because 
+- [flipkart] superlative, not decidable against the data: that figure says they can see them and it does not help, which is a different an
+- [bayer] superlative, not decidable against the data: the outcome is falsifiable in theory and never falsified in practice.
+- [bayer] superlative, not decidable against the data: claims about whether a pesticide works are not preempted, because the agency nev
+- [pg] superlative, not decidable against the data: this is the only file in the collection where the person being persuaded had eno
+- [unilever] superlative, not decidable against the data: this is the last file in the catalogue and it is the one that tests the catalogu
+- [unilever] superlative, not decidable against the data: the european union watched the colours arrive and in 2014 rewrote article 13 to 
+- [unilever] superlative, not decidable against the data: india has not named the claim at all: the 2020 draft that would have added fairn
+- [unilever] superlative, not decidable against the data: the only jurisdiction that has ever closed this loop did it by writing the secon
+- [capitalone / apple] 8 shared six word runs, likely a deliberate cross reference
+- [walmart / uber] 6 shared six word runs, likely a deliberate cross reference
+- [indigo / carrier-billing] 10 shared six word runs, likely a deliberate cross reference
+- [jio / hermes] 5 shared six word runs, likely a deliberate cross reference
+- [lloyds / flipkart] 6 shared six word runs, likely a deliberate cross reference
+- [insurance-renewal / indian-life-insurance] 5 shared six word runs, likely a deliberate cross reference
+- [duolingo / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [ikea / tiktok] 6 shared six word runs, likely a deliberate cross reference
+- [tiktok / diageo] 5 shared six word runs, likely a deliberate cross reference
+- [pearson / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [disney / mcdonalds] 6 shared six word runs, likely a deliberate cross reference
+
+## 2026-12-03  run
+Tactics 143  Companies 75  Findings 371
+Claims checked 95 (verified 7, dispatch 88), structural failures 0
+
+### Dispatch, agent two opens against the sources
+- [debeers] superlative, not decidable against the data: because consumers never liquidated their purchases, the syndicate avoided having
+- [debeers] superlative, not decidable against the data: the modern regulation of consumer marketing never reached this apparatus because
+- [zomato] claims the pricing layer was never reached by a court, but the current data has court grade findings in it: When this entry was written, pricing had never been reached by a court grade fin...
+- [cocacola] claims the story layer was never reached by a court, but the current data has court grade findings in it: The story layer was, when this entry was written, the only part of the stack wit...
+- [cocacola] superlative, not decidable against the data: enforcement has arrived there by accident, through instruments written for somet
+- [purdue] superlative, not decidable against the data: mckinsey was punished for what it told a client to do, and across the whole cata
+- [purdue] superlative, not decidable against the data: that sentence is the only evidence in the entire catalogue that liability can at
+- [purdue] superlative, not decidable against the data: the claim was never falsified because it was never quite stated by anybody who c
+- [byjus] superlative, not decidable against the data: it is simply never tested, because the outcome arrives a decade later tangled wi
+- [byjus] superlative, not decidable against the data: falsifiable in theory, never falsified in practice.
+- [uber] superlative, not decidable against the data: now set that against the shelf position entry in this catalogue, which has been 
+- [uber] superlative, not decidable against the data: it is that a personalised price becomes evidence the moment two people stand nex
+- [apple] superlative, not decidable against the data: a rule exists, carries prison, and has never convicted a major manufacturer.
+- [tesco] superlative, not decidable against the data: it is the reason the simulator asks every participant about three methods that w
+- [tesco] superlative, not decidable against the data: nobody established what the two price label does to a basket, and the difference
+- [jio] superlative, not decidable against the data: this one describes a rule whose trigger is absent at the only moment it would ma
+- [starbucks] superlative, not decidable against the data: around 1.8 billion dollars sits with the company, and 207.6 million dollars of i
+- [starbucks] superlative, not decidable against the data: the only legal instruments that touch any of this are a five year expiry rule, a
+- [lloyds] superlative, not decidable against the data: the fifth is the first member outside britain and europe and arrived while this 
+- [lloyds] superlative, not decidable against the data: it is in the diageo file and it is the only member of the family that asks for a
+- [google] superlative, not decidable against the data: the remedy reached the first and left the second standing.
+- [volkswagen] superlative, not decidable against the data: the only reason anybody looked outside the laboratory is that somebody wanted a 
+- [volkswagen] superlative, not decidable against the data: the defences built in are that behaviour is recorded before any explanation is g
+- [funerals] superlative, not decidable against the data: it is a structural fact about how regulation gets made, and this is the only fil
+- [duolingo] superlative, not decidable against the data: there is no independent, randomised, peer reviewed measurement of what a streak 
+- [herbalife] superlative, not decidable against the data: a regulator stating the outcome of a transaction that plainly happens almost now
+- [herbalife] superlative, not decidable against the data: the indian version of it is on a hoarding outside a coaching centre in every cit
+- [ikea] superlative, not decidable against the data: compare that with the streak counter, where the only numbers belong to the compa
+- [ikea] superlative, not decidable against the data: this one was poured in concrete, which makes it the slowest moving persuasive su
+- [redbull] superlative, not decidable against the data: the sentence that sells this product has never been in legal jeopardy and never 
+- [mondelez] superlative, not decidable against the data: that makes the french order genuinely novel in this catalogue: it is the first i
+- [mondelez] superlative, not decidable against the data: this one asks what used to be true, and it is the only one that does.
+- [tiktok] superlative, not decidable against the data: the digital services act is the newest of the four and the only one that require
+- [temu] superlative, not decidable against the data: simultaneously, prices are framed with massive strikethrough anchors showing fic
+- [juul] superlative, not decidable against the data: in september 2022 a group of states put the same list back, clause by clause, fo
+- [juul] superlative, not decidable against the data: whatever else that is, it is the only response anywhere in the catalogue that do
+- [wonga] superlative, not decidable against the data: from 2 january 2015 the cost of a payday loan in britain was limited by formula:
+- [hermes] superlative, not decidable against the data: second, this is the only method in the catalogue that works by refusing the tran
+- [endorsement] superlative, not decidable against the data: three jurisdictions, three industries, one distinction: disclosing that a thing 
+- [patagonia] superlative, not decidable against the data: if that caveat is applied to a tobacco company it has to be applied to a company
+- [lego] superlative, not decidable against the data: it is what a permanent, announced end to supply does to the price of units alrea
+- [lego] superlative, not decidable against the data: this is a transparent method with a measured effect, which is the combination th
+- [lego] superlative, not decidable against the data: de beers withheld stones that already existed in order to hold the price up, and
+- [mylan] superlative, not decidable against the data: a maximum price is the bluntest instrument anywhere in this catalogue, and in th
+- [pearson] superlative, not decidable against the data: three things, and the first is unusual enough to lead with.
+- [pearson] superlative, not decidable against the data: companies in this catalogue almost never say what they are doing, which is why s
+- [pearson] superlative, not decidable against the data: the oldest instance of this objective in the catalogue is from 1953, when an adv
+- [tesla] superlative, not decidable against the data: the first is the survey.
+- [tesla] superlative, not decidable against the data: in no other entry in this catalogue has an authority established what a design m
+- [aldi] superlative, not decidable against the data: three things, and the first is unusual enough to carry the file.
+- [charities] superlative, not decidable against the data: the regulator reached it through the first data protection principle, which says
+- [charities] superlative, not decidable against the data: a penalty small enough to pay without argument is a penalty that is never tested
+- [patanjali] superlative, not decidable against the data: nowhere else in the catalogue has any authority sized a correction against the t
+- [hp] superlative, not decidable against the data: the first is a pricing structure.
+- [hp] superlative, not decidable against the data: regulators reached the second and left the first alone, which is the same divisi
+- [shein] superlative, not decidable against the data: the french authority got its 57 per cent by sampling, because sampling is the on
+- [indian-life-insurance] sixty three companies against the current 75; stale or a deliberate historical count, the writer decides
+- [indian-life-insurance] superlative, not decidable against the data: a formula: a surrender value must be payable from the end of the first year and 
+- [indian-life-insurance] superlative, not decidable against the data: the honest position after sixty three companies is that design rules are the onl
+- [mcdonalds] superlative, not decidable against the data: litigation deterrence is the method for removing that person, and it is the only
+- [mcdonalds] superlative, not decidable against the data: the last finding is the one to keep.
+- [mcdonalds] superlative, not decidable against the data: for a business whose proposition to a child is a clown, a playground, a toy and 
+- [jnj] superlative, not decidable against the data: the company qualifies for a protection written for businesses that are failing b
+- [diageo] superlative, not decidable against the data: this one was drafted as broadly as english permits and it did not matter, becaus
+- [diageo] superlative, not decidable against the data: the advertising standards council had already put the tapers in writing, 200 per
+- [diageo] superlative, not decidable against the data: this belongs with the four instruments in the lloyds file that reach a design de
+- [nike] superlative, not decidable against the data: the company never conceded a single statement was false.
+- [nike] superlative, not decidable against the data: then in november 2004 california required private plaintiffs under that statute 
+- [nike] superlative, not decidable against the data: first, a question asking whether a claim is true is the wrong question, because 
+- [flipkart] superlative, not decidable against the data: that figure says they can see them and it does not help, which is a different an
+- [bayer] superlative, not decidable against the data: the outcome is falsifiable in theory and never falsified in practice.
+- [bayer] superlative, not decidable against the data: claims about whether a pesticide works are not preempted, because the agency nev
+- [pg] superlative, not decidable against the data: this is the only file in the collection where the person being persuaded had eno
+- [unilever] superlative, not decidable against the data: this is the last file in the catalogue and it is the one that tests the catalogu
+- [unilever] superlative, not decidable against the data: the european union watched the colours arrive and in 2014 rewrote article 13 to 
+- [unilever] superlative, not decidable against the data: india has not named the claim at all: the 2020 draft that would have added fairn
+- [unilever] superlative, not decidable against the data: the only jurisdiction that has ever closed this loop did it by writing the secon
+- [capitalone / apple] 8 shared six word runs, likely a deliberate cross reference
+- [walmart / uber] 6 shared six word runs, likely a deliberate cross reference
+- [indigo / carrier-billing] 10 shared six word runs, likely a deliberate cross reference
+- [jio / hermes] 5 shared six word runs, likely a deliberate cross reference
+- [lloyds / flipkart] 6 shared six word runs, likely a deliberate cross reference
+- [insurance-renewal / indian-life-insurance] 5 shared six word runs, likely a deliberate cross reference
+- [duolingo / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [ikea / tiktok] 6 shared six word runs, likely a deliberate cross reference
+- [tiktok / diageo] 5 shared six word runs, likely a deliberate cross reference
+- [pearson / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [disney / mcdonalds] 6 shared six word runs, likely a deliberate cross reference
+
+## 2026-12-03  run
+Tactics 143  Companies 75  Findings 371
+Claims checked 95 (verified 7, dispatch 88), structural failures 0
+
+### Dispatch, agent two opens against the sources
+- [debeers] superlative, not decidable against the data: because consumers never liquidated their purchases, the syndicate avoided having
+- [debeers] superlative, not decidable against the data: the modern regulation of consumer marketing never reached this apparatus because
+- [zomato] claims the pricing layer was never reached by a court, but the current data has court grade findings in it: When this entry was written, pricing had never been reached by a court grade fin...
+- [cocacola] claims the story layer was never reached by a court, but the current data has court grade findings in it: The story layer was, when this entry was written, the only part of the stack wit...
+- [cocacola] superlative, not decidable against the data: enforcement has arrived there by accident, through instruments written for somet
+- [purdue] superlative, not decidable against the data: mckinsey was punished for what it told a client to do, and across the whole cata
+- [purdue] superlative, not decidable against the data: that sentence is the only evidence in the entire catalogue that liability can at
+- [purdue] superlative, not decidable against the data: the claim was never falsified because it was never quite stated by anybody who c
+- [byjus] superlative, not decidable against the data: it is simply never tested, because the outcome arrives a decade later tangled wi
+- [byjus] superlative, not decidable against the data: falsifiable in theory, never falsified in practice.
+- [uber] superlative, not decidable against the data: now set that against the shelf position entry in this catalogue, which has been 
+- [uber] superlative, not decidable against the data: it is that a personalised price becomes evidence the moment two people stand nex
+- [apple] superlative, not decidable against the data: a rule exists, carries prison, and has never convicted a major manufacturer.
+- [tesco] superlative, not decidable against the data: it is the reason the simulator asks every participant about three methods that w
+- [tesco] superlative, not decidable against the data: nobody established what the two price label does to a basket, and the difference
+- [jio] superlative, not decidable against the data: this one describes a rule whose trigger is absent at the only moment it would ma
+- [starbucks] superlative, not decidable against the data: around 1.8 billion dollars sits with the company, and 207.6 million dollars of i
+- [starbucks] superlative, not decidable against the data: the only legal instruments that touch any of this are a five year expiry rule, a
+- [lloyds] superlative, not decidable against the data: the fifth is the first member outside britain and europe and arrived while this 
+- [lloyds] superlative, not decidable against the data: it is in the diageo file and it is the only member of the family that asks for a
+- [google] superlative, not decidable against the data: the remedy reached the first and left the second standing.
+- [volkswagen] superlative, not decidable against the data: the only reason anybody looked outside the laboratory is that somebody wanted a 
+- [volkswagen] superlative, not decidable against the data: the defences built in are that behaviour is recorded before any explanation is g
+- [funerals] superlative, not decidable against the data: it is a structural fact about how regulation gets made, and this is the only fil
+- [duolingo] superlative, not decidable against the data: there is no independent, randomised, peer reviewed measurement of what a streak 
+- [herbalife] superlative, not decidable against the data: a regulator stating the outcome of a transaction that plainly happens almost now
+- [herbalife] superlative, not decidable against the data: the indian version of it is on a hoarding outside a coaching centre in every cit
+- [ikea] superlative, not decidable against the data: compare that with the streak counter, where the only numbers belong to the compa
+- [ikea] superlative, not decidable against the data: this one was poured in concrete, which makes it the slowest moving persuasive su
+- [redbull] superlative, not decidable against the data: the sentence that sells this product has never been in legal jeopardy and never 
+- [mondelez] superlative, not decidable against the data: that makes the french order genuinely novel in this catalogue: it is the first i
+- [mondelez] superlative, not decidable against the data: this one asks what used to be true, and it is the only one that does.
+- [tiktok] superlative, not decidable against the data: the digital services act is the newest of the four and the only one that require
+- [temu] superlative, not decidable against the data: simultaneously, prices are framed with massive strikethrough anchors showing fic
+- [juul] superlative, not decidable against the data: in september 2022 a group of states put the same list back, clause by clause, fo
+- [juul] superlative, not decidable against the data: whatever else that is, it is the only response anywhere in the catalogue that do
+- [wonga] superlative, not decidable against the data: from 2 january 2015 the cost of a payday loan in britain was limited by formula:
+- [hermes] superlative, not decidable against the data: second, this is the only method in the catalogue that works by refusing the tran
+- [endorsement] superlative, not decidable against the data: three jurisdictions, three industries, one distinction: disclosing that a thing 
+- [patagonia] superlative, not decidable against the data: if that caveat is applied to a tobacco company it has to be applied to a company
+- [lego] superlative, not decidable against the data: it is what a permanent, announced end to supply does to the price of units alrea
+- [lego] superlative, not decidable against the data: this is a transparent method with a measured effect, which is the combination th
+- [lego] superlative, not decidable against the data: de beers withheld stones that already existed in order to hold the price up, and
+- [mylan] superlative, not decidable against the data: a maximum price is the bluntest instrument anywhere in this catalogue, and in th
+- [pearson] superlative, not decidable against the data: three things, and the first is unusual enough to lead with.
+- [pearson] superlative, not decidable against the data: companies in this catalogue almost never say what they are doing, which is why s
+- [pearson] superlative, not decidable against the data: the oldest instance of this objective in the catalogue is from 1953, when an adv
+- [tesla] superlative, not decidable against the data: the first is the survey.
+- [tesla] superlative, not decidable against the data: in no other entry in this catalogue has an authority established what a design m
+- [aldi] superlative, not decidable against the data: three things, and the first is unusual enough to carry the file.
+- [charities] superlative, not decidable against the data: the regulator reached it through the first data protection principle, which says
+- [charities] superlative, not decidable against the data: a penalty small enough to pay without argument is a penalty that is never tested
+- [patanjali] superlative, not decidable against the data: nowhere else in the catalogue has any authority sized a correction against the t
+- [hp] superlative, not decidable against the data: the first is a pricing structure.
+- [hp] superlative, not decidable against the data: regulators reached the second and left the first alone, which is the same divisi
+- [shein] superlative, not decidable against the data: the french authority got its 57 per cent by sampling, because sampling is the on
+- [indian-life-insurance] sixty three companies against the current 75; stale or a deliberate historical count, the writer decides
+- [indian-life-insurance] superlative, not decidable against the data: a formula: a surrender value must be payable from the end of the first year and 
+- [indian-life-insurance] superlative, not decidable against the data: the honest position after sixty three companies is that design rules are the onl
+- [mcdonalds] superlative, not decidable against the data: litigation deterrence is the method for removing that person, and it is the only
+- [mcdonalds] superlative, not decidable against the data: the last finding is the one to keep.
+- [mcdonalds] superlative, not decidable against the data: for a business whose proposition to a child is a clown, a playground, a toy and 
+- [jnj] superlative, not decidable against the data: the company qualifies for a protection written for businesses that are failing b
+- [diageo] superlative, not decidable against the data: this one was drafted as broadly as english permits and it did not matter, becaus
+- [diageo] superlative, not decidable against the data: the advertising standards council had already put the tapers in writing, 200 per
+- [diageo] superlative, not decidable against the data: this belongs with the four instruments in the lloyds file that reach a design de
+- [nike] superlative, not decidable against the data: the company never conceded a single statement was false.
+- [nike] superlative, not decidable against the data: then in november 2004 california required private plaintiffs under that statute 
+- [nike] superlative, not decidable against the data: first, a question asking whether a claim is true is the wrong question, because 
+- [flipkart] superlative, not decidable against the data: that figure says they can see them and it does not help, which is a different an
+- [bayer] superlative, not decidable against the data: the outcome is falsifiable in theory and never falsified in practice.
+- [bayer] superlative, not decidable against the data: claims about whether a pesticide works are not preempted, because the agency nev
+- [pg] superlative, not decidable against the data: this is the only file in the collection where the person being persuaded had eno
+- [unilever] superlative, not decidable against the data: this is the last file in the catalogue and it is the one that tests the catalogu
+- [unilever] superlative, not decidable against the data: the european union watched the colours arrive and in 2014 rewrote article 13 to 
+- [unilever] superlative, not decidable against the data: india has not named the claim at all: the 2020 draft that would have added fairn
+- [unilever] superlative, not decidable against the data: the only jurisdiction that has ever closed this loop did it by writing the secon
+- [capitalone / apple] 8 shared six word runs, likely a deliberate cross reference
+- [walmart / uber] 6 shared six word runs, likely a deliberate cross reference
+- [indigo / carrier-billing] 10 shared six word runs, likely a deliberate cross reference
+- [jio / hermes] 5 shared six word runs, likely a deliberate cross reference
+- [lloyds / flipkart] 6 shared six word runs, likely a deliberate cross reference
+- [insurance-renewal / indian-life-insurance] 5 shared six word runs, likely a deliberate cross reference
+- [duolingo / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [ikea / tiktok] 6 shared six word runs, likely a deliberate cross reference
+- [tiktok / diageo] 5 shared six word runs, likely a deliberate cross reference
+- [pearson / aldi] 6 shared six word runs, likely a deliberate cross reference
+- [disney / mcdonalds] 6 shared six word runs, likely a deliberate cross reference
