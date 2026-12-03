@@ -2233,8 +2233,23 @@
 
         var runs = store("pp_sessions_v1") || [];
         var labels = runs.length ? runs.slice(-8).map(function (r, i) { return (r.scenario || "run") + " #" + (i + 1); }) : ["No local runs"];
-        var hes = runs.length ? runs.slice(-8).map(function (r) { return Number(r.hesitation_ms || r.duration_ms || 0); }) : [0];
-        var bat = runs.length ? runs.slice(-8).map(function (r) { return Number(r.battery_pct != null ? r.battery_pct : 100); }) : [100];
+        /* The record shape is the engine's, so the fields are the engine's,
+           and a read of a field the record does not carry is a read of
+           nothing. Hesitation is the idle share of the session, the total
+           minus the active dwell, and the battery is the level the record
+           carries, or a gap when it does not, so the chart is the data,
+           and not a default the data was not. */
+        var last8 = runs.slice(-8);
+        var hes = last8.length ? last8.map(function (r) {
+          var d = Number(r.durationMs || 0);
+          var act = r.telemetryExt && typeof r.telemetryExt.activeDwellMs === "number" ? r.telemetryExt.activeDwellMs : null;
+          return act != null ? Math.max(0, Math.round(d - act)) : 0;
+        }) : [0];
+        var bat = last8.length ? last8.map(function (r) {
+          var b = r.battery || (r.telemetryExt && r.telemetryExt.battery) || null;
+          var pct = b && typeof b.levelPct === "number" ? b.levelPct : null;
+          return pct;
+        }) : [null];
         new Chart(document.getElementById("chTelemetry"), {
           type: "line",
           data: {
