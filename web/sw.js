@@ -3,10 +3,10 @@
    JSON is cache first, the sims are network first with a cache fall
    back. Nothing in here writes data. */
 
-var CACHE = "quietlayer-v8";
+var CACHE = "quietlayer-v9";
 var SHELL = [
   "/", "/index.html",
-  "/assets/site.css?v=8", "/assets/simspec.js?v=8", "/assets/app.js?v=8",
+  "/assets/site.css?v=9", "/assets/simspec.js?v=9", "/assets/app.js?v=9",
   "/icon.svg", "/manifest.webmanifest"
 ];
 
@@ -30,8 +30,9 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  // Network-first for shell and assets so live browsers never stay stuck on stale JS/CSS.
-  if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname.indexOf("/assets/") === 0) {
+  // Network-first for shell, assets, and catalogue JSON so live browsers stay fresh with clean offline fallback.
+  var isCatalogueJson = url.pathname.indexOf("/catalogue/") === 0 && url.pathname.slice(-5) === ".json";
+  if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname.indexOf("/assets/") === 0 || isCatalogueJson) {
     e.respondWith(fetch(req).then(function (res) {
       if (res && res.ok) {
         var copy = res.clone();
@@ -39,7 +40,16 @@ self.addEventListener("fetch", function (e) {
       }
       return res;
     }).catch(function () {
-      return caches.match(req).then(function (hit) { return hit || caches.match("/"); });
+      return caches.match(req).then(function (hit) {
+        if (hit) return hit;
+        if (isCatalogueJson) {
+          return new Response(JSON.stringify({ offline: true }), {
+            status: 503,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+        return caches.match("/") || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
+      });
     }));
     return;
   }

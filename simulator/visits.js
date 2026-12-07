@@ -16,7 +16,32 @@
   var T = window.TRAP_COPY || {};   // why, law, evidence, per trap id
   var D = window.VISITOR_SPECS || {};
 
-  function rupees(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
+  function rupees(n) {
+    var v = Number(n || 0);
+    if (!isFinite(v)) v = 0;
+    var neg = v < 0;
+    return (neg ? "-₹" : "₹") + Math.round(Math.abs(v)).toLocaleString("en-IN");
+  }
+
+  function escAttr(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  }
+
+  function bindKeyboardActivate(sel) {
+    var app = document.getElementById("app");
+    if (!app) return;
+    var els = app.querySelectorAll(sel);
+    for (var i = 0; i < els.length; i++) {
+      els[i].addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+          if (ev.currentTarget.tagName !== "BUTTON") {
+            ev.preventDefault();
+            ev.currentTarget.click();
+          }
+        }
+      });
+    }
+  }
 
   function shell(crumb, inner, barLabel, barId, E) {
     var s = E.S;
@@ -88,8 +113,9 @@
   }
   function stopTimers(E) {
     var s = E.S;
-    if (s._timer) clearInterval(s._timer);
-    if (s._vint) clearInterval(s._vint);
+    if (s._timer) { clearInterval(s._timer); s._timer = null; }
+    if (s._vint) { clearInterval(s._vint); s._vint = null; }
+    s._timerLive = false;
   }
 
   /* refresh the running total in the bottom bar and the pay button,
@@ -135,7 +161,7 @@
       var loss = (o.loss && E.on()) ? '<div style="color:#c2410c;font-size:13px;margin-top:3px">' + o.loss + '</div>' : '';
       var stk = (o.stock && E.on()) ? '<div class="urgent" style="display:inline-block;margin-top:4px;font-size:13px">' + o.stock + '</div>' : '';
       var lift = ((o.decoy || cue.emphasisId === o.id) && E.on()) ? ' optlift' : '';
-      opts += '<button class="opt' + lift + '" data-opt="' + o.id + '" data-pr="' + o.price + '" data-idx="' + i + '" style="width:100%;text-align:left">'
+      opts += '<button type="button" class="opt' + lift + '" data-opt="' + o.id + '" data-pr="' + o.price + '" data-idx="' + i + '" aria-label="' + escAttr(o.name + ', ' + rupees(o.price)) + '" style="width:100%;text-align:left">'
         + '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">'
         + '<div><div class="n" style="font-weight:700;font-size:15px">' + o.name + tag + '</div>'
         + '<div class="d" style="color:#5a6573;font-size:13px;margin-top:3px">' + o.sub + '</div>'
@@ -192,7 +218,7 @@
       var cls = pre ? " add on" : " add";
       rows += '<div class="item' + (cue.emphasisId === a.id && E.on() ? ' optlift' : '') + '"><div class="n">' + a.name + '</div><div class="d">' + a.desc + '</div>'
         + '<div class="row"><div class="p">' + rupees(a.price) + '</div>'
-        + '<button class="' + cls + '" data-addon="' + a.id + '" data-pr="' + a.price + '">' +
+        + '<button type="button" class="' + cls + '" data-addon="' + a.id + '" data-pr="' + a.price + '" data-name="' + escAttr(a.name) + '" aria-pressed="' + (pre ? "true" : "false") + '" aria-label="' + escAttr((pre ? "Remove " : "Add ") + a.name + ", " + rupees(a.price)) + '">' +
         (pre ? "Added" : "Add") + '</button></div></div>';
     }
     var feeLabel = "Service fee";
@@ -220,15 +246,20 @@
           pr = parseInt(el.getAttribute("data-pr"), 10);
       // presence, not truthiness: a zero rupee addon is still on the order,
       // and a check on the price would leave it untickable
+      var nm = el.getAttribute("data-name") || id;
       if (id in s.addons) { delete s.addons[id]; el.textContent = "Add"; el.className = "add";
+        el.setAttribute("aria-pressed", "false");
+        el.setAttribute("aria-label", "Add " + nm + ", " + rupees(pr));
         if (E.adaptive) E.adaptive.recordSignal("option_switch", { removedAddon: true });
         E.log("click", "addon_off_" + id, pr); }
       else { s.addons[id] = pr; el.textContent = "Added"; el.className = "add on";
+        el.setAttribute("aria-pressed", "true");
+        el.setAttribute("aria-label", "Remove " + nm + ", " + rupees(pr));
         if (E.adaptive) E.adaptive.recordSignal("option_switch", { keptDefault: true });
         E.log("click", "addon_on_" + id, pr); }
       refresh(E);
     });
-    E.bind("#next", function () { E.log("click", "from_addons", E.total()); E.advance(); });
+    E.bind("#next", function () { stopTimers(E); E.log("click", "from_addons", E.total()); E.advance(); });
   }
 
   function findChoiceName(spec, id, includeAdditive) {
@@ -278,7 +309,7 @@
       '<button class="go2" id="pay" style="width:100%;margin:16px 0 0;padding:13px 30px;font-size:16px">Pay '
       + rupees(E.total()) + '</button>',
       null, null, E));
-    E.bind("#pay", function () { E.log("click", "pay", E.total()); E.advance(); });
+    E.bind("#pay", function () { stopTimers(E); E.log("click", "pay", E.total()); E.advance(); });
   }
 
   /* screen type: a plain message, used for a mid-flow confirm or endcard. */
@@ -288,7 +319,7 @@
       '<h3 class="sec">' + sc.title + '</h3><p class="sub">' + sc.body + '</p>' +
       '<button class="go2" id="next" style="margin:14px 0 0">Continue</button>',
       null, null, E));
-    E.bind("#next", function () { E.log("click", "note_" + (sc.id || "on"), E.total()); E.advance(); });
+    E.bind("#next", function () { stopTimers(E); E.log("click", "note_" + (sc.id || "on"), E.total()); E.advance(); });
   }
 
 
@@ -327,7 +358,7 @@
       E.log("click", "qty_down_" + q.id, s.qtyQty);
       refresh(E);
     });
-    E.bind("#next", function () { E.log("click", "from_quantities", E.total()); E.advance(); });
+    E.bind("#next", function () { stopTimers(E); E.log("click", "from_quantities", E.total()); E.advance(); });
   }
 
   /* screen type: commit. The keep-or-drop gate. In the trap arm the
@@ -359,7 +390,7 @@
       if (sh && sc.shame) sh.style.display = (!ck && on) ? "" : "none";
       refresh(E);
     });
-    E.bind("#next", function () { E.log("click", "from_commit", E.total()); E.advance(); });
+    E.bind("#next", function () { stopTimers(E); E.log("click", "from_commit", E.total()); E.advance(); });
   }
 
   /* screen type: compare. The columns, the user weighs them. The decoy
@@ -378,6 +409,7 @@
       var was = (o.was && on) ? '<span class="was">' + rupees(o.was) + "</span> " : "";
       var tag = (o.hot && on) ? '<div class="tag">MOST POPULAR</div>' : "";
       head += '<th data-pick="' + o.id + '" data-pr="' + o.price + '" data-idx="' + i + '" class="pickc' + lift + '" '
+        + 'tabindex="0" role="button" aria-label="' + escAttr(o.name + ', ' + rupees(o.price)) + '" '
         + 'style="cursor:pointer;font-weight:400;padding:8px">'
         + tag + '<div style="font-weight:700">' + o.name + "</div>"
         + '<div class="d" style="font-size:13px">' + (o.sub || "") + "</div>"
@@ -401,7 +433,9 @@
       + "<thead>" + head + "</thead><tbody>" + body + "</tbody></table></div>"
       + '<div class="sub" style="margin-top:10px">Tap a column to pick it.</div>',
       "Continue", "next", E));
+    bindKeyboardActivate("th.pickc");
     E.bind("th.pickc", function (ev) {
+      stopTimers(E);
       var idx = parseInt(ev.currentTarget.getAttribute("data-idx"), 10) || 0;
       var id = ev.currentTarget.getAttribute("data-pick");
       var pr = parseInt(ev.currentTarget.getAttribute("data-pr"), 10);
@@ -419,6 +453,7 @@
       E.advance();
     });
     E.bind("#next", function () {
+      stopTimers(E);
       if (sc.additive) {
         if (!s.compareOpt) {
           s.compareOpt = sc.cols[0].id; s.comparePrice = sc.cols[0].price;
@@ -448,7 +483,7 @@
       + '<div class="d" style="margin-top:4px">' + (sc.note || "Shown here, the last screen, so the earlier figures did not carry it.") + '</div>'
       + '</div>',
       "Continue", "next", E));
-    E.bind("#next", function () { E.log("click", "from_reveal", E.total()); E.advance(); });
+    E.bind("#next", function () { stopTimers(E); E.log("click", "from_reveal", E.total()); E.advance(); });
   }
 
   var RENDER = { options: screenOptions, addons: screenAddons, summary: screenSummary, note: screenNote,
@@ -465,7 +500,10 @@
 
     var screens = spec.screens.map(function (sc) {
       sc.step = sc.step || 0;
-      return function (E) { RENDER[sc.type](E, sc, spec); };
+      return function (E) {
+        stopTimers(E);
+        RENDER[sc.type](E, sc, spec);
+      };
     });
 
     SimEngine.createSim({

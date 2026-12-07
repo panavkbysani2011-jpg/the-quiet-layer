@@ -60,6 +60,7 @@ window.SimEngine = (function () {
        record reads it unchanged. */
     var S = {
       scenario: cfg.scenario, pid: null, condition: null, startedAt: null,
+      isTestRun: false,
       screen: 0, events: [], screenEntry: {}, firstClick: {},
       satisfaction: null, freeRecall: "", reported: {},
       feltFrustrated: null, confused: null, clarificationsShown: 0,
@@ -68,13 +69,20 @@ window.SimEngine = (function () {
     if (cfg.init) cfg.init(S);
 
     var inDebrief = false;
+    var _saved = false;
+    var _savedOk = false;
     var frustrationCallbacks = [];
     if (typeof cfg.onFrustration === "function") frustrationCallbacks.push(cfg.onFrustration);
     var clarifyShownScreens = {};
 
     var now = Date.now.bind(Date);
     function since() { return S.startedAt ? now() - S.startedAt : 0; }
-    function rupees(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
+    function rupees(n) {
+      var v = Number(n || 0);
+      if (!isFinite(v)) v = 0;
+      var neg = v < 0;
+      return (neg ? "-₹" : "₹") + Math.round(Math.abs(v)).toLocaleString("en-IN");
+    }
     function on() { return S.condition === "tactics"; }
     function total() { return cfg.total ? cfg.total(S) : 0; }
 
@@ -86,7 +94,8 @@ window.SimEngine = (function () {
     function log(type, target, value) {
       var t = since();
       var dtScreenMs = S.screen ? (t - (S.screenEntry[S.screen] || 0)) : 0;
-      var dtPrevClickMs = (type === "click" && lastClickT !== null) ? (t - lastClickT) : null;
+      var rawDtPrevClick = (type === "click" && lastClickT !== null) ? (t - lastClickT) : null;
+      var dtPrevClickMs = rawDtPrevClick !== null ? Math.min(60000, Math.max(0, rawDtPrevClick)) : null;
       if (type === "click") lastClickT = t;
       var ctx = (E.telemetry && typeof E.telemetry.getClickContext === "function")
         ? E.telemetry.getClickContext()
@@ -145,8 +154,16 @@ window.SimEngine = (function () {
       return "Need a hand? Look for the main action button or form controls to continue.";
     }
 
+    function isEmbedded() {
+      try {
+        return typeof window !== "undefined" && window.parent && window.parent !== window;
+      } catch (e) {
+        return true;
+      }
+    }
+
     function showClarifyBanner(detail) {
-      if (inDebrief || cfg.disableClarifyBanner || typeof document === "undefined" || !document.body) return;
+      if (inDebrief || cfg.disableClarifyBanner || isEmbedded() || typeof document === "undefined" || !document.body) return;
       var scrKey = String(S.screen || 0);
       if (scrKey === "0" || clarifyShownScreens[scrKey]) return;
       clarifyShownScreens[scrKey] = true;
@@ -437,7 +454,7 @@ window.SimEngine = (function () {
         try { E.telemetry.stop(); } catch (err) {}
       }
       var sc = score();
-      save();
+      var savedOk = save();
 
       var cards = "";
       if (on()) {
@@ -471,7 +488,11 @@ window.SimEngine = (function () {
         + tally + (r.beforeCards ? r.beforeCards(sc, E) : '') + fa + cards
         + '<h2>What happens to this</h2>'
         + '<p>' + (r.note || "Your record is a row of numbers with no name attached. Pooled with everyone else, it produces one figure per tactic: the proportion of people who noticed it. That figure does not currently exist for any of them.") + '</p>'
-        + '<p style="color:#8a8175;font-size:13px">Session ' + S.pid + ' saved. You can close this tab.</p>'
+        + '<p style="color:#8a8175;font-size:13px">'
+        + (savedOk
+          ? ('Session ' + S.pid + ' saved. You can close this tab.')
+          : ('Session ' + S.pid + ' completed (local storage unavailable or full).'))
+        + '</p>'
         + '</div></div>');
     }
     function metaLine(t, sc) {
@@ -501,6 +522,8 @@ window.SimEngine = (function () {
         dwell[ord[i]] = Math.round(end - S.screenEntry[ord[i]]);
       }
       var rec = {
+        schema: "v6",
+        meta: { isTestRun: !!S.isTestRun },
         scenario: cfg.scenario, pid: S.pid, run: S.run, condition: S.condition, startedAt: S.startedAt,
         durationMs: since(), total: sc.paid,
         satisfaction: S.satisfaction, freeRecall: S.freeRecall, reported: S.reported,
@@ -552,14 +575,64 @@ window.SimEngine = (function () {
       E.sessionRecord = function () { return sessionRecord(); };
       return rec;
     }
+    function isQuotaError(err) {
+      if (!err) return false;
+      return err.name === "QuotaExceededError" ||
+        err.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+        err.code === 22 ||
+        err.code === 1014;
+    }
+
+    function pruneRecordTelemetry(r) {
+      if (!r || typeof r !== "object") return false;
+      var changed = false;
+      if (Array.isArray(r.secondTicks) && r.secondTicks.length) {
+        r.secondTicks = [];
+        changed = true;
+      }
+      if (r.telemetryExt) {
+        delete r.telemetryExt;
+        changed = true;
+      }
+      return changed;
+    }
+
     function save() {
+      if (_saved) return _savedOk;
+      _saved = true;
       var rec = sessionRecord();
+      var savedOk = false;
       try {
-        var all = JSON.parse(localStorage.getItem(KEY) || "[]");
+        var raw = localStorage.getItem(KEY) || "[]";
+        var all;
+        try {
+          all = JSON.parse(raw);
+          if (!Array.isArray(all)) all = [];
+        } catch (parseErr) {
+          all = [];
+        }
         all.push(rec);
-        localStorage.setItem(KEY, JSON.stringify(all));
+        try {
+          localStorage.setItem(KEY, JSON.stringify(all));
+          savedOk = true;
+        } catch (writeErr) {
+          if (isQuotaError(writeErr)) {
+            for (var i = 0; i < all.length && !savedOk; i++) {
+              if (pruneRecordTelemetry(all[i])) {
+                try {
+                  localStorage.setItem(KEY, JSON.stringify(all));
+                  savedOk = true;
+                } catch (retryErr) {
+                  if (!isQuotaError(retryErr)) break;
+                }
+              }
+            }
+          }
+        }
       } catch (e) { /* private mode, the reveal still works */ }
+      _savedOk = savedOk;
       upload(rec);
+      return savedOk;
     }
 
     /* ---------------- the live upload, study runs only ---------
@@ -582,6 +655,8 @@ window.SimEngine = (function () {
       var url = apiBase();
       if (!url) return;
       var payload = {
+        schema: "v6",
+        meta: rec.meta || { isTestRun: !!S.isTestRun },
         code: S.run,
         sim: cfg.scenario,
         variant: S.condition,
@@ -626,9 +701,15 @@ window.SimEngine = (function () {
 
     /* ---------------- admin, on the same key ---------------- */
     function admin() {
-      var all = JSON.parse(localStorage.getItem(KEY) || "[]");
-      var t = all.filter(function (x) { return x.condition === "tactics"; }).length;
-      var mine = all.filter(function (x) { return x.scenario === cfg.scenario; }).length;
+      var all = [];
+      try {
+        all = JSON.parse(localStorage.getItem(KEY) || "[]");
+        if (!Array.isArray(all)) all = [];
+      } catch (e) {
+        all = [];
+      }
+      var t = all.filter(function (x) { return x && x.condition === "tactics"; }).length;
+      var mine = all.filter(function (x) { return x && x.scenario === cfg.scenario; }).length;
       html('<div class="lab"><div class="inner"><h1>Sessions on this device</h1>'
         + '<div class="tally">'
         + '<div><b>' + all.length + '</b><span>Total</span></div>'
@@ -639,9 +720,12 @@ window.SimEngine = (function () {
       bind("#exp", exportAll);
       bind("#wipe", function () {
         if (confirm("Delete the recorded sessions for this sim on this device?")) {
-          var rest = JSON.parse(localStorage.getItem(KEY) || "[]")
-            .filter(function (x) { return x.scenario !== cfg.scenario; });
-          localStorage.setItem(KEY, JSON.stringify(rest));
+          try {
+            var cur = JSON.parse(localStorage.getItem(KEY) || "[]");
+            if (!Array.isArray(cur)) cur = [];
+            var rest = cur.filter(function (x) { return x && x.scenario !== cfg.scenario; });
+            localStorage.setItem(KEY, JSON.stringify(rest));
+          } catch (e) {}
           location.reload();
         }
       });
@@ -661,6 +745,7 @@ window.SimEngine = (function () {
     function boot() {
       var q2 = new URLSearchParams(location.search);
       if (q2.get("admin") === "1") { admin(); return; }
+      S.isTestRun = q2.get("test") === "1";
       var cval = q2.get("c");
       if (cval === "tactics" || cval === "control") S.condition = cval;
       else S.condition = Math.random() < 0.5 ? "tactics" : "control";

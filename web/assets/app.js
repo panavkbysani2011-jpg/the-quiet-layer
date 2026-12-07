@@ -75,6 +75,59 @@
       ("https://us-central1-" + FB.projectId + ".cloudfunctions.net/admin");
   }
 
+  var _activeCharts = [];
+  var _cleanupFns = [];
+  function registerChart(ch) {
+    if (ch && _activeCharts.indexOf(ch) === -1) _activeCharts.push(ch);
+    return ch;
+  }
+  function destroyAllCharts() {
+    while (_activeCharts.length) {
+      var ch = _activeCharts.pop();
+      try { if (ch && typeof ch.destroy === "function") ch.destroy(); } catch (e) {}
+    }
+    _researchCharts = {};
+  }
+  function runCleanups() {
+    while (_cleanupFns.length) {
+      var fn = _cleanupFns.pop();
+      try { if (typeof fn === "function") fn(); } catch (e) {}
+    }
+  }
+  function chartAnimOption() {
+    var reduced = currentMotion() === "reduced" ||
+      (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    return reduced ? false : undefined;
+  }
+  function reRenderActiveCharts() {
+    var clean = normalize(window.location.pathname || "/");
+    destroyAllCharts();
+    if (clean === "/insights") wireInsights();
+    else if (clean === "/wrapped") wireWrapped();
+    else if (clean === "/research" && DB.tactics && DB.tactics.tactics) renderResearchCharts(DB.tactics.tactics);
+  }
+
+  function lsGet(k, def) {
+    try {
+      var raw = localStorage.getItem(k);
+      if (raw == null) return def;
+      return JSON.parse(raw);
+    } catch (e) { return def; }
+  }
+  function lsSet(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+  function copyText(str, msg) {
+    var text = String(str || "");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        qlToast(msg || "Copied to clipboard", "cool");
+      }).catch(function () { qlToast("Copy from address bar or selection"); });
+    } else {
+      qlToast("Share: " + text);
+    }
+  }
+
   /* ------------------------------------------------------------------
      theme & display preferences. Pre-applied in index.html, synced here.
   ------------------------------------------------------------------ */
@@ -147,7 +200,10 @@
       try { frames[i].contentWindow.postMessage({ type: "pp_theme", theme: resolved }, "*"); } catch (e) {}
     }
     requestAnimationFrame(function () { d.classList.remove("theme-swapping"); });
-    if (!silent) broadcastPref("pp_surface", s);
+    if (!silent) {
+      broadcastPref("pp_surface", s);
+      reRenderActiveCharts();
+    }
   }
   function applyTheme(setting, silent) {
     if (setting === "light") applySurface("warm", silent);
@@ -156,6 +212,17 @@
     else applySurface(currentSurface(), true);
   }
   applySurface(currentSurface(), true);
+  if (window.matchMedia) {
+    var _sysMq = window.matchMedia("(prefers-color-scheme: dark)");
+    var _onSysTheme = function () {
+      if (currentSurface() === "system") {
+        applySurface("system", true);
+        reRenderActiveCharts();
+      }
+    };
+    if (_sysMq.addEventListener) _sysMq.addEventListener("change", _onSysTheme);
+    else if (_sysMq.addListener) _sysMq.addListener(_onSysTheme);
+  }
 
   function currentAccent() {
     try {
@@ -446,21 +513,21 @@
   });
 
   function getStoredAccount() {
-    try { return JSON.parse(localStorage.getItem("quietlayer-account") || "{}"); } catch (e) { return {}; }
+    var v = lsGet("quietlayer-account", {});
+    return (v && typeof v === "object") ? v : {};
   }
   function setStoredAccount(user) {
     if (!user) {
       try { localStorage.removeItem("quietlayer-account"); } catch (e) {}
       return;
     }
-    var payload = {
+    lsSet("quietlayer-account", {
       email: user.email || "",
       displayName: user.displayName || "",
       photoURL: user.photoURL || "",
       uid: user.uid || "",
       provider: user.provider || "google"
-    };
-    try { localStorage.setItem("quietlayer-account", JSON.stringify(payload)); } catch (e) {}
+    });
   }
   function signInWithGoogle() {
     if (!hasFb()) {
@@ -559,10 +626,8 @@
     return DB.tactics.tactics.filter(function (t) { return t.layer === l; }).length;
   }
   function store(key) {
-    try {
-      var val = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(val) ? val : [];
-    } catch (e) { return []; }
+    var val = lsGet(key, []);
+    return Array.isArray(val) ? val : [];
   }
   function mostRestrictiveLaw(t) {
     var rank = { banned: 3, restricted: 2, grey: 1, legal: 0 };
@@ -700,17 +765,22 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
+  function escapeCsvCell(val) {
+    var s = val == null ? "" : String(val);
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
   function exportPersonalData(fmt) {
     var runs = store("pp_sessions_v1");
     if (fmt === "csv") {
       var headers = ["timestamp", "scenario", "condition", "total", "optimal", "hits", "misses", "durationMs"];
-      var rows = [headers.join(",")].concat(runs.map(function (r) {
+      var rows = [headers.map(escapeCsvCell).join(",")].concat(runs.map(function (r) {
         return headers.map(function (h) {
-          var v = r && r[h] != null ? String(r[h]) : "";
-          return '"' + v.replace(/"/g, '""') + '"';
+          return escapeCsvCell(r && r[h] != null ? r[h] : "");
         }).join(",");
       }));
-      downloadTextFile("quietlayer-runs.csv", "text/csv;charset=utf-8", rows.join("\n"));
+      downloadTextFile("quietlayer-runs.csv", "text/csv;charset=utf-8", rows.join("\r\n"));
       qlToast("Exported " + runs.length + " runs as CSV", "cool");
       return;
     }
@@ -1081,16 +1151,17 @@
       + "<div class='line'>No names. No emails. The record is a row of numbers, and it can be deleted.</div>"
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
-    return "<div class='" + cls + "'>" + mast + "<main>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
+    return "<div class='" + cls + "'>" + mast + "<main id='main-content' tabindex='-1'>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
   }
 
   /* ---- Offline-resilient sync queue (ql_sync_queue) ---- */
   var SYNC_QUEUE_KEY = "ql_sync_queue";
   function getSyncQueue() {
-    try { return JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || "[]"); } catch (e) { return []; }
+    var q = lsGet(SYNC_QUEUE_KEY, []);
+    return Array.isArray(q) ? q : [];
   }
   function saveSyncQueue(q) {
-    try { localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q.slice(-100))); } catch (e) {}
+    lsSet(SYNC_QUEUE_KEY, q.slice(-100));
   }
   function getSyncStatus() {
     var q = getSyncQueue();
@@ -1215,7 +1286,7 @@
         + "<p class='muted' style='font-size:13.5px;margin:0'>Sign in with Google to keep your unlocked method badges and preferences, or continue locally without an account.</p></div>"
         + "<div>"
         + "<button class='btn-google' id='homeGoogleBtn' type='button'>" + googleLogo + "<span>Continue with Google</span></button>"
-        + "<div id='homeAuthMsg' class='muted' style='font-size:12px;margin-top:8px;text-align:center'>"
+        + "<div id='homeAuthMsg' class='muted' style='font-size:13px;margin-top:8px;text-align:center'>"
         + (hasFb() ? "Uses popup with automatic redirect fallback." : "Static preview mode: use <a href='/login'>email sign in</a>.")
         + "</div></div></div>";
     var html =
@@ -2081,25 +2152,107 @@
 
   /* ---- /withdrawal. The one open action, the code deletes the record. ---- */
   function withdrawal() {
-    var runs = store("pp_sessions_v1").filter(function (r) { return r.run; });
+    var runs = store("pp_sessions_v1").filter(function (r) { return r && (r.run || r.id); });
     var rows = runs.length
       ? runs.map(function (r) {
-        return "<div class='row' style='max-width:560px'><div class='cap'>"
+        var code = r.run || r.id || "";
+        return "<div class='row' style='max-width:560px' data-withdraw-row='" + esc(code) + "'><div class='cap'>"
           + esc(r.scenario || "run") + ", " + esc(r.condition || "tactics") + " arm</div>"
           + "<div class='v' style='max-width:none;text-align:left'>"
-          + "<p class='mono' style='font-size:13px;margin:0 0 4px'>" + esc(r.run) + "</p>"
-          + "<p class='muted' style='font-size:13px;margin:0'>This code deletes that one record. No name, no email, one line.</p></div></div>";
+          + "<p class='mono' style='font-size:13px;margin:0 0 4px'>" + esc(code) + "</p>"
+          + "<p class='muted' style='font-size:13px;margin:0 0 6px'>This code deletes that one record. No name, no email, one line.</p>"
+          + "<button class='settings-action' type='button' data-withdraw-code='" + esc(code) + "'>Withdraw this run</button>"
+          + "</div></div>";
       }).join("")
-      : "<p class='muted'>No participant records on this device. The withdrawal runs on the deployed endpoint for a live record, and this page lists the codes on the device.</p>";
+      : "<p class='muted' id='withdrawEmptyMsg'>No participant records on this device. The withdrawal runs on the deployed endpoint for a live record, and this page lists the codes on the device.</p>";
+    var formHtml =
+      "<form id='withdrawForm' class='mfilter' style='max-width:560px;margin:20px 0'>"
+      + "<input id='withdrawCodeInput' type='text' placeholder='Enter run code (e.g. QL-1234)' aria-label='Study run code' autocomplete='off'>"
+      + "<button class='btn' id='withdrawSubmitBtn' type='submit'>Withdraw Study Run</button>"
+      + "</form>"
+      + "<p id='withdrawStatus' class='muted' aria-live='polite' style='font-size:13px;max-width:56ch;min-height:20px'></p>";
     var side = { label: "Withdrawal", items: [
       { txt: "The run code" }, { txt: "Deletes one record" }, { txt: "No account" }
     ]};
     var html =
       "<div class='kicker'>Withdrawal</div><h1>By the run code</h1>"
       + "<p class='lead'>Each record has a code, and the code deletes that one record, through the same endpoint the admin table is on. The code is on your X-ray, not only here.</p>"
-      + "<div style='max-width:560px'>" + rows + "</div>"
+      + formHtml
+      + "<div id='withdrawList' style='max-width:560px'>" + rows + "</div>"
       + "<p class='muted' style='font-size:13px;max-width:56ch'>The deletion is the one write the endpoint takes that is not keyed. The key is the owner's, and the code is yours, and the split is the design.</p>";
     return shell({ active: "", side: [side], html: html });
+  }
+
+  function wireWithdrawal() {
+    var form = document.getElementById("withdrawForm");
+    var inp = document.getElementById("withdrawCodeInput");
+    var status = document.getElementById("withdrawStatus");
+    var list = document.getElementById("withdrawList");
+    if (!form || !inp) return;
+
+    function executeWithdraw(rawCode) {
+      var code = String(rawCode || "").trim();
+      if (!code || code.toUpperCase().indexOf("QL-") !== 0) {
+        if (status) status.textContent = "Enter a valid run code starting with QL-.";
+        qlToast("Enter a valid QL- run code", "hot");
+        return;
+      }
+      var all = store("pp_sessions_v1");
+      var remaining = all.filter(function (r) {
+        var rc = r && (r.run || r.id || "");
+        return rc !== code;
+      });
+      var removedLocally = remaining.length !== all.length;
+      if (removedLocally) {
+        lsSet("pp_sessions_v1", remaining);
+      }
+      if (hasFb()) {
+        var url = (FB && FB.withdrawUrl) || ("https://us-central1-" + FB.projectId + ".cloudfunctions.net/withdrawRun");
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          var msg = (d && d.ok)
+            ? ("Withdrew run " + code + " from server" + (removedLocally ? " and this device." : "."))
+            : (removedLocally ? ("Removed local run " + code + " from this device.") : ("No server record found for " + code + "."));
+          if (status) status.textContent = msg;
+          qlToast(msg, (d && d.ok) || removedLocally ? "cool" : "");
+          if (removedLocally) render("/withdrawal");
+        }).catch(function () {
+          var msg = removedLocally
+            ? ("Removed local run " + code + " from this device (server unreachable).")
+            : "Could not reach withdrawal endpoint.";
+          if (status) status.textContent = msg;
+          qlToast(msg, removedLocally ? "cool" : "hot");
+          if (removedLocally) render("/withdrawal");
+        });
+      } else {
+        if (removedLocally) {
+          render("/withdrawal");
+          var st2 = document.getElementById("withdrawStatus");
+          if (st2) st2.textContent = "Withdrew local run " + code + " from this device.";
+          qlToast("Withdrew run " + code, "cool");
+        } else {
+          if (status) status.textContent = "No matching run " + code + " found on this device.";
+          qlToast("No matching run " + code + " found", "hot");
+        }
+      }
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      executeWithdraw(inp.value);
+    });
+    if (list) {
+      list.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-withdraw-code]");
+        if (!btn) return;
+        var code = btn.getAttribute("data-withdraw-code");
+        inp.value = code;
+        executeWithdraw(code);
+      });
+    }
   }
 
   /* ---- /cookies. The register, the set is the list, T26. Three entries,
@@ -2238,6 +2391,19 @@
        in its own words, the square and the India status at the foot.
        The whole card is the link, so the card is what you click, not
        a row. */
+    var citeCountById = {};
+    if (DB.companies && DB.companies.companies) {
+      DB.companies.companies.forEach(function (c) {
+        var seenC = {};
+        (c.findings || []).forEach(function (f) {
+          if (f && f.tactic && !seenC[f.tactic]) {
+            seenC[f.tactic] = true;
+            citeCountById[f.tactic] = (citeCountById[f.tactic] || 0) + 1;
+          }
+        });
+      });
+    }
+    var lawRankMap = { banned: 3, restricted: 2, grey: 1, legal: 0 };
     function ccard(t, i) {
       var st = t.law.india.status;
       var sq = st === "banned" ? "hot" : st === "restricted" ? "amber" : st === "legal" ? "cool" : "muted";
@@ -2247,18 +2413,22 @@
       var isConflict = tacticHasConflict(t);
       var evLevel = tacticEvidenceLevel(t);
       var evCls = evLevel.toLowerCase().replace(/[^a-z]/g, "");
+      var citedN = citeCountById[t.id] || 0;
+      var lawRank = lawRankMap[mostRestrictiveLaw(t)] || 0;
       var badges = "<div class='mcard-badges'>"
         + "<span class='ev-pill ev-" + evCls + "'>" + esc(evLevel) + "</span>"
         + (isConflict ? "<span class='conflict-badge'>Conflict: IN/EU vs US</span>" : "")
         + "</div>";
-      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-status='" + esc(st) + "' data-india-enf='" + (isIndiaEnf ? "1" : "0") + "' data-conflict='" + (isConflict ? "1" : "0") + "' data-evidence='" + esc(evLevel) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
+      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-id='" + esc(t.id) + "' data-idx='" + i + "' data-year='" + (Number(t.year) || 0) + "' data-cited='" + citedN + "' data-law-rank='" + lawRank + "' data-name='" + esc((t.name || "").toLowerCase()) + "' data-status='" + esc(st) + "' data-india-enf='" + (isIndiaEnf ? "1" : "0") + "' data-conflict='" + (isConflict ? "1" : "0") + "' data-evidence='" + esc(evLevel) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
         + "<div class='top'><span class='grp'>" + LAYERS[t.layer] + ", " + t.year + "</span>"
         + "<span style='display:flex;align-items:center;gap:6px'>" + (isDone ? DONE_BADGE_HTML : "") + "<span class='mono' style='font-size:13px;color:var(--muted)'>" + String(i + 1).padStart(3, "0") + "</span></span></div>"
         + "<div class='nm'>" + esc(t.name) + "</div>"
         + "<p class='ln'>" + esc(t.how) + "</p>"
         + badges
         + "<div class='cfoot'><span class='sq " + sq + "'></span>"
-        + "<span class='mono' style='font-size:13px;color:" + col + "'>" + STATUS_WORD[st] + " in India</span></div>"
+        + "<span class='mono' style='font-size:13px;color:" + col + "'>" + STATUS_WORD[st] + " in India</span>"
+        + "<button type='button' class='tac-cmp-pick' data-tac-pick='" + esc(t.id) + "' aria-label='Select " + esc(t.name) + " for comparison'>+ Compare</button>"
+        + "</div>"
         + "</a>";
     }
     var sections = LAYER_ORDER.map(function (l) {
@@ -2280,6 +2450,14 @@
       + "</div>";
     var statusChips = "<div class='mfilter'>"
       + "<input id='mSearch' type='search' placeholder='Search " + ts.length + " methods...' aria-label='Search methods'>"
+      + "<select id='mSort' aria-label='Sort methods'>"
+      + "<option value='default'>Sort: Default</option>"
+      + "<option value='newest'>Sort: Newest</option>"
+      + "<option value='oldest'>Sort: Oldest</option>"
+      + "<option value='cited'>Sort: Most Cited</option>"
+      + "<option value='restricted'>Sort: Most Restricted</option>"
+      + "<option value='az'>Sort: A-Z</option>"
+      + "</select>"
       + "<div class='chips' id='mStatusChips' style='margin:0'>"
       + "<button class='chip on' type='button' data-status='all'>All statuses</button>"
       + "<button class='chip' type='button' data-status='banned'>Banned</button>"
@@ -2289,8 +2467,30 @@
       + "<button class='chip' type='button' data-status='india-enf'>India Enforcement</button>"
       + "<button class='chip' type='button' data-status='conflict'>Cross-Jurisdiction Conflict</button>"
       + "</div>"
-      + "<button class='settings-action' id='copyCatalogFilterBtn' type='button'>Copy filter link</button>"
+      + "<button class='settings-action' id='copyCatalogFilterBtn' type='button'>Copy Deep Link</button>"
       + "</div>";
+    var sortedTactics = ts.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var tacOpts = sortedTactics.map(function (t) {
+      return "<option value='" + esc(t.id) + "'>" + esc(t.name) + " (" + esc(LAYERS[t.layer] || t.layer) + ")</option>";
+    }).join("");
+    var tacticCompareBar =
+      "<div class='cmp-bar' id='tacticCompareBar'>"
+      + "<div class='cmp-bar-head'><div><strong style='font-size:15px;color:var(--head)'>Compare two tactics</strong>"
+      + "<span class='muted' style='font-size:13px;margin-left:8px'>Side-by-side mechanism, evidence &amp; law status</span></div>"
+      + "<button class='settings-action' id='cmpTacClearBtn' type='button'>Reset</button></div>"
+      + "<div class='cmp-selects'>"
+      + "<select id='cmpTacA' aria-label='First tactic to compare'><option value=''>Select tactic A...</option>" + tacOpts + "</select>"
+      + "<select id='cmpTacB' aria-label='Second tactic to compare'><option value=''>Select tactic B...</option>" + tacOpts + "</select>"
+      + "<button class='settings-action' id='cmpTacSwapBtn' type='button'>Swap</button>"
+      + "<button class='btn' id='cmpTacOpenBtn' type='button'>Compare</button>"
+      + "</div>"
+      + "</div>"
+      + "<div class='settings-backdrop' id='tacticCompareModal' hidden role='dialog' aria-modal='true' aria-labelledby='tacticCompareTitle'>"
+      + "<div class='settings-panel' style='max-width:780px'>"
+      + "<div class='settings-head'><h2 id='tacticCompareTitle'>Side-by-Side Tactic Compare</h2>"
+      + "<button type='button' class='settings-close' id='tacticCompareClose' aria-label='Close tactic comparison'>&times;</button></div>"
+      + "<div id='tacticCompareBody' style='padding:16px 0'></div>"
+      + "</div></div>";
     var side = [
       { label: "Layers, six" },
       { items: LAYER_ORDER.map(function (l) { return { txt: LAYERS[l] + " (" + layerCount(l) + ")", href: "/catalog#" + l }; }) }
@@ -2300,8 +2500,10 @@
       + "<p class='lead'>" + ts.length + " methods. Each carries four values, and the fourth, visibility, has never been measured for any of them, by anyone. That null is the project.</p>"
       + chips
       + statusChips
+      + tacticCompareBar
+      + "<div id='mCountLive' class='muted mono' aria-live='polite' style='font-size:13px;margin:10px 0'>Showing " + ts.length + " of " + ts.length + " methods</div>"
       + "<div id='mGrid'>" + sections + "</div>"
-      + "<p id='mEmpty' class='muted' style='display:none;margin:24px 0'>No methods match that filter.</p>"
+      + "<div id='mEmpty' style='display:none;margin:24px 0'><p class='muted' style='margin:0 0 10px'>No methods match that filter.</p><button class='settings-action' id='mResetFiltersBtn' type='button'>Reset Filters</button></div>"
       + "<p class='muted' style='margin-top:16px;font-size:13px'>The company readings, the seller scorecard and the full entry detail run in the static build under /catalogue/, which keeps the computed prose and the 4800 byte entries fast. The 6 by 8 matrix view is the next build on this list.</p>";
     return shell({ active: "/catalog", side: side, html: html });
   }
@@ -2692,7 +2894,12 @@
       var anchor = "sec-" + sec.replace(/\W+/g, "-");
       var cards = byMacro[sec].map(function (c) {
         var co = c.findings.filter(function (f) { return f.grade === "court"; }).length;
-        return "<div class='ccard' data-cq='" + esc((c.name + " " + c.sector + " " + sec).toLowerCase()) + "'>"
+        var gMap = {};
+        (c.findings || []).forEach(function (f) {
+          if (f && f.grade) gMap[String(f.grade).toLowerCase()] = true;
+        });
+        var gList = "," + Object.keys(gMap).join(",") + ",";
+        return "<div class='ccard' data-grades='" + esc(gList) + "' data-cq='" + esc((c.name + " " + c.sector + " " + sec).toLowerCase()) + "'>"
           + card({
             href: "/companies/" + c.id,
             grp: c.sector, serif: true, nm: c.name,
@@ -2705,7 +2912,7 @@
       return "<section class='csec' id='" + anchor + "' data-macro='" + esc(sec) + "'>"
         + "<h2 style='margin:48px 0 16px;border-top:1px solid var(--rule);padding-top:14px;font-family:var(--sans);font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.13em;color:var(--muted)'>"
         + sec + " <span class='mono' style='font-size:13px;letter-spacing:0'>(" + byMacro[sec].length + ")</span></h2>"
-        + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:12px'>" + cards + "</div>"
+        + "<div class='co-grid-2'>" + cards + "</div>"
         + "</section>";
     }).join("");
     var side = { label: "Macro sectors, " + msecs.length, items: msecs.map(function (s) { return { txt: s + " (" + byMacro[s].length + ")", href: "/companies?sector=" + encodeURIComponent(s) }; }) };
@@ -2730,10 +2937,18 @@
       + "</div>"
       + "<div id='cmpOut'></div>"
       + "</div>";
+    var gradeChips = "<div class='chips' id='cGradeChips' style='margin:10px 0 0'>"
+      + "<button class='chip on' type='button' data-grade='all'>All grades</button>"
+      + "<button class='chip' type='button' data-grade='court'>Court</button>"
+      + "<button class='chip' type='button' data-grade='regulatory'>Regulatory</button>"
+      + "<button class='chip' type='button' data-grade='primary'>Primary</button>"
+      + "<button class='chip' type='button' data-grade='observational'>Observational</button>"
+      + "</div>";
     var html =
       "<div class='kicker'>Company audits &middot; <span class='mono'>" + openedCount + " / " + DB.companies.companies.length + " opened</span></div><h1>What the stack looks like from outside</h1>"
       + "<p class='lead'>" + DB.companies.companies.length + " companies, " + nf + " findings across 12 macro sectors. Evidence is graded, and the weak ones are labelled rather than mixed in.</p>"
       + sectorChips
+      + gradeChips
       + "<div class='mfilter' style='margin:16px 0'>"
       + "<input id='cSearch' type='search' placeholder='Search " + DB.companies.companies.length + " companies by name, sector or market...' aria-label='Search companies'>"
       + "<button class='settings-action' id='copyCompanyFilterBtn' type='button'>Copy filter link</button>"
@@ -2747,11 +2962,14 @@
     var inp = document.getElementById("cSearch");
     var grid = document.getElementById("cGrid");
     var chips = document.getElementById("cSectorChips");
+    var gradeChips = document.getElementById("cGradeChips");
     var copyBtn = document.getElementById("copyCompanyFilterBtn");
     if (!inp || !grid) return;
 
     var params = new URLSearchParams(location.search);
     var activeSector = params.get("sector") || "all";
+    var activeGrade = (params.get("grade") || "all").toLowerCase();
+    if (["all", "court", "regulatory", "primary", "observational"].indexOf(activeGrade) === -1) activeGrade = "all";
     if (params.get("q")) inp.value = params.get("q");
 
     function refresh(syncUrl) {
@@ -2766,8 +2984,10 @@
         var anyVis = false;
         [].forEach.call(sec.querySelectorAll(".ccard"), function (card) {
           var qOk = !q || (card.getAttribute("data-cq") || "").indexOf(q) !== -1;
-          card.style.display = qOk ? "" : "none";
-          if (qOk) anyVis = true;
+          var gOk = activeGrade === "all" || (card.getAttribute("data-grades") || "").indexOf("," + activeGrade + ",") !== -1;
+          var show = qOk && gOk;
+          card.style.display = show ? "" : "none";
+          if (show) anyVis = true;
         });
         sec.hidden = !anyVis;
       });
@@ -2776,9 +2996,15 @@
           c.classList.toggle("on", c.getAttribute("data-sector") === activeSector);
         });
       }
+      if (gradeChips) {
+        [].forEach.call(gradeChips.querySelectorAll(".chip"), function (c) {
+          c.classList.toggle("on", c.getAttribute("data-grade") === activeGrade);
+        });
+      }
       if (syncUrl) {
         var p = new URLSearchParams();
         if (activeSector !== "all") p.set("sector", activeSector);
+        if (activeGrade !== "all") p.set("grade", activeGrade);
         if (q) p.set("q", q);
         var qs = p.toString();
         history.replaceState({}, "", qs ? ("/companies?" + qs) : "/companies");
@@ -2794,15 +3020,17 @@
         refresh(true);
       });
     }
+    if (gradeChips) {
+      gradeChips.addEventListener("click", function (e) {
+        var b = e.target.closest(".chip");
+        if (!b) return;
+        activeGrade = b.getAttribute("data-grade") || "all";
+        refresh(true);
+      });
+    }
     if (copyBtn) {
       copyBtn.addEventListener("click", function () {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(location.href).then(function () {
-            qlToast("Company filter link copied", "cool");
-          }).catch(function () { qlToast("Copy from address bar"); });
-        } else {
-          qlToast("Share URL: " + location.pathname + location.search);
-        }
+        copyText(location.href, "Company filter link copied");
       });
     }
     refresh(false);
@@ -3118,7 +3346,11 @@
 
       function buildRegChart(mode) {
         if (!c1) return;
-        if (_researchCharts.reg) { _researchCharts.reg.destroy(); }
+        if (_researchCharts.reg) {
+          var idx = _activeCharts.indexOf(_researchCharts.reg);
+          if (idx >= 0) _activeCharts.splice(idx, 1);
+          _researchCharts.reg.destroy();
+        }
         var isPct = mode === "pct";
         var vals = function (key) {
           return LAYER_ORDER.map(function (l) {
@@ -3127,7 +3359,7 @@
             return layers[l].total ? Math.round((v / layers[l].total) * 1000) / 10 : 0;
           });
         };
-        _researchCharts.reg = new window.Chart(c1, {
+        _researchCharts.reg = registerChart(new window.Chart(c1, {
           type: "bar",
           data: {
             labels: LAYER_ORDER.map(function (l) { return layerLabels[l]; }),
@@ -3140,6 +3372,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: chartAnimOption(),
             plugins: { legend: { labels: { color: ink, boxWidth: 12, padding: 12 } } },
             scales: {
               x: { stacked: true, ticks: { color: muted }, grid: { color: rule } },
@@ -3156,7 +3389,7 @@
               }
             }
           }
-        });
+        }));
       }
 
       buildRegChart(regMode);
@@ -3181,7 +3414,7 @@
 
       if (c3) {
         if (_researchCharts.radar) { _researchCharts.radar.destroy(); }
-        _researchCharts.radar = new window.Chart(c3, {
+        _researchCharts.radar = registerChart(new window.Chart(c3, {
           type: "radar",
           data: {
             labels: LAYER_ORDER.map(function (l) { return layerLabels[l]; }),
@@ -3205,6 +3438,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: chartAnimOption(),
             plugins: { legend: { labels: { color: ink, boxWidth: 12, padding: 12 } } },
             scales: {
               r: {
@@ -3216,7 +3450,7 @@
               }
             }
           }
-        });
+        }));
       }
 
       if (c2) {
@@ -3232,7 +3466,7 @@
           if (b === "Pre-1950") return 1;
           return parseInt(a, 10) - parseInt(b, 10);
         });
-        _researchCharts.decade = new window.Chart(c2, {
+        _researchCharts.decade = registerChart(new window.Chart(c2, {
           type: "bar",
           data: {
             labels: decKeys,
@@ -3241,13 +3475,14 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: chartAnimOption(),
             plugins: { legend: { display: false } },
             scales: {
               x: { ticks: { color: muted }, grid: { display: false } },
               y: { ticks: { color: muted, precision: 0 }, grid: { color: rule }, title: { display: true, text: "Count", color: muted } }
             }
           }
-        });
+        }));
       }
 
       var rReg = document.getElementById("resTblRegWrap");
@@ -3329,9 +3564,9 @@
           }).join("");
           return "<tr><td><b>" + j.label + "</b></td>" + tds + "</tr>";
         }).join("");
-        pHeat.innerHTML = "<table style='margin:0'><thead><tr><th>Jurisdiction</th>"
+        pHeat.innerHTML = "<div class='table-scroll'><table style='margin:0'><thead><tr><th>Jurisdiction</th>"
           + LAYER_ORDER.map(function (l) { return "<th style='text-align:right'>" + layerLabels[l] + "</th>"; }).join("")
-          + "</tr></thead><tbody>" + rowsHtml + "</tbody></table>";
+          + "</tr></thead><tbody>" + rowsHtml + "</tbody></table></div>";
       }
       var rHeat = document.getElementById("resTblHeatWrap");
       if (rHeat) {
@@ -3482,11 +3717,11 @@
         + "<div class='fig hole'><span class='n'>" + (fa.false_alarm_rate != null ? fa.false_alarm_rate : "n/a") + "</span><span>false alarm rate</span></div></div>"
         + chartsBlock
         + "<h2 style='margin-top:40px'>1. Detection ranking</h2>"
-        + "<table><thead><tr><th>Sim</th><th>Trap</th><th>N</th><th>Noticed</th><th>Rate</th></tr></thead><tbody>" + rk + "</tbody></table>"
+        + "<div class='table-scroll'><table><thead><tr><th>Sim</th><th>Trap</th><th>N</th><th>Noticed</th><th>Rate</th></tr></thead><tbody>" + rk + "</tbody></table></div>"
         + "<h2 style='margin-top:40px'>2. Trap against control, rupees</h2>"
-        + "<table><thead><tr><th>Sim</th><th>Trap mean</th><th>Control mean</th><th>Delta</th></tr></thead><tbody>" + sd + "</tbody></table>"
+        + "<div class='table-scroll'><table><thead><tr><th>Sim</th><th>Trap mean</th><th>Control mean</th><th>Delta</th></tr></thead><tbody>" + sd + "</tbody></table></div>"
         + "<h2 style='margin-top:40px'>5. First click per screen, median ms</h2>"
-        + "<table><thead><tr><th>Sim</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>" + fcRows + "</tbody></table>";
+        + "<div class='table-scroll'><table><thead><tr><th>Sim</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>" + fcRows + "</tbody></table></div>";
       commit.textContent = "Commit, " + (rep.manifest_date || "no date on record") + ". The hypothesis was locked before the first participant.";
       renderResearchCharts(ts);
     });
@@ -3494,11 +3729,21 @@
 
   /* ---- /study. The participant lane. No sidebar by design. ---- */
   function study() {
+    var params = new URLSearchParams(location.search);
+    var cohort = (params.get("cohort") || "").trim();
+    if (cohort) {
+      try { sessionStorage.setItem("ql_cohort", cohort); } catch (e) {}
+    }
+    var simHref = cohort ? ("/sim/flight?cohort=" + encodeURIComponent(cohort)) : "/sim/flight";
+    var cohortBanner = cohort
+      ? "<p class='mono' style='font-size:13px;color:var(--cool);margin:0 0 14px'>Cohort: " + esc(cohort) + "</p>"
+      : "";
     var html =
       "<div class='kicker'>Participant lane</div><h1>Before you start</h1>"
+      + cohortBanner
       + "<p class='lead'>This lane has no map on purpose. A participant who sees the catalogue is a participant who is primed. You will be given one task, you will complete it, and then you will be asked what you noticed.</p>"
       + "<p style='font-size:14px;color:var(--ink);max-width:56ch'>A study run is not linked to an account, and it is not the same as a visit. The consent card, the token, and the No path are the W4 build on this lane.</p>"
-      + "<a class='btn ghost' href='/sim/flight'>The flight sim, pilot lane</a>"
+      + "<a class='btn ghost' href='" + simHref + "'>The flight sim, pilot lane</a>"
       + "<p class='muted' style='font-size:13px;margin-top:20px'>If you are a visitor, not a participant, the lab is at /lab, and the two do not mix.</p>";
     return shell({ active: "", center: true, html: html });
   }
@@ -3694,22 +3939,35 @@
 
   /* ---- /admin. Key gated. The runs table, nothing else. ---- */
   function admin() {
-    var runs = store("pp_sessions_v1").slice(-20).reverse();
+    var allRuns = store("pp_sessions_v1");
+    var runs = allRuns.slice(-50).reverse();
     var speedCount = runs.filter(function (r) {
       var d = Number(r.durationMs || 0);
       return d > 0 && d < 3000;
     }).length;
+    var cohorts = {};
+    runs.forEach(function (r) {
+      if (r && r.cohort) cohorts[String(r.cohort)] = true;
+    });
+    var cohortOpts = Object.keys(cohorts).sort().map(function (c) {
+      return "<option value='" + esc(c) + "'>" + esc(c) + "</option>";
+    }).join("");
     var rows = runs.length
-      ? runs.map(function (r) {
+      ? runs.map(function (r, idx) {
         var b = r.battery || (r.telemetryExt && r.telemetryExt.battery) || null;
         var batTxt = b && typeof b.levelPct === "number" ? " / bat " + Math.round(b.levelPct) + "%" : "";
         var dMs = Number(r.durationMs || 0);
         var isSpeed = dMs > 0 && dMs < 3000;
         var durTxt = dMs > 0 ? (" / " + (dMs / 1000).toFixed(1) + "s") : "";
-        return "<div class='row" + (isSpeed ? " is-speedrun" : "") + "' data-speedrun='" + (isSpeed ? "1" : "0") + "'>"
+        var coh = r.cohort ? String(r.cohort) : "";
+        return "<div class='row" + (isSpeed ? " is-speedrun" : "") + "' data-speedrun='" + (isSpeed ? "1" : "0") + "' data-cohort='" + esc(coh) + "' data-adm-idx='" + idx + "'>"
           + "<div class='cap'>" + esc(r.scenario || "run") + ", " + esc(r.condition || "tactics") + " arm"
+          + (coh ? " <span class='mono muted' style='font-size:11px'>[" + esc(coh) + "]</span>" : "")
           + (isSpeed ? " <span class='adm-speed-badge'>SPEED-RUN &lt;3s</span>" : "") + "</div>"
-          + "<div class='v'>" + money(r.total) + " / sat " + (r.satisfaction != null ? r.satisfaction : "n/a") + durTxt + batTxt + "</div></div>";
+          + "<div class='v' style='display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap'>"
+          + "<span>" + money(r.total) + " / sat " + (r.satisfaction != null ? r.satisfaction : "n/a") + durTxt + batTxt + "</span>"
+          + "<button class='settings-action' type='button' data-adm-inspect='" + idx + "'>Inspect JSON</button>"
+          + "</div></div>";
       }).join("")
       : "<div class='row'><div class='cap'>No runs recorded on this device.</div><div class='v'>0</div></div>";
     var fb = hasFb();
@@ -3726,14 +3984,28 @@
       + "<input type='checkbox' id='admSpeedFilter'>"
       + "<span>Flag &lt;3s speed-runs</span>"
       + "</label>"
+      + "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap'>"
+      + "<select id='admCohortFilter' aria-label='Filter by cohort'>"
+      + "<option value='all'>All cohorts</option>" + cohortOpts
+      + "</select>"
+      + "<button class='settings-action' id='admExportCsvBtn' type='button'>Export CSV</button>"
+      + "</div>"
       + "<span class='mono muted' id='admSpeedCount' style='font-size:12px'>" + speedCount + " speed-run" + (speedCount === 1 ? "" : "s") + " (&lt;3s) detected locally</span>"
       + "</div>";
+    var inspectDrawer =
+      "<div class='settings-backdrop' id='admInspectModal' hidden role='dialog' aria-modal='true' aria-labelledby='admInspectTitle'>"
+      + "<div class='settings-panel' style='max-width:680px'>"
+      + "<div class='settings-head'><h2 id='admInspectTitle'>Run JSON Inspector</h2>"
+      + "<button type='button' class='settings-close' id='admInspectClose' aria-label='Close JSON inspector'>&times;</button></div>"
+      + "<pre id='admInspectPre' style='max-height:60vh;overflow:auto;padding:12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);font-family:var(--mono);font-size:12px;white-space:pre-wrap;word-break:break-word'></pre>"
+      + "</div></div>";
     var html =
       "<div class='kicker'>Admin, key gated, not linked anywhere on the site</div>"
       + "<div style='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap'><h1>The runs</h1>" + renderSyncBadge() + "</div>"
       + "<p class='lead'>The table is six fields only: id, sim, variant, completed, total, satisfaction. Anything else is removed. The list is the contract.</p>"
       + anomalyBar
       + "<div class='ledger' id='admLedger'>" + rows + "</div>"
+      + inspectDrawer
       + live
       + "<p class='muted' style='font-size:13px;max-width:56ch'>"
       + (fb
@@ -3813,15 +4085,81 @@
     var wipe = document.getElementById("admWipe");
     if (wipe && window.__qlAdminWithdraw) wipe.addEventListener("click", window.__qlAdminWithdraw);
     var sf = document.getElementById("admSpeedFilter");
+    var cf = document.getElementById("admCohortFilter");
     var ledger = document.getElementById("admLedger");
-    if (sf && ledger) {
-      sf.addEventListener("change", function () {
-        var onlySpeed = !!sf.checked;
-        ledger.classList.toggle("flag-speedruns", onlySpeed);
-        [].forEach.call(ledger.querySelectorAll(".row[data-speedrun]"), function (row) {
-          row.style.display = (!onlySpeed || row.getAttribute("data-speedrun") === "1") ? "" : "none";
-        });
+    var expBtn = document.getElementById("admExportCsvBtn");
+    var runs = store("pp_sessions_v1").slice(-50).reverse();
+
+    var params = new URLSearchParams(location.search);
+    var initCohort = params.get("cohort") || "all";
+    if (cf) {
+      if (initCohort !== "all" && !cf.querySelector("option[value='" + initCohort.replace(/'/g, "\\'") + "']")) {
+        var opt = document.createElement("option");
+        opt.value = initCohort;
+        opt.textContent = initCohort;
+        cf.appendChild(opt);
+      }
+      cf.value = initCohort;
+    }
+
+    function applyAdminFilters(syncUrl) {
+      if (!ledger) return;
+      var onlySpeed = !!(sf && sf.checked);
+      var coh = cf ? cf.value : "all";
+      ledger.classList.toggle("flag-speedruns", onlySpeed);
+      [].forEach.call(ledger.querySelectorAll(".row[data-speedrun]"), function (row) {
+        var speedOk = !onlySpeed || row.getAttribute("data-speedrun") === "1";
+        var cohOk = coh === "all" || (row.getAttribute("data-cohort") || "") === coh;
+        row.style.display = (speedOk && cohOk) ? "" : "none";
       });
+      if (syncUrl) {
+        var p = new URLSearchParams(location.search);
+        if (coh && coh !== "all") p.set("cohort", coh);
+        else p.delete("cohort");
+        var qs = p.toString();
+        history.replaceState({}, "", qs ? ("/admin?" + qs) : "/admin");
+      }
+    }
+
+    if (sf) sf.addEventListener("change", function () { applyAdminFilters(false); });
+    if (cf) cf.addEventListener("change", function () { applyAdminFilters(true); });
+    applyAdminFilters(false);
+
+    if (expBtn) {
+      expBtn.addEventListener("click", function () {
+        var coh = cf ? cf.value : "all";
+        var onlySpeed = !!(sf && sf.checked);
+        var filtered = runs.filter(function (r) {
+          var dMs = Number((r && r.durationMs) || 0);
+          var speedOk = !onlySpeed || (dMs > 0 && dMs < 3000);
+          var cohOk = coh === "all" || String((r && r.cohort) || "") === coh;
+          return speedOk && cohOk;
+        });
+        var headers = ["run", "cohort", "timestamp", "scenario", "condition", "total", "optimal", "satisfaction", "durationMs", "hits", "misses"];
+        var lines = [headers.map(escapeCsvCell).join(",")].concat(filtered.map(function (r) {
+          return headers.map(function (h) {
+            return escapeCsvCell(r && r[h] != null ? r[h] : "");
+          }).join(",");
+        }));
+        downloadTextFile("quietlayer-admin-runs.csv", "text/csv;charset=utf-8", lines.join("\r\n"));
+        qlToast("Exported " + filtered.length + " runs as CSV", "cool");
+      });
+    }
+
+    var insModal = document.getElementById("admInspectModal");
+    var insClose = document.getElementById("admInspectClose");
+    var insPre = document.getElementById("admInspectPre");
+    if (ledger && insModal && insPre) {
+      ledger.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-adm-inspect]");
+        if (!btn) return;
+        var idx = Number(btn.getAttribute("data-adm-inspect"));
+        var runObj = runs[idx];
+        insPre.textContent = JSON.stringify(runObj || {}, null, 2);
+        insModal.removeAttribute("hidden");
+      });
+      if (insClose) insClose.addEventListener("click", function () { insModal.setAttribute("hidden", ""); });
+      insModal.addEventListener("click", function (e) { if (e.target === insModal) insModal.setAttribute("hidden", ""); });
     }
   }
 
@@ -4137,36 +4475,37 @@
       var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
 
       if (typeof Chart !== "undefined") {
-        new Chart(document.getElementById("chLayerBar"), {
+        var chAnim = chartAnimOption();
+        registerChart(new Chart(document.getElementById("chLayerBar"), {
           type: "bar",
           data: {
             labels: LAYER_ORDER.map(function (l) { return LAYERS[l]; }),
             datasets: [{ label: "Methods", data: layerCounts, backgroundColor: INSIGHTS_LAYER_COLOURS }]
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
-        });
+          options: { responsive: true, maintainAspectRatio: false, animation: chAnim, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
+        }));
 
-        new Chart(document.getElementById("chRegDonut"), {
+        registerChart(new Chart(document.getElementById("chRegDonut"), {
           type: "doughnut",
           data: {
             labels: regKeys.map(function (k) { return STATUS_WORD[k]; }),
             datasets: [{ data: regCounts, backgroundColor: ["#c2410c", "#a16207", "#6b7280", "#0d7a6f"] }]
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: inkCol } } } }
-        });
+          options: { responsive: true, maintainAspectRatio: false, animation: chAnim, plugins: { legend: { labels: { color: inkCol } } } }
+        }));
 
-        new Chart(document.getElementById("chTopCo"), {
+        registerChart(new Chart(document.getElementById("chTopCo"), {
           type: "bar",
           data: {
             labels: cos.map(function (c) { return c.name; }),
             datasets: [{ label: "Findings", data: cos.map(function (c) { return c.findings ? c.findings.length : 0; }), backgroundColor: "#0d7a6f" }]
           },
-          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
-        });
+          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, animation: chAnim, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
+        }));
 
         /* Hesitation is the idle share of the session (total minus active dwell).
            Both decision time and hesitation are plotted in seconds so they share a clean scale. */
-        new Chart(document.getElementById("chTelemetry"), {
+        registerChart(new Chart(document.getElementById("chTelemetry"), {
           type: "line",
           data: {
             labels: labels,
@@ -4178,13 +4517,14 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: chAnim,
             plugins: { legend: { labels: { color: inkCol } } },
             scales: {
               x: { ticks: { color: inkCol }, grid: { color: gridCol } },
               y: { beginAtZero: true, ticks: { color: inkCol }, grid: { color: gridCol }, title: { display: true, text: "Seconds", color: inkCol } }
             }
           }
-        });
+        }));
       } else {
         chartsHost.querySelectorAll(".chart-wrap").forEach(function (w) {
           w.innerHTML = "<p class='muted' style='font-size:13px'>Chart.js unavailable offline.</p>";
@@ -4547,7 +4887,8 @@
     var isDark = currentTheme() === "dark";
     var inkCol = isDark ? "#d8d0c2" : "#4a453d";
     var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
-    new Chart(canvas, {
+    var wAnim = chartAnimOption();
+    registerChart(new Chart(canvas, {
       type: "line",
       data: {
         labels: labels,
@@ -4559,13 +4900,14 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: wAnim,
         plugins: { legend: { labels: { color: inkCol } } },
         scales: {
           x: { ticks: { color: inkCol }, grid: { color: gridCol } },
           y: { beginAtZero: true, max: 100, ticks: { color: inkCol }, grid: { color: gridCol } }
         }
       }
-    });
+    }));
 
     var detCanvas = document.getElementById("wrappedDetectionChart");
     if (detCanvas) {
@@ -4577,7 +4919,7 @@
         var detNote = document.getElementById("wrappedDetNote");
         if (detNote) detNote.textContent = "Complete a Persuasive arm in /lab to compare tactics spotted vs. missed.";
       }
-      new Chart(detCanvas, {
+      registerChart(new Chart(detCanvas, {
         type: "bar",
         data: {
           labels: detLabels,
@@ -4589,13 +4931,14 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: wAnim,
           plugins: { legend: { labels: { color: inkCol } } },
           scales: {
             x: { stacked: true, ticks: { color: inkCol }, grid: { color: gridCol } },
             y: { stacked: true, beginAtZero: true, ticks: { color: inkCol, precision: 0 }, grid: { color: gridCol } }
           }
         }
-      });
+      }));
     }
   }
 
@@ -5074,6 +5417,8 @@
   }
 
   function render(path) {
+    destroyAllCharts();
+    runCleanups();
     var clean = path.replace(/[?#].*$/, "");
     var res = notFound();
     for (var i = 0; i < ROUTES.length; i++) {
@@ -5087,10 +5432,12 @@
     app.classList.add("swap");
     document.title = titleFor(clean);
     setMeta();
+    var ra = document.getElementById("routeAnnouncer");
+    if (ra) ra.textContent = "Navigated to " + document.title;
     document.documentElement.setAttribute("aria-busy", "false");
     var tb = document.getElementById("themeBtn");
     if (tb) tb.addEventListener("click", toggleTheme);
-    applyTheme(currentThemeSetting());
+    applyTheme(currentThemeSetting(), true);
     var sBtn = document.getElementById("settingsBtn");
     var sModal = document.getElementById("settingsModal");
     var sClose = document.getElementById("settingsClose");
@@ -5321,6 +5668,7 @@
     if (clean === "/research") fillResearch();
     if (clean === "/catalog") wireCatalogFilter();
     if (clean === "/companies") wireCompaniesFilter();
+    if (clean === "/withdrawal") wireWithdrawal();
     if (clean === "/scorecard") wireScorecard();
     if (clean === "/login") wireLogin();
     if (clean === "/admin") wireAdmin();
@@ -5339,14 +5687,7 @@
     });
     document.querySelectorAll("[data-cite-text]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var txt = btn.getAttribute("data-cite-text") || "";
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(function () {
-            qlToast("Citation copied to clipboard", "cool");
-          }).catch(function () { qlToast("Citation ready: " + txt); });
-        } else {
-          qlToast("Citation: " + txt);
-        }
+        copyText(btn.getAttribute("data-cite-text") || "", "Citation copied to clipboard");
       });
     });
     var xm = clean.match(/^\/sim\/([^/]+)\/xray$/);
@@ -5373,6 +5714,7 @@
       if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) done();
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    _cleanupFns.push(function () { window.removeEventListener("scroll", onScroll); });
     setTimeout(onScroll, 60);
   }
 
@@ -5385,6 +5727,9 @@
     var chips = document.getElementById("mChips");
     var statusChips = document.getElementById("mStatusChips");
     var search = document.getElementById("mSearch");
+    var sortSel = document.getElementById("mSort");
+    var countLive = document.getElementById("mCountLive");
+    var resetBtn = document.getElementById("mResetFiltersBtn");
     var empty = document.getElementById("mEmpty");
     var mTable = document.getElementById("matrixTable");
     var copyBtn = document.getElementById("copyCatalogFilterBtn");
@@ -5396,7 +5741,39 @@
     if (activeLayer !== "all" && layerKeys.indexOf(activeLayer) === -1) activeLayer = "all";
     var activeStatus = params.get("status") || "all";
     if (["all", "banned", "restricted", "grey", "legal", "sim", "india-enf", "conflict"].indexOf(activeStatus) === -1) activeStatus = "all";
+    var activeSort = params.get("sort") || "default";
+    if (["default", "newest", "oldest", "cited", "restricted", "az"].indexOf(activeSort) === -1) activeSort = "default";
+    if (sortSel) sortSel.value = activeSort;
     if (search && params.get("q")) search.value = params.get("q");
+    var totalAll = grid.querySelectorAll(".mcard").length;
+
+    function sortCardsInGrid(secGrid) {
+      if (!secGrid) return;
+      var cards = [].slice.call(secGrid.querySelectorAll(".mcard"));
+      cards.sort(function (a, b) {
+        if (activeSort === "newest") {
+          return (Number(b.getAttribute("data-year")) || 0) - (Number(a.getAttribute("data-year")) || 0)
+            || (Number(a.getAttribute("data-idx")) || 0) - (Number(b.getAttribute("data-idx")) || 0);
+        }
+        if (activeSort === "oldest") {
+          return (Number(a.getAttribute("data-year")) || 0) - (Number(b.getAttribute("data-year")) || 0)
+            || (Number(a.getAttribute("data-idx")) || 0) - (Number(b.getAttribute("data-idx")) || 0);
+        }
+        if (activeSort === "cited") {
+          return (Number(b.getAttribute("data-cited")) || 0) - (Number(a.getAttribute("data-cited")) || 0)
+            || (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "");
+        }
+        if (activeSort === "restricted") {
+          return (Number(b.getAttribute("data-law-rank")) || 0) - (Number(a.getAttribute("data-law-rank")) || 0)
+            || (Number(b.getAttribute("data-cited")) || 0) - (Number(a.getAttribute("data-cited")) || 0);
+        }
+        if (activeSort === "az") {
+          return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "");
+        }
+        return (Number(a.getAttribute("data-idx")) || 0) - (Number(b.getAttribute("data-idx")) || 0);
+      });
+      cards.forEach(function (c) { secGrid.appendChild(c); });
+    }
 
     function refresh(syncUrl) {
       var q = search ? (search.value || "").trim().toLowerCase() : "";
@@ -5408,6 +5785,7 @@
           sec.hidden = true;
           return;
         }
+        sortCardsInGrid(sec.querySelector(".mgrid"));
         var shownInSec = 0;
         [].forEach.call(sec.querySelectorAll(".mcard"), function (card) {
           var stOk = activeStatus === "all"
@@ -5426,6 +5804,7 @@
         totalVisible += shownInSec;
       });
       if (empty) empty.style.display = totalVisible === 0 ? "" : "none";
+      if (countLive) countLive.textContent = "Showing " + totalVisible + " of " + totalAll + " methods";
       [].forEach.call(chips.querySelectorAll(".chip"), function (c) {
         c.classList.toggle("on", c.dataset.layer === activeLayer);
       });
@@ -5438,6 +5817,7 @@
         var p = new URLSearchParams();
         if (activeLayer !== "all") p.set("layer", activeLayer);
         if (activeStatus !== "all") p.set("status", activeStatus);
+        if (activeSort !== "default") p.set("sort", activeSort);
         if (q) p.set("q", q);
         var qs = p.toString();
         history.replaceState({}, "", qs ? ("/catalog?" + qs) : "/catalog");
@@ -5451,6 +5831,22 @@
       statusChips.addEventListener("click", function (e) {
         var b = e.target.closest(".chip");
         if (b) { activeStatus = b.dataset.status; refresh(true); }
+      });
+    }
+    if (sortSel) {
+      sortSel.addEventListener("change", function () {
+        activeSort = sortSel.value || "default";
+        refresh(true);
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        activeLayer = "all";
+        activeStatus = "all";
+        activeSort = "default";
+        if (search) search.value = "";
+        if (sortSel) sortSel.value = "default";
+        refresh(true);
       });
     }
     if (mTable) {
@@ -5468,15 +5864,80 @@
     }
     if (copyBtn) {
       copyBtn.addEventListener("click", function () {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(location.href).then(function () {
-            qlToast("Catalogue filter link copied", "cool");
-          }).catch(function () { qlToast("Copy from address bar"); });
-        } else {
-          qlToast("Share URL: " + location.pathname + location.search);
-        }
+        copyText(location.href, "Catalogue filter link copied");
       });
     }
+
+    // Side-by-Side Tactic Compare
+    var selA = document.getElementById("cmpTacA");
+    var selB = document.getElementById("cmpTacB");
+    var swapBtn = document.getElementById("cmpTacSwapBtn");
+    var openBtn = document.getElementById("cmpTacOpenBtn");
+    var clrBtn = document.getElementById("cmpTacClearBtn");
+    var tacModal = document.getElementById("tacticCompareModal");
+    var tacClose = document.getElementById("tacticCompareClose");
+    var tacBody = document.getElementById("tacticCompareBody");
+
+    function renderTacticCompareModal() {
+      if (!selA || !selB || !tacModal || !tacBody) return;
+      var a = selA.value, b = selB.value;
+      if (!a || !b) {
+        qlToast("Select two tactics to compare", "hot");
+        return;
+      }
+      var ta = byId(a), tb = byId(b);
+      if (!ta || !tb) return;
+      function tacCol(t) {
+        var lawRows = ["india", "eu", "uk", "us"].map(function (j) {
+          var st = (t.law && t.law[j] && t.law[j].status) || "legal";
+          return "<div><span class='mono' style='font-size:11.5px;text-transform:uppercase'>" + j + ":</span> " + esc(STATUS_WORD[st] || st) + "</div>";
+        }).join("");
+        var citesN = (DB.companies && DB.companies.companies)
+          ? DB.companies.companies.filter(function (c) { return (c.findings || []).some(function (f) { return f && f.tactic === t.id; }); }).length
+          : 0;
+        return "<div style='border:1px solid var(--rule);border-radius:var(--corner);padding:14px;background:var(--bg)'>"
+          + "<div class='mono muted' style='font-size:11.5px;margin-bottom:4px'>" + esc(LAYERS[t.layer] || t.layer) + " &middot; " + esc(t.year) + "</div>"
+          + "<h3 style='margin:0 0 8px;font-size:17px'>" + esc(t.name) + "</h3>"
+          + "<p style='font-size:13.5px;margin:0 0 10px'>" + esc(t.how) + "</p>"
+          + "<div style='font-size:12.5px;margin-bottom:8px'><strong>Evidence:</strong> " + esc(tacticEvidenceLevel(t)) + "</div>"
+          + "<div style='font-size:12.5px;margin-bottom:8px'><strong>Cited by:</strong> " + citesN + " companies</div>"
+          + "<div style='font-size:12.5px'><strong>Jurisdictions:</strong>" + lawRows + "</div>"
+          + "<div style='margin-top:10px'><a href='/catalog/" + esc(t.id) + "'>Open full entry</a></div>"
+          + "</div>";
+      }
+      tacBody.innerHTML = "<div class='cmp-selects' style='grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch'>"
+        + tacCol(ta) + tacCol(tb) + "</div>";
+      tacModal.removeAttribute("hidden");
+    }
+
+    grid.addEventListener("click", function (e) {
+      var pick = e.target.closest("[data-tac-pick]");
+      if (!pick) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var tid = pick.getAttribute("data-tac-pick");
+      if (!tid || !selA || !selB) return;
+      if (!selA.value || selA.value === tid) selA.value = tid;
+      else if (!selB.value || selB.value === tid) selB.value = tid;
+      else selB.value = tid;
+      qlToast("Selected for comparison", "cool");
+      if (selA.value && selB.value) renderTacticCompareModal();
+    });
+    if (swapBtn && selA && selB) {
+      swapBtn.addEventListener("click", function () {
+        var tmp = selA.value; selA.value = selB.value; selB.value = tmp;
+      });
+    }
+    if (openBtn) openBtn.addEventListener("click", renderTacticCompareModal);
+    if (clrBtn && selA && selB) {
+      clrBtn.addEventListener("click", function () {
+        selA.value = ""; selB.value = "";
+        if (tacModal) tacModal.setAttribute("hidden", "");
+      });
+    }
+    if (tacClose && tacModal) tacClose.addEventListener("click", function () { tacModal.setAttribute("hidden", ""); });
+    if (tacModal) tacModal.addEventListener("click", function (e) { if (e.target === tacModal) tacModal.setAttribute("hidden", ""); });
+
     refresh(false);
   }
 
@@ -5524,6 +5985,24 @@
       return out;
     }
 
+    function highlightMatch(text, term) {
+      var s = String(text || "");
+      var t = String(term || "").trim();
+      if (!t) return esc(s);
+      var lo = s.toLowerCase();
+      var tl = t.toLowerCase();
+      var idx = lo.indexOf(tl);
+      if (idx === -1) return esc(s);
+      var out = "";
+      var pos = 0;
+      while (idx !== -1) {
+        out += esc(s.slice(pos, idx)) + "<mark>" + esc(s.slice(idx, idx + tl.length)) + "</mark>";
+        pos = idx + tl.length;
+        idx = lo.indexOf(tl, pos);
+      }
+      return out + esc(s.slice(pos));
+    }
+
     function renderList() {
       var items = buildItems(inp.value);
       if (!items.length) {
@@ -5532,10 +6011,11 @@
       }
       if (selIdx >= items.length) selIdx = 0;
       if (selIdx < 0) selIdx = items.length - 1;
+      var term = (inp.value || "").trim();
       list.innerHTML = items.map(function (it, idx) {
         return "<a class='cmd-item" + (idx === selIdx ? " sel" : "") + "' href='" + esc(it.href) + "' data-cmd-idx='" + idx + "'>"
-          + "<span><span class='cmd-item-title'>" + esc(it.title) + "</span>"
-          + "<span class='cmd-item-sub'>" + esc(it.sub) + "</span></span>"
+          + "<span><span class='cmd-item-title'>" + highlightMatch(it.title, term) + "</span>"
+          + "<span class='cmd-item-sub'>" + highlightMatch(it.sub, term) + "</span></span>"
           + "<span class='cmd-item-tag'>" + esc(it.type) + "</span>"
           + "</a>";
       }).join("");

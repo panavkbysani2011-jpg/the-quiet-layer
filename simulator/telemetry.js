@@ -17,7 +17,21 @@ window.TelemetryCollector = (function () {
     "[data-like], [data-save], [data-fl], [data-tier], [data-mi], [data-seat], [data-vote]";
 
   var OPTION_TARGET_RE =
-    /^(opt_|cmp_|addon_|tier_|plan_|tip_|priority_|breakfast_|loyalty_|emi_|coupon_|rate_|member_|qty_|seat_|like|save|poll|insurance_|bag_|select_flight_|take_offer|decline_offer|shame_|fare_|pass_|refund_|keep_|acc_|add_|remove_|vip_|guest_)/;
+    /^(opt_|cmp_|addon_|tier_|plan_|tip_|priority_|breakfast_|loyalty_|emi_|coupon_|rate_|member_|seat_|like|save|poll|insurance_|bag_|select_flight_|take_offer|decline_offer|shame_|fare_|pass_|refund_|keep_|acc_|add_|remove_|vip_|guest_)/;
+
+  var STEPPER_TARGET_RE = /^qty_/;
+
+  function isStepperElement(el) {
+    if (!el) return false;
+    if (el.id === "qplus" || el.id === "qmin") return true;
+    if (el.hasAttribute && el.hasAttribute("data-stepper")) return true;
+    if (el.closest) {
+      try {
+        if (el.closest("#qplus, #qmin, [data-stepper]")) return true;
+      } catch (e) {}
+    }
+    return false;
+  }
 
   function viewportBucket() {
     var w = (typeof window !== "undefined" && window.innerWidth) ? window.innerWidth : 1024;
@@ -78,7 +92,8 @@ window.TelemetryCollector = (function () {
         longHesitationStalls: 0,
         rageClicks: 0,
         deadClicks: 0,
-        scrollThrashing: 0
+        scrollThrashing: 0,
+        stepperAdjustments: 0
       },
       context: {
         inputModality: "unknown",
@@ -126,6 +141,8 @@ window.TelemetryCollector = (function () {
     var tortuositySumByScreen = {};
     var tortuosityCountByScreen = {};
     var upwardScrollPx = 0;
+    var lastScrollBackTs = 0;
+    var lastStepperDomClickTs = 0;
     var lastExitIntentTs = 0;
 
     var hiddenSince = null;
@@ -342,14 +359,17 @@ window.TelemetryCollector = (function () {
         if (dy < 0) {
           upwardScrollPx += Math.abs(dy);
           if (state.scroll.maxDepthPct > 35 && upwardScrollPx > 180) {
-            state.scroll.scrollBacks += 1;
             upwardScrollPx = 0;
-            onSignal("scroll_back", {
-              scrollBacks: state.scroll.scrollBacks,
-              depthPct: state.scroll.currentPct,
-              maxDepthPct: state.scroll.maxDepthPct,
-              screen: getScreen()
-            });
+            if ((now - lastScrollBackTs) >= 400) {
+              lastScrollBackTs = now;
+              state.scroll.scrollBacks += 1;
+              onSignal("scroll_back", {
+                scrollBacks: state.scroll.scrollBacks,
+                depthPct: state.scroll.currentPct,
+                maxDepthPct: state.scroll.maxDepthPct,
+                screen: getScreen()
+              });
+            }
           }
         } else {
           upwardScrollPx = 0;
@@ -502,7 +522,8 @@ window.TelemetryCollector = (function () {
           var straightDx = cx - lastClickPos.x;
           var straightDy = cy - lastClickPos.y;
           var straightDist = Math.sqrt(straightDx * straightDx + straightDy * straightDy);
-          if (straightDist > 5) {
+          var minDirectPx = 24;
+          if (straightDist >= minDirectPx) {
             var ratio = Math.max(1, cumDistSinceLastClick / straightDist);
             tortuositySum += ratio;
             tortuosityCount += 1;
@@ -513,22 +534,32 @@ window.TelemetryCollector = (function () {
         cumDistSinceLastClick = 0;
         lastClickPos = { x: cx, y: cy, screen: scr };
       }
-      recentClicks.push({ t: now, el: target, screen: scr, x: cx, y: cy });
-      recentClicks = recentClicks.filter(function (c) {
-        return c.screen === scr && now - c.t <= 900;
-      });
-      if (recentClicks.length >= 3) {
-        var sameTarget = 0;
-        for (var i = 0; i < recentClicks.length; i++) {
-          var c = recentClicks[i];
-          var near = Math.abs(c.x - cx) <= 40 && Math.abs(c.y - cy) <= 40;
-          if (c.screen === scr && (c.el === target || near) && (now - c.t <= 900)) sameTarget += 1;
-        }
-        if (sameTarget >= 3) {
-          state.hesitation.rageClicks += 1;
-          recentClicks = [];
-          onSignal("hesitation", { rageClicks: 1, screen: scr });
-          recordFrustrationTrigger("rage_click", scr);
+      var isStepper = isStepperElement(rawTarget) || isStepperElement(target);
+      if (isStepper) {
+        state.hesitation.stepperAdjustments += 1;
+        lastStepperDomClickTs = now;
+        onSignal("stepper_adjustment", {
+          stepperAdjustments: state.hesitation.stepperAdjustments,
+          screen: scr
+        });
+      } else {
+        recentClicks.push({ t: now, el: target, screen: scr, x: cx, y: cy });
+        recentClicks = recentClicks.filter(function (c) {
+          return c.screen === scr && now - c.t <= 900;
+        });
+        if (recentClicks.length >= 3) {
+          var sameTarget = 0;
+          for (var i = 0; i < recentClicks.length; i++) {
+            var c = recentClicks[i];
+            var near = Math.abs(c.x - cx) <= 40 && Math.abs(c.y - cy) <= 40;
+            if (c.screen === scr && (c.el === target || near) && (now - c.t <= 900)) sameTarget += 1;
+          }
+          if (sameTarget >= 3) {
+            state.hesitation.rageClicks += 1;
+            recentClicks = [];
+            onSignal("hesitation", { rageClicks: 1, screen: scr });
+            recordFrustrationTrigger("rage_click", scr);
+          }
         }
       }
     }
@@ -536,6 +567,7 @@ window.TelemetryCollector = (function () {
     function onChange(ev) {
       var t = ev && ev.target;
       if (!t) return;
+      if (isStepperElement(t) || STEPPER_TARGET_RE.test(t.id || t.name || "")) return;
       var tag = (t.tagName || "").toLowerCase();
       if (tag === "input" || tag === "select") {
         recordOptionChange(getScreen(), t.id || t.name || tag);
@@ -580,8 +612,20 @@ window.TelemetryCollector = (function () {
 
     function recordLoggedEvent(type, target) {
       if (!started || !target) return;
-      if (type === "click" && OPTION_TARGET_RE.test(String(target))) {
-        recordOptionChange(getScreen(), String(target));
+      var tgt = String(target);
+      if (type === "click" && STEPPER_TARGET_RE.test(tgt)) {
+        var now = Date.now();
+        if ((now - lastStepperDomClickTs) > 50) {
+          state.hesitation.stepperAdjustments += 1;
+          onSignal("stepper_adjustment", {
+            stepperAdjustments: state.hesitation.stepperAdjustments,
+            screen: getScreen()
+          });
+        }
+        return;
+      }
+      if (type === "click" && OPTION_TARGET_RE.test(tgt)) {
+        recordOptionChange(getScreen(), tgt);
       }
     }
 
@@ -810,6 +854,7 @@ window.TelemetryCollector = (function () {
           rageClicks: state.hesitation.rageClicks,
           deadClicks: state.hesitation.deadClicks,
           scrollThrashing: state.hesitation.scrollThrashing,
+          stepperAdjustments: state.hesitation.stepperAdjustments,
           tortuosityByScreen: getTortuosityByScreen()
         },
         tortuosity: avgTortuosity,
