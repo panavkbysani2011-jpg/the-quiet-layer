@@ -76,62 +76,169 @@
   }
 
   /* ------------------------------------------------------------------
-     theme. Two sets of the same tokens. The swap is the theme, T67.
+     theme & display preferences. Pre-applied in index.html, synced here.
   ------------------------------------------------------------------ */
   var THEME_KEY = "pp_theme";
-  function currentTheme() {
+  function currentThemeSetting() {
     var saved = null;
     try { saved = localStorage.getItem(THEME_KEY) || localStorage.getItem("quietlayer-theme"); } catch (e) {}
-    if (saved === "dark" || saved === "light") return saved;
+    if (saved === "dark" || saved === "light" || saved === "system") return saved;
+    return "system";
+  }
+  function currentTheme() {
+    var s = currentThemeSetting();
+    if (s === "dark" || s === "light") return s;
     var m = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
     return (m && m.matches) ? "dark" : "light";
   }
   function themeIconSvg(t) {
-    var sun = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="3.2"/><path d="M8 .8v1.8M8 13.4v1.8M.8 8h1.8M13.4 8h1.8M3 3l1.3 1.3M11.7 11.7L13 13M13 3l-1.3 1.3M4.3 11.7L3 13"/></svg>';
-    var moon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M13.2 9.8A5.8 5.8 0 0 1 6.2 2.8 5.8 5.8 0 1 0 13.2 9.8z"/></svg>';
+    var sun = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+    var moon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
     return t === "dark" ? moon : sun;
   }
-  function applyTheme(t) {
+  function applyTheme(setting) {
+    if (setting === "light" || setting === "dark" || setting === "system") {
+      try { localStorage.setItem(THEME_KEY, setting); } catch (e) {}
+    }
+    var resolved = currentTheme();
     var d = document.documentElement;
     d.classList.add("theme-swapping");
-    d.setAttribute("data-theme", t);
+    d.setAttribute("data-theme", resolved);
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute("content", t === "dark" ? "#16130f" : "#faf7f2");
+    if (tc) tc.setAttribute("content", resolved === "dark" ? "#16130f" : "#faf7f2");
     var b = document.getElementById("themeBtn");
     if (b) {
-      b.innerHTML = themeIconSvg(t);
-      b.setAttribute("aria-label", "Switch to " + (t === "dark" ? "light" : "dark") + " theme");
+      b.innerHTML = themeIconSvg(resolved);
+      b.setAttribute("aria-label", "Switch to " + (resolved === "dark" ? "light" : "dark") + " theme");
     }
     var frames = document.querySelectorAll("iframe.simframe");
     for (var i = 0; i < frames.length; i++) {
-      try { frames[i].contentWindow.postMessage({ type: "pp_theme", theme: t }, "*"); } catch (e) {}
+      try { frames[i].contentWindow.postMessage({ type: "pp_theme", theme: resolved }, "*"); } catch (e) {}
     }
     requestAnimationFrame(function () { d.classList.remove("theme-swapping"); });
   }
-  applyTheme(currentTheme());
+  applyTheme(currentThemeSetting());
 
-  function currentFontScale() {
-    try { return localStorage.getItem("pp_font_scale") || "100%"; } catch (e) { return "100%"; }
+  function currentFont() {
+    try {
+      var f = localStorage.getItem("pp_font");
+      return (f === "modern" || f === "technical") ? f : "editorial";
+    } catch (e) { return "editorial"; }
   }
-  function applyFontScale(scale) {
-    document.documentElement.style.fontSize = scale;
-    try { localStorage.setItem("pp_font_scale", scale); } catch (e) {}
+  function applyFont(font) {
+    var f = (font === "modern" || font === "technical") ? font : "editorial";
+    document.documentElement.setAttribute("data-font", f);
+    try { localStorage.setItem("pp_font", f); } catch (e) {}
   }
+  applyFont(currentFont());
+
+  function currentNav() {
+    try { return localStorage.getItem("pp_nav") === "sidebar" ? "sidebar" : "top"; } catch (e) { return "top"; }
+  }
+  function applyNav(nav) {
+    var n = nav === "sidebar" ? "sidebar" : "top";
+    document.documentElement.setAttribute("data-nav", n);
+    try { localStorage.setItem("pp_nav", n); } catch (e) {}
+  }
+  applyNav(currentNav());
+
+  function currentDensity() {
+    try { return localStorage.getItem("pp_density") === "compact" ? "compact" : "comfortable"; } catch (e) { return "comfortable"; }
+  }
+  function applyDensity(density) {
+    var d = density === "compact" ? "compact" : "comfortable";
+    document.documentElement.setAttribute("data-density", d);
+    try { localStorage.setItem("pp_density", d); } catch (e) {}
+  }
+  applyDensity(currentDensity());
+
+  function currentScale() {
+    try {
+      var s = localStorage.getItem("pp_scale");
+      if (s === "default" || s === "large" || s === "xl") return s;
+      var fs = localStorage.getItem("pp_font_scale");
+      if (fs === "125%") return "xl";
+      if (fs === "112.5%") return "large";
+    } catch (e) {}
+    return "default";
+  }
+  function applyScale(scale) {
+    var s = (scale === "large" || scale === "xl") ? scale : "default";
+    var pxMap = { "default": "100%", "large": "112.5%", "xl": "125%" };
+    document.documentElement.setAttribute("data-scale", s);
+    document.documentElement.style.fontSize = pxMap[s];
+    try {
+      localStorage.setItem("pp_scale", s);
+      localStorage.setItem("pp_font_scale", pxMap[s]);
+    } catch (e) {}
+  }
+  applyScale(currentScale());
+
   function currentContrast() {
     try { return localStorage.getItem("pp_contrast") === "high" ? "high" : "normal"; } catch (e) { return "normal"; }
   }
   function applyContrast(mode) {
-    if (mode === "high") document.documentElement.setAttribute("data-contrast", "high");
-    else document.documentElement.removeAttribute("data-contrast");
-    try { localStorage.setItem("pp_contrast", mode); } catch (e) {}
+    var m = mode === "high" ? "high" : "normal";
+    document.documentElement.setAttribute("data-contrast", m);
+    try { localStorage.setItem("pp_contrast", m); } catch (e) {}
   }
+  applyContrast(currentContrast());
+
   function currentMotion() {
     try { return localStorage.getItem("pp_motion") === "reduced" ? "reduced" : "normal"; } catch (e) { return "normal"; }
   }
   function applyMotion(mode) {
-    if (mode === "reduced") document.documentElement.setAttribute("data-motion", "reduced");
-    else document.documentElement.removeAttribute("data-motion");
-    try { localStorage.setItem("pp_motion", mode); } catch (e) {}
+    var m = mode === "reduced" ? "reduced" : "normal";
+    document.documentElement.setAttribute("data-motion", m);
+    try { localStorage.setItem("pp_motion", m); } catch (e) {}
+  }
+  applyMotion(currentMotion());
+
+  function getStoredAccount() {
+    try { return JSON.parse(localStorage.getItem("quietlayer-account") || "{}"); } catch (e) { return {}; }
+  }
+  function setStoredAccount(user) {
+    if (!user) {
+      try { localStorage.removeItem("quietlayer-account"); } catch (e) {}
+      return;
+    }
+    var payload = {
+      email: user.email || "",
+      displayName: user.displayName || "",
+      photoURL: user.photoURL || "",
+      uid: user.uid || "",
+      provider: user.provider || "google"
+    };
+    try { localStorage.setItem("quietlayer-account", JSON.stringify(payload)); } catch (e) {}
+  }
+  function signInWithGoogle() {
+    if (!hasFb()) {
+      return Promise.reject(new Error("Firebase is not configured in this static build."));
+    }
+    return fbAuth().then(function (auth) {
+      var provider = new window.firebase.auth.GoogleAuthProvider();
+      return auth.signInWithPopup(provider).then(function (res) {
+        if (res && res.user) setStoredAccount(res.user);
+        return res;
+      }).catch(function (err) {
+        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          return auth.signInWithRedirect(provider);
+        }
+        throw err;
+      });
+    });
+  }
+  if (hasFb()) {
+    fbAuth().then(function (auth) {
+      if (auth && auth.getRedirectResult) {
+        auth.getRedirectResult().then(function (res) {
+          if (res && res.user) {
+            setStoredAccount(res.user);
+            route();
+          }
+        }).catch(function () {});
+      }
+    }).catch(function () {});
   }
 
   /* ------------------------------------------------------------------
@@ -338,44 +445,106 @@
       side = "<aside class='side' aria-label='On this page'>" + blocks + "</aside>";
     }
     var curT = currentTheme();
-    var fs = currentFontScale();
+    var curTS = currentThemeSetting();
+    var curF = currentFont();
+    var curN = currentNav();
+    var curD = currentDensity();
+    var curS = currentScale();
     var hc = currentContrast() === "high";
     var rm = currentMotion() === "reduced";
-    var avatarSvg = "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
+    var acc = getStoredAccount();
+    var iconHome = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/><polyline points='9 22 9 12 15 12 15 22'/></svg>";
+    var iconLab = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M9 3h6'/><path d='M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3'/></svg>";
+    var iconCatalog = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20'/><path d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'/></svg>";
+    var iconCompanies = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='4' y='2' width='16' height='20' rx='2'/><path d='M9 22v-4h6v4'/><path d='M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01'/></svg>";
+    var iconInsights = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><line x1='18' y1='20' x2='18' y2='10'/><line x1='12' y1='20' x2='12' y2='4'/><line x1='6' y1='20' x2='6' y2='14'/></svg>";
+    var iconResearch = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>";
+    var avatarSvg = acc.photoURL
+      ? "<img class='avatar-img' src='" + esc(acc.photoURL) + "' alt='Account' referrerpolicy='no-referrer'>"
+      : "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
     var gearSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg>";
     var mast =
       "<div class='masthead'>"
       + "<a class='name' href='/'>The Quiet Layer<small>how spending is engineered</small></a>"
       + "<nav class='main' aria-label='Primary'>"
-      + "<a href='/'" + (opts.active === "/" || opts.active === "" ? " class='on'" : "") + ">Home</a>"
-      + "<a href='/lab'" + (opts.active === "/lab" ? " class='on'" : "") + ">Lab</a>"
-      + "<a href='/catalog'" + (opts.active === "/catalog" ? " class='on'" : "") + ">Catalogue</a>"
-      + "<a href='/companies'" + (opts.active === "/companies" ? " class='on'" : "") + ">Companies</a>"
-      + "<a href='/insights'" + (opts.active === "/insights" ? " class='on'" : "") + ">Insights</a>"
-      + "<a href='/research'" + (opts.active === "/research" ? " class='on'" : "") + ">Research</a>"
-      + "<a href='/login' class='nav-account" + (opts.active === "/login" ? " on" : "") + "'>" + avatarSvg + "<span>Account</span></a>"
+      + "<a href='/'" + (opts.active === "/" || opts.active === "" ? " class='on'" : "") + ">" + iconHome + "<span>Home</span></a>"
+      + "<a href='/lab'" + (opts.active === "/lab" ? " class='on'" : "") + ">" + iconLab + "<span>Lab</span></a>"
+      + "<a href='/catalog'" + (opts.active === "/catalog" ? " class='on'" : "") + ">" + iconCatalog + "<span>Catalogue</span></a>"
+      + "<a href='/companies'" + (opts.active === "/companies" ? " class='on'" : "") + ">" + iconCompanies + "<span>Companies</span></a>"
+      + "<a href='/insights'" + (opts.active === "/insights" ? " class='on'" : "") + ">" + iconInsights + "<span>Insights</span></a>"
+      + "<a href='/research'" + (opts.active === "/research" ? " class='on'" : "") + ">" + iconResearch + "<span>Research</span></a>"
       + "</nav>"
       + "<div class='header-tools'>"
-      + "<button class='toggle' id='settingsBtn' type='button' aria-label='Display settings' aria-haspopup='dialog' aria-expanded='false' title='Display settings'>" + gearSvg + "</button>"
-      + "<button class='toggle' id='themeBtn' type='button' aria-label='Switch to " + (curT === "dark" ? "light" : "dark") + " theme'>" + themeIconSvg(curT) + "</button>"
+      + "<button class='toggle' id='themeBtn' type='button' aria-label='Switch to " + (curT === "dark" ? "light" : "dark") + " theme' title='Toggle theme'>" + themeIconSvg(curT) + "</button>"
+      + "<button class='toggle' id='settingsBtn' type='button' aria-label='Settings' aria-haspopup='dialog' aria-expanded='false' title='Settings'>" + gearSvg + "</button>"
+      + "<a href='/login' class='toggle nav-account" + (opts.active === "/login" ? " on" : "") + "' aria-label='" + (acc.email ? "Account: " + esc(acc.email) : "Account sign in") + "' title='" + (acc.email ? esc(acc.email) : "Account") + "'>" + avatarSvg + "</a>"
       + "</div>"
       + "</div>";
     var settingsModal =
       "<div class='settings-backdrop' id='settingsModal' hidden role='dialog' aria-modal='true' aria-labelledby='settingsTitle'>"
       + "<div class='settings-panel'>"
-      + "<div class='settings-head'><h2 id='settingsTitle'>Display settings</h2>"
+      + "<div class='settings-head'><h2 id='settingsTitle'>Settings</h2>"
       + "<button type='button' class='settings-close' id='settingsClose' aria-label='Close settings'>&times;</button></div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Font size</strong><small>Scale interface text</small></div>"
-      + "<div class='a11y-bar' role='group' aria-label='Font size'>"
-      + "<button class='a11y-btn" + (fs === "100%" ? " on" : "") + "' data-fs='100%' type='button' aria-pressed='" + (fs === "100%") + "'>100%</button>"
-      + "<button class='a11y-btn" + (fs === "112.5%" ? " on" : "") + "' data-fs='112.5%' type='button' aria-pressed='" + (fs === "112.5%") + "'>112.5%</button>"
-      + "<button class='a11y-btn" + (fs === "125%" ? " on" : "") + "' data-fs='125%' type='button' aria-pressed='" + (fs === "125%") + "'>125%</button>"
+      + "<div class='settings-section'>"
+      + "<div class='settings-sec-title'>Navigation &amp; Layout</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or left sidebar rail</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Navigation layout'>"
+      + "<button class='seg-btn" + (curN === "top" ? " on" : "") + "' data-set-nav='top' type='button' aria-pressed='" + (curN === "top") + "'>Top Bar</button>"
+      + "<button class='seg-btn" + (curN === "sidebar" ? " on" : "") + "' data-set-nav='sidebar' type='button' aria-pressed='" + (curN === "sidebar") + "'>Left Sidebar</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Density</strong><small>Spacing across cards and pages</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Layout density'>"
+      + "<button class='seg-btn" + (curD === "comfortable" ? " on" : "") + "' data-set-density='comfortable' type='button' aria-pressed='" + (curD === "comfortable") + "'>Comfortable</button>"
+      + "<button class='seg-btn" + (curD === "compact" ? " on" : "") + "' data-set-density='compact' type='button' aria-pressed='" + (curD === "compact") + "'>Compact</button>"
+      + "</div></div>"
+      + "</div>"
+      + "<div class='settings-section'>"
+      + "<div class='settings-sec-title'>Typography &amp; Fonts</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Font pairing</strong><small>Display, body, and monospace faces</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Font pairing'>"
+      + "<button class='seg-btn" + (curF === "editorial" ? " on" : "") + "' data-set-font='editorial' type='button' aria-pressed='" + (curF === "editorial") + "'>Editorial</button>"
+      + "<button class='seg-btn" + (curF === "modern" ? " on" : "") + "' data-set-font='modern' type='button' aria-pressed='" + (curF === "modern") + "'>Modern</button>"
+      + "<button class='seg-btn" + (curF === "technical" ? " on" : "") + "' data-set-font='technical' type='button' aria-pressed='" + (curF === "technical") + "'>Technical</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Text scale</strong><small>Base reading size</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Text scale'>"
+      + "<button class='seg-btn" + (curS === "default" ? " on" : "") + "' data-set-scale='default' type='button' aria-pressed='" + (curS === "default") + "'>Default</button>"
+      + "<button class='seg-btn" + (curS === "large" ? " on" : "") + "' data-set-scale='large' type='button' aria-pressed='" + (curS === "large") + "'>Large</button>"
+      + "<button class='seg-btn" + (curS === "xl" ? " on" : "") + "' data-set-scale='xl' type='button' aria-pressed='" + (curS === "xl") + "'>XL</button>"
+      + "</div></div>"
+      + "</div>"
+      + "<div class='settings-section'>"
+      + "<div class='settings-sec-title'>Appearance &amp; Accessibility</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Color theme</strong><small>Match system or lock light/dark</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Color theme'>"
+      + "<button class='seg-btn" + (curTS === "light" ? " on" : "") + "' data-set-theme='light' type='button' aria-pressed='" + (curTS === "light") + "'>Light</button>"
+      + "<button class='seg-btn" + (curTS === "dark" ? " on" : "") + "' data-set-theme='dark' type='button' aria-pressed='" + (curTS === "dark") + "'>Dark</button>"
+      + "<button class='seg-btn" + (curTS === "system" ? " on" : "") + "' data-set-theme='system' type='button' aria-pressed='" + (curTS === "system") + "'>System</button>"
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>High contrast</strong><small>Sharpen borders and text</small></div>"
-      + "<button class='a11y-btn" + (hc ? " on" : "") + "' id='hcBtn' type='button' aria-pressed='" + hc + "'>" + (hc ? "On" : "Off") + "</button></div>"
+      + "<button class='seg-btn" + (hc ? " on" : "") + "' id='hcBtn' type='button' aria-pressed='" + hc + "'>" + (hc ? "On" : "Off") + "</button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Reduced motion</strong><small>Minimize transitions</small></div>"
-      + "<button class='a11y-btn" + (rm ? " on" : "") + "' id='rmBtn' type='button' aria-pressed='" + rm + "'>" + (rm ? "On" : "Off") + "</button></div>"
+      + "<button class='seg-btn" + (rm ? " on" : "") + "' id='rmBtn' type='button' aria-pressed='" + rm + "'>" + (rm ? "On" : "Off") + "</button></div>"
+      + "</div>"
+      + "<div class='settings-section'>"
+      + "<div class='settings-sec-title'>Onboarding &amp; Data</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Walkthrough</strong><small>Return to the 3-step introduction</small></div>"
+      + "<button class='settings-action' id='replayOnboardingBtn' type='button'>Replay onboarding</button></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Local device data</strong><small>Clear saved simulator runs and account</small></div>"
+      + "<button class='settings-danger' id='clearLocalDataBtn' type='button'>Clear local data</button></div>"
+      + "</div>"
       + "</div></div>";
+    var clarifyBar =
+      "<div class='clarify-bar' id='clarifyBar' hidden role='status' aria-live='polite'>"
+      + "<div class='clarify-bar-body'>"
+      + "<div class='clarify-bar-title'>Need a clearer view of this checkout?</div>"
+      + "<p class='clarify-bar-msg' id='clarifyBarMsg'>We noticed some back-and-forth on this screen. You can switch to the Neutral control arm or inspect the trap breakdown at any time.</p>"
+      + "<div class='clarify-bar-actions'>"
+      + "<a class='settings-action' id='clarifyBarLink' href='/lab' style='text-decoration:none'>View breakdown</a>"
+      + "<button type='button' class='settings-action' id='clarifyBarDismiss'>Got it</button>"
+      + "</div></div>"
+      + "<button type='button' class='clarify-bar-close' id='clarifyBarClose' aria-label='Dismiss'>&times;</button>"
+      + "</div>";
     var foot =
       "<footer class='foot'>"
       + "<nav aria-label='Footer'><a href='/lab'>Lab</a><a href='/catalog'>Catalogue</a>"
@@ -383,7 +552,7 @@
       + "<div class='line'>No names. No emails. The record is a row of numbers, and it can be deleted.</div>"
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
-    return "<div class='" + cls + "'>" + mast + "<main>" + opts.html + "</main>" + side + foot + settingsModal + "</div>";
+    return "<div class='" + cls + "'>" + mast + "<main>" + opts.html + "</main>" + side + foot + settingsModal + clarifyBar + "</div>";
   }
 
   /* a card, the specimen anatomy. Same on every page. */
@@ -420,37 +589,107 @@
      ROUTES
   ================================================================== */
 
-  /* ---- home. Five blocks, one job each. Five second rule, T41. ---- */
+  /* ---- home. Calm, distraction-free Bento hero + 3-step onboarding + Google Sign-In. ---- */
   function home() {
+    var acc = getStoredAccount();
+    var signed = !!(acc && acc.email);
+    var googleLogo = "<svg width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><path fill='#4285F4' d='M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z'/><path fill='#34A853' d='M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z'/><path fill='#FBBC05' d='M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z'/><path fill='#EA4335' d='M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z'/></svg>";
+    var avatarEl = acc.photoURL
+      ? "<img src='" + esc(acc.photoURL) + "' alt='Account photo' referrerpolicy='no-referrer'>"
+      : "<svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
+    var authCard = signed
+      ? "<div class='bento-auth'>"
+        + "<div class='bento-auth-head'>"
+        + "<div class='bento-auth-avatar'>" + avatarEl + "</div>"
+        + "<div><strong style='display:block;font-size:14px;color:var(--head)'>" + esc(acc.displayName || acc.email) + "</strong>"
+        + "<span class='mono muted' style='font-size:12px'>" + esc(acc.email) + "</span></div>"
+        + "</div>"
+        + "<p class='muted' style='font-size:13px;margin:0'>Your badges and display preferences stay synced across sessions. Study runs remain separate.</p>"
+        + "<div style='display:flex;gap:8px;flex-wrap:wrap'>"
+        + "<a class='btn-primary' href='/badges' style='padding:9px 14px;font-size:13px'>View badges</a>"
+        + "<button class='btn-ghost' id='homeSignOutBtn' type='button' style='padding:9px 14px;font-size:13px'>Sign out</button>"
+        + "</div></div>"
+      : "<div class='bento-auth'>"
+        + "<div><div class='kicker' style='margin-bottom:8px'>Optional account</div>"
+        + "<h3 style='font-size:20px;margin:0 0 6px'>Save your badges</h3>"
+        + "<p class='muted' style='font-size:13.5px;margin:0'>Sign in with Google to keep your unlocked method badges and preferences, or continue locally without an account.</p></div>"
+        + "<div>"
+        + "<button class='btn-google' id='homeGoogleBtn' type='button'>" + googleLogo + "<span>Continue with Google</span></button>"
+        + "<div id='homeAuthMsg' class='muted' style='font-size:12px;margin-top:8px;text-align:center'>"
+        + (hasFb() ? "Uses popup with automatic redirect fallback." : "Static preview mode: use <a href='/login'>email sign in</a>.")
+        + "</div></div></div>";
     var html =
       "<div class='home'>"
+      + "<div class='bento-hero'>"
+      + "<div class='bento-main'>"
+      + "<div>"
       + "<p class='kicker'>The Quiet Layer</p>"
-      + "<div class='thesis'>Ads that stopped being loud did not stop working. They just stopped being visible.</div>"
-      + "<p class='lead'>A working catalogue of the methods, a set of storefronts that measure how much of them you notice, and a study of 30 people. The catalogue is 143 methods; the storefronts are the instrument.</p>"
-      + "<div id='factRow' style='visibility:hidden'><div class='figrow'>"
+      + "<h1 class='thesis'>Ads that stopped being loud did not stop working. They just stopped being visible.</h1>"
+      + "<p class='lead'>A working catalogue of 143 behavioural methods, live checkout simulators that measure what you notice, and a study of 30 people.</p>"
+      + "</div>"
+      + "<div class='onboard-cta'>"
+      + "<a class='btn-primary' href='/lab'>Try a 2-minute live simulator</a>"
+      + "<a class='btn-ghost' href='/catalog'>Explore 143 methods</a>"
+      + "</div>"
+      + "</div>"
+      + authCard
+      + "</div>"
+      + "<div class='onboard-steps' aria-label='How it works'>"
+      + "<a class='step-card' href='/lab' data-step='1'>"
+      + "<span class='step-num mono'>01</span>"
+      + "<div class='step-title'>Try a 2-minute live simulator</div>"
+      + "<p class='step-desc'>Walk a real flight or retail checkout without knowing what is being measured.</p>"
+      + "<span class='step-link mono'>Open /lab</span>"
+      + "</a>"
+      + "<a class='step-card' href='/badges' data-step='2'>"
+      + "<span class='step-num mono'>02</span>"
+      + "<div class='step-title'>See what your behaviour revealed</div>"
+      + "<p class='step-desc'>Review the exact traps you caught, missed, or paid for during the flow.</p>"
+      + "<span class='step-link mono'>Open /badges</span>"
+      + "</a>"
+      + "<a class='step-card' href='/catalog' data-step='3'>"
+      + "<span class='step-num mono'>03</span>"
+      + "<div class='step-title'>Explore 143 documented methods</div>"
+      + "<p class='step-desc'>Read the legal status, court findings, and 75 company audits behind each tactic.</p>"
+      + "<span class='step-link mono'>Open /catalog</span>"
+      + "</a>"
+      + "</div>"
+      + "<div id='factRow' style='visibility:hidden'><div class='figrow onboard-facts'>"
       + "<a class='fig' href='/catalog'><span class='n'>0</span><span>methods in the catalogue</span></a>"
       + "<a class='fig' href='/companies'><span class='n'>0</span><span>company audits</span></a>"
       + "<a class='fig' href='/scorecard'><span class='n'>0</span><span>findings recorded</span></a>"
       + "<a class='fig hole' href='/research'><span class='n'>0</span><span>with visibility measured</span></a>"
       + "</div></div>"
-      + "<div class='entries'>"
-      + card({ href: "/lab", grp: "Run", nm: "Run a simulation", ln: "Walk a real checkout, then see what the interface did to you." })
-      + card({ href: "/catalog", grp: "Read", nm: "Read the catalogue", ln: "143 methods, each with its law status and where it was first named." })
-      + card({ href: "/research", grp: "Study", nm: "See the study", ln: "What 30 people notice, and the traps that keep working on them." })
-      + "</div>"
-      + "<div class='ledger'><h3 style='margin-bottom:16px'>Example</h3>"
-      + "<div class='row'><div class='cap'>The verified flight figures. Fare.</div><div class='v'>Rs 4,200</div></div>"
-      + "<div class='row'><div class='cap'>Paid, after one box, one fee, one screen each.</div><div class='v'>Rs 5,398</div></div>"
-      + "<div class='row'><div class='cap'>The 1,198 in between, one line.</div><div class='v hot'>Rs 1,198</div></div>"
-      + "</div>"
-      + "<div class='ledger' style='display:flex;gap:24px;align-items:center;flex-wrap:wrap'>"
-      + "<span style='display:flex;align-items:center;gap:10px'><span class='sq cool'></span><span class='mono' style='font-size:13px'>First flight, earned</span></span>"
-      + "<span style='display:flex;align-items:center;gap:10px'><span class='sq cool'></span><span class='mono' style='font-size:13px'>All avoided, earned</span></span>"
-      + "<span class='muted' style='font-size:13px'>earned by attention, not by completion.</span>"
-      + "<a href='/badges' class='mono' style='font-size:13px'>/badges</a>"
-      + "</div>"
       + "</div>";
-    return shell({ active: "", center: true, html: html });
+    return shell({ active: "/", center: true, html: html });
+  }
+
+  function wireHome() {
+    var gBtn = document.getElementById("homeGoogleBtn");
+    var msg = document.getElementById("homeAuthMsg");
+    if (gBtn) {
+      gBtn.addEventListener("click", function () {
+        gBtn.disabled = true;
+        if (msg) msg.textContent = "Opening Google sign-in...";
+        signInWithGoogle().then(function () {
+          try { localStorage.setItem("pp_onboarding_done", "1"); } catch (e) {}
+          route();
+        }).catch(function (err) {
+          gBtn.disabled = false;
+          if (msg) msg.textContent = (err && err.message) ? err.message : "Google sign-in unavailable. Try /login.";
+        });
+      });
+    }
+    var outBtn = document.getElementById("homeSignOutBtn");
+    if (outBtn) {
+      outBtn.addEventListener("click", function () {
+        setStoredAccount(null);
+        if (hasFb()) {
+          fbAuth().then(function (a) { return a.signOut(); }).catch(function () {});
+        }
+        route();
+      });
+    }
   }
 
   function fillFacts() {
@@ -595,10 +834,9 @@
         + "</div>"
       : "";
     var tParam = "&theme=" + encodeURIComponent(currentTheme());
-    var fsSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='15 3 21 3 21 9'/><polyline points='9 21 3 21 3 15'/><line x1='21' y1='3' x2='14' y2='10'/><line x1='3' y1='21' x2='10' y2='14'/></svg>";
     var body = live
       ? "<div class='sim-frame-wrap'>"
-        + "<button type='button' class='sim-fs-btn' data-lab-fs='1' aria-label='Fullscreen' title='Fullscreen'>" + fsSvg + "</button>"
+        + "<button type='button' class='sim-fs-btn' data-lab-fs='1' aria-label='Fullscreen' title='Fullscreen'>&#x26F6;</button>"
         + "<iframe class='simframe' src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " simulation, " + (SIM_BRANDS[id] || "Storefront") + "'></iframe>"
         + "</div>"
       : "<div class='ledger' style='min-height:120px;display:grid;place-items:center;text-align:center'><div><p class='muted'>This sim is adding. The storefront is not built yet, and the panel says so instead of a broken frame.</p></div></div>";
@@ -745,10 +983,9 @@
     if (!meta || !screens) return notFound();
     var side = { label: "Screens, " + screens.length, ordered: true, items: screens.map(function (s, i) { return { txt: s, n: String(i + 1) }; }) };
     var live = meta.live;
-    var fsSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='15 3 21 3 21 9'/><polyline points='9 21 3 21 3 15'/><line x1='21' y1='3' x2='14' y2='10'/><line x1='3' y1='21' x2='10' y2='14'/></svg>";
     var body = live
       ? "<div class='sim-frame-wrap'>"
-        + "<button type='button' class='sim-fs-btn' data-sim-fs='1' aria-label='Fullscreen' title='Fullscreen'>" + fsSvg + "</button>"
+        + "<button type='button' class='sim-fs-btn' data-sim-fs='1' aria-label='Fullscreen' title='Fullscreen'>&#x26F6;</button>"
         + "<iframe class='simframe' src='/simulator/" + id + ".html' title='" + esc(meta.nm) + " simulation, " + SIM_BRANDS[id] + "'></iframe>"
         + "</div>"
       : "<div class='ledger' style='min-height:120px;display:grid;place-items:center;text-align:center'><div><p class='muted' style='font-size:15px;margin-bottom:12px'>This sim is adding. The storefront is not built yet, and the hub says so.</p></div></div>";
@@ -1288,7 +1525,7 @@
   /* ---- /companies. The 75 audits, grouped by 12 macro sectors. ---- */
   function companies() {
     if (!DB.companies) {
-      return shell({ active: "/catalog", html: "<div class='kicker'>Audits</div><h1>Companies</h1><p class='lead'>Loading.</p>" });
+      return shell({ active: "/companies", html: "<div class='kicker'>Audits</div><h1>Companies</h1><p class='lead'>Loading.</p>" });
     }
     var byMacro = {};
     DB.companies.companies.forEach(function (c) {
@@ -1324,7 +1561,7 @@
       + "<input id='cSearch' type='search' placeholder='Search " + DB.companies.companies.length + " companies by name, sector or market...' aria-label='Search companies'>"
       + "</div>"
       + "<div id='cGrid'>" + blocks + "</div>";
-    return shell({ active: "/catalog", side: [side], html: html });
+    return shell({ active: "/companies", side: [side], html: html });
   }
 
   function wireCompaniesFilter() {
@@ -1397,7 +1634,7 @@
       + " established in court.</p>"
       + "<span class='cbadge'>" + companyCorner(c) + "</span></div>"
       + "<p class='muted' style='font-size:13px;margin-top:14px'>Opened audits earn the company badge, " + c.findings.length + " findings, in /badges.</p>";
-    return shell({ active: "/catalog", side: [side], html: html });
+    return shell({ active: "/companies", side: [side], html: html });
   }
 
   /* ---- /scorecard. Interactive client side checklist and static full catalogue link. ---- */
@@ -1536,102 +1773,277 @@
   // so the fill targets exist. Until a participant export exists the
   // snapshot is the honest zero, and the page shows that, not a
   // placeholder for a finding. T28 checks the zero's words verbatim.
+  var _researchCharts = {};
   function renderResearchCharts(ts) {
     var c1 = document.getElementById("chartLayerReg");
     var c2 = document.getElementById("chartDecade");
-    if (!c1 || !c2) return;
-    function draw() {
+    var c3 = document.getElementById("chartLayerRadar");
+    var pHeat = document.getElementById("plotHeatMatrix");
+    if (!c1 && !c2 && !c3 && !pHeat) return;
+
+    var layerLabels = {
+      brand: "Brand", language: "Language", pricing: "Pricing",
+      structure: "Structure", interface: "Interface", story: "Story"
+    };
+    var regMode = "count";
+
+    function drawCharts() {
+      if (!window.Chart) return;
       var cs = getComputedStyle(document.documentElement);
-      var ink = cs.getPropertyValue("--ink").trim() || "#e5e5e5";
-      var muted = cs.getPropertyValue("--muted").trim() || "#9a9a9a";
-      var rule = cs.getPropertyValue("--rule").trim() || "#2e2e2e";
-      var hot = cs.getPropertyValue("--hot").trim() || "#e05a47";
-      var amber = cs.getPropertyValue("--amber").trim() || "#d99b26";
-      var cool = cs.getPropertyValue("--cool").trim() || "#4a9eff";
+      var ink = cs.getPropertyValue("--ink").trim() || "#4a453d";
+      var head = cs.getPropertyValue("--head").trim() || "#1a1815";
+      var muted = cs.getPropertyValue("--muted").trim() || "#8a8175";
+      var rule = cs.getPropertyValue("--rule").trim() || "#e2dbcf";
+      var hot = cs.getPropertyValue("--hot").trim() || "#c2410c";
+      var amber = cs.getPropertyValue("--amber").trim() || "#a16207";
+      var cool = cs.getPropertyValue("--cool").trim() || "#0d7a6f";
 
       var layers = {};
+      LAYER_ORDER.forEach(function (k) { layers[k] = { banned: 0, restricted: 0, legal: 0, total: 0 }; });
       ts.forEach(function (t) {
-        var l = t.layer || "Other";
-        if (!layers[l]) layers[l] = { banned: 0, restricted: 0, legal: 0 };
+        var l = layers[t.layer] ? t.layer : "interface";
+        layers[l].total++;
         var st = (t.law && t.law.india && t.law.india.status) || "legal";
         if (st === "banned") layers[l].banned++;
         else if (st === "restricted") layers[l].restricted++;
         else layers[l].legal++;
       });
-      var layerNames = Object.keys(layers);
-      new window.Chart(c1, {
-        type: "bar",
-        data: {
-          labels: layerNames,
-          datasets: [
-            { label: "Banned", data: layerNames.map(function (l) { return layers[l].banned; }), backgroundColor: hot, borderRadius: 2 },
-            { label: "Restricted", data: layerNames.map(function (l) { return layers[l].restricted; }), backgroundColor: amber, borderRadius: 2 },
-            { label: "Legal / Grey", data: layerNames.map(function (l) { return layers[l].legal; }), backgroundColor: cool, borderRadius: 2 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: ink, boxWidth: 12, padding: 14 } } },
-          scales: {
-            x: { stacked: true, ticks: { color: muted, maxRotation: 25 }, grid: { color: rule } },
-            y: { stacked: true, ticks: { color: muted, precision: 0 }, grid: { color: rule }, title: { display: true, text: "Tactics", color: muted } }
-          }
-        }
-      });
 
-      var decMap = {};
-      ts.forEach(function (t) {
-        var yr = Number(t.year) || 2000;
-        var dec = yr < 1950 ? "Pre-1950" : (Math.floor(yr / 10) * 10 + "s");
-        decMap[dec] = (decMap[dec] || 0) + 1;
-      });
-      var decKeys = Object.keys(decMap).sort(function (a, b) {
-        if (a === "Pre-1950") return -1;
-        if (b === "Pre-1950") return 1;
-        return parseInt(a, 10) - parseInt(b, 10);
-      });
-      new window.Chart(c2, {
-        type: "bar",
-        data: {
-          labels: decKeys,
-          datasets: [{ label: "Tactics originated", data: decKeys.map(function (k) { return decMap[k]; }), backgroundColor: cool, borderRadius: 3 }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: muted }, grid: { display: false } },
-            y: { ticks: { color: muted, precision: 0 }, grid: { color: rule }, title: { display: true, text: "Count", color: muted } }
+      function buildRegChart(mode) {
+        if (!c1) return;
+        if (_researchCharts.reg) { _researchCharts.reg.destroy(); }
+        var isPct = mode === "pct";
+        var vals = function (key) {
+          return LAYER_ORDER.map(function (l) {
+            var v = layers[l][key];
+            if (!isPct) return v;
+            return layers[l].total ? Math.round((v / layers[l].total) * 1000) / 10 : 0;
+          });
+        };
+        _researchCharts.reg = new window.Chart(c1, {
+          type: "bar",
+          data: {
+            labels: LAYER_ORDER.map(function (l) { return layerLabels[l]; }),
+            datasets: [
+              { label: "Banned", data: vals("banned"), backgroundColor: hot, borderRadius: 2 },
+              { label: "Restricted", data: vals("restricted"), backgroundColor: amber, borderRadius: 2 },
+              { label: "Legal / Grey", data: vals("legal"), backgroundColor: cool, borderRadius: 2 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: ink, boxWidth: 12, padding: 12 } } },
+            scales: {
+              x: { stacked: true, ticks: { color: muted }, grid: { color: rule } },
+              y: {
+                stacked: true,
+                max: isPct ? 100 : undefined,
+                ticks: {
+                  color: muted,
+                  precision: 0,
+                  callback: function (v) { return isPct ? v + "%" : v; }
+                },
+                grid: { color: rule },
+                title: { display: true, text: isPct ? "Share (%)" : "Tactics", color: muted }
+              }
+            }
           }
-        }
-      });
+        });
+      }
+
+      buildRegChart(regMode);
+
+      var btnCount = document.getElementById("regModeCount");
+      var btnPct = document.getElementById("regModePct");
+      if (btnCount && btnPct && !btnCount.dataset.wired) {
+        btnCount.dataset.wired = "1";
+        btnCount.addEventListener("click", function () {
+          regMode = "count";
+          btnCount.classList.add("on");
+          btnPct.classList.remove("on");
+          buildRegChart("count");
+        });
+        btnPct.addEventListener("click", function () {
+          regMode = "pct";
+          btnPct.classList.add("on");
+          btnCount.classList.remove("on");
+          buildRegChart("pct");
+        });
+      }
+
+      if (c3) {
+        if (_researchCharts.radar) { _researchCharts.radar.destroy(); }
+        _researchCharts.radar = new window.Chart(c3, {
+          type: "radar",
+          data: {
+            labels: LAYER_ORDER.map(function (l) { return layerLabels[l]; }),
+            datasets: [
+              {
+                label: "Total tactics",
+                data: LAYER_ORDER.map(function (l) { return layers[l].total; }),
+                borderColor: cool,
+                backgroundColor: "rgba(13, 122, 111, 0.16)",
+                pointBackgroundColor: cool
+              },
+              {
+                label: "Banned / Restricted (India)",
+                data: LAYER_ORDER.map(function (l) { return layers[l].banned + layers[l].restricted; }),
+                borderColor: hot,
+                backgroundColor: "rgba(194, 65, 12, 0.16)",
+                pointBackgroundColor: hot
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: ink, boxWidth: 12, padding: 12 } } },
+            scales: {
+              r: {
+                beginAtZero: true,
+                ticks: { color: muted, backdropColor: "transparent", stepSize: 10 },
+                grid: { color: rule },
+                angleLines: { color: rule },
+                pointLabels: { color: head, font: { size: 12, weight: "600" } }
+              }
+            }
+          }
+        });
+      }
+
+      if (c2) {
+        if (_researchCharts.decade) { _researchCharts.decade.destroy(); }
+        var decMap = {};
+        ts.forEach(function (t) {
+          var yr = Number(t.year) || 2000;
+          var dec = yr < 1950 ? "Pre-1950" : (Math.floor(yr / 10) * 10 + "s");
+          decMap[dec] = (decMap[dec] || 0) + 1;
+        });
+        var decKeys = Object.keys(decMap).sort(function (a, b) {
+          if (a === "Pre-1950") return -1;
+          if (b === "Pre-1950") return 1;
+          return parseInt(a, 10) - parseInt(b, 10);
+        });
+        _researchCharts.decade = new window.Chart(c2, {
+          type: "bar",
+          data: {
+            labels: decKeys,
+            datasets: [{ label: "Tactics originated", data: decKeys.map(function (k) { return decMap[k]; }), backgroundColor: cool, borderRadius: 3 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: muted }, grid: { display: false } },
+              y: { ticks: { color: muted, precision: 0 }, grid: { color: rule }, title: { display: true, text: "Count", color: muted } }
+            }
+          }
+        });
+      }
     }
-    if (window.Chart) { draw(); return; }
-    var s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js";
-    s.onload = draw;
-    document.head.appendChild(s);
+
+    function drawHeatmap() {
+      if (!pHeat) return;
+      var jurs = [
+        { key: "india", label: "India" },
+        { key: "eu", label: "EU" },
+        { key: "uk", label: "UK" },
+        { key: "us", label: "US" }
+      ];
+      var cells = [];
+      jurs.forEach(function (j) {
+        LAYER_ORDER.forEach(function (l) {
+          var count = ts.filter(function (t) {
+            if (t.layer !== l) return false;
+            var st = t.law && t.law[j.key] && t.law[j.key].status;
+            return st === "banned" || st === "restricted";
+          }).length;
+          cells.push({ jurisdiction: j.label, layer: layerLabels[l], count: count });
+        });
+      });
+      if (window.Plot) {
+        var cs = getComputedStyle(document.documentElement);
+        var head = cs.getPropertyValue("--head").trim() || "#1a1815";
+        var plotEl = window.Plot.plot({
+          padding: 0.08,
+          marginLeft: 56,
+          marginBottom: 42,
+          height: 250,
+          width: 440,
+          x: { domain: LAYER_ORDER.map(function (l) { return layerLabels[l]; }), label: null },
+          y: { domain: jurs.map(function (j) { return j.label; }), label: null },
+          color: { scheme: "oranges", zero: true },
+          marks: [
+            window.Plot.cell(cells, { x: "layer", y: "jurisdiction", fill: "count", rx: 3, inset: 1 }),
+            window.Plot.text(cells, { x: "layer", y: "jurisdiction", text: "count", fill: head, fontWeight: 600, fontSize: 12 })
+          ]
+        });
+        pHeat.innerHTML = "";
+        pHeat.appendChild(plotEl);
+      } else {
+        var rowsHtml = jurs.map(function (j) {
+          var tds = LAYER_ORDER.map(function (l) {
+            var c = cells.filter(function (x) { return x.jurisdiction === j.label && x.layer === layerLabels[l]; })[0];
+            return "<td class='y'>" + (c ? c.count : 0) + "</td>";
+          }).join("");
+          return "<tr><td><b>" + j.label + "</b></td>" + tds + "</tr>";
+        }).join("");
+        pHeat.innerHTML = "<table style='margin:0'><thead><tr><th>Jurisdiction</th>"
+          + LAYER_ORDER.map(function (l) { return "<th style='text-align:right'>" + layerLabels[l] + "</th>"; }).join("")
+          + "</tr></thead><tbody>" + rowsHtml + "</tbody></table>";
+      }
+    }
+
+    if (window.Chart) {
+      drawCharts();
+    } else {
+      var s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js";
+      s.onload = drawCharts;
+      document.head.appendChild(s);
+    }
+    drawHeatmap();
+  }
+
+  function researchChartsHtml(n) {
+    return "<div class='research-charts'>"
+      + "<div class='research-chart-card'>"
+      + "<div class='research-chart-head'><b class='serif'>Layer vs Regulatory Status</b>"
+      + "<div class='seg-group' role='group' aria-label='Chart scale'>"
+      + "<button type='button' class='seg-btn on' id='regModeCount'>Count</button>"
+      + "<button type='button' class='seg-btn' id='regModePct'>100%</button>"
+      + "</div></div>"
+      + "<div class='research-chart-box'><canvas id='chartLayerReg' aria-label='Layer versus regulatory status chart'></canvas></div>"
+      + "</div>"
+      + "<div class='research-chart-card'>"
+      + "<div class='research-chart-head'><b class='serif'>Jurisdiction x Layer Matrix</b><span class='mono muted'>Banned + restricted</span></div>"
+      + "<div class='research-plot-box' id='plotHeatMatrix' aria-label='Jurisdiction by layer heatmap'></div>"
+      + "</div>"
+      + "<div class='research-chart-card'>"
+      + "<div class='research-chart-head'><b class='serif'>6-Layer Radar Profile</b><span class='mono muted'>" + n + " tactics</span></div>"
+      + "<div class='research-chart-box'><canvas id='chartLayerRadar' aria-label='Six layer radar profile'></canvas></div>"
+      + "</div>"
+      + "<div class='research-chart-card'>"
+      + "<div class='research-chart-head'><b class='serif'>Origin Decade Timeline</b><span class='mono muted'>When each tactic emerged</span></div>"
+      + "<div class='research-chart-box'><canvas id='chartDecade' aria-label='Origin decade timeline chart'></canvas></div>"
+      + "</div>"
+      + "</div>";
   }
 
   function fillResearch() {
     var body = document.getElementById("researchBody");
     var commit = document.getElementById("commitLine");
     if (!body) return;
-    fetch("/study/research.json").then(function (r) { return r.json(); }).then(function (rep) {
+    var ready = DB.ready || Promise.resolve();
+    Promise.all([
+      ready.catch(function () {}),
+      fetch("/study/research.json").then(function (r) { return r.json(); }).catch(function () { return null; })
+    ]).then(function (pair) {
+      var rep = pair[1];
       var ts = (DB.tactics && DB.tactics.tactics) ? DB.tactics.tactics : [];
-      var scatterSvg =
-        "<div class='research-charts'>"
-        + "<div class='research-chart-card'>"
-        + "<div class='research-chart-head'><b class='serif'>Layer vs Regulatory Status</b><span class='mono muted'>" + ts.length + " tactics</span></div>"
-        + "<div class='research-chart-box'><canvas id='chartLayerReg' aria-label='Layer versus regulatory status chart'></canvas></div>"
-        + "</div>"
-        + "<div class='research-chart-card'>"
-        + "<div class='research-chart-head'><b class='serif'>Origin Decade Timeline</b><span class='mono muted'>When each tactic emerged</span></div>"
-        + "<div class='research-chart-box'><canvas id='chartDecade' aria-label='Origin decade timeline chart'></canvas></div>"
-        + "</div>"
-        + "</div>";
+      var chartsBlock = researchChartsHtml(ts.length);
 
       var statsMethodology =
         "<h2 style='margin-top:40px'>Experimental and statistical methodology</h2>"
@@ -1654,6 +2066,28 @@
         + "</div>"
         + "</div>";
 
+      if (!rep) {
+        var localRuns = store("pp_sessions_v1") || [];
+        var tacticsRuns = localRuns.filter(function (r) { return r && r.condition === "tactics"; });
+        var controlRuns = localRuns.filter(function (r) { return r && r.condition === "control"; });
+        var noticed = tacticsRuns.reduce(function (s, r) { return s + Number(r.hits || 0); }, 0);
+        var missed = tacticsRuns.reduce(function (s, r) { return s + Number(r.misses || 0); }, 0);
+        var totalTraps = noticed + missed;
+        var detPct = totalTraps > 0 ? Math.round((noticed / totalTraps) * 100) + "%" : "0%";
+        body.innerHTML =
+          "<div class='figrow'>"
+          + "<div class='fig'><span class='n'>" + localRuns.length + "</span><span>local runs recorded</span></div>"
+          + "<div class='fig'><span class='n'>" + tacticsRuns.length + "</span><span>persuasive runs</span></div>"
+          + "<div class='fig'><span class='n'>" + controlRuns.length + "</span><span>neutral runs</span></div>"
+          + "<div class='fig hole'><span class='n'>" + detPct + "</span><span>local detection rate</span></div></div>"
+          + "<p class='muted' style='font-size:14px'>Showing local session telemetry from this browser. Complete runs in <a href='/lab'>the Lab</a> to populate detection and spend-delta metrics.</p>"
+          + chartsBlock
+          + statsMethodology;
+        if (commit) commit.textContent = "Local session telemetry active (" + localRuns.length + " runs on this device).";
+        renderResearchCharts(ts);
+        return;
+      }
+
       if (!rep.open) {
         body.innerHTML =
           "<div class='figrow'>"
@@ -1664,7 +2098,7 @@
           + "<p style='background:var(--raised);padding:18px;border-left:2px solid var(--hot);border-radius:4px;color:var(--ink);font-size:14.5px;max-width:60ch'>"
           + (rep.line || "Collection is not open. This page will show the detection ranking across the 6 study sims, in 30 participants, the trap arm and the control arm. It is not open yet. The number below is not a placeholder for a finding. It is the count of runs received, and it is zero.")
           + "</p>"
-          + scatterSvg
+          + chartsBlock
           + statsMethodology;
         commit.textContent = "The manifest date, when the tokens are generated, will show here. The commit happens before the first participant touches the lane, and that date is the evidence, not a memory.";
         renderResearchCharts(ts);
@@ -1692,6 +2126,7 @@
         + "<div class='fig'><span class='n'>30</span><span>participants planned</span></div>"
         + "<div class='fig'><span class='n'>" + (rep.satisfaction_gap != null ? rep.satisfaction_gap : 0) + "</span><span>satisfaction gap, count</span></div>"
         + "<div class='fig hole'><span class='n'>" + (fa.false_alarm_rate != null ? fa.false_alarm_rate : "n/a") + "</span><span>false alarm rate</span></div></div>"
+        + chartsBlock
         + "<h2 style='margin-top:40px'>1. Detection ranking</h2>"
         + "<table><thead><tr><th>Sim</th><th>Trap</th><th>N</th><th>Noticed</th><th>Rate</th></tr></thead><tbody>" + rk + "</tbody></table>"
         + "<h2 style='margin-top:40px'>2. Trap against control, rupees</h2>"
@@ -1699,22 +2134,7 @@
         + "<h2 style='margin-top:40px'>5. First click per screen, median ms</h2>"
         + "<table><thead><tr><th>Sim</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>" + fcRows + "</tbody></table>";
       commit.textContent = "Commit, " + (rep.manifest_date || "no date on record") + ". The hypothesis was locked before the first participant.";
-    }).catch(function () {
-      var localRuns = store("pp_sessions_v1") || [];
-      var tacticsRuns = localRuns.filter(function (r) { return r && r.condition === "tactics"; });
-      var controlRuns = localRuns.filter(function (r) { return r && r.condition === "control"; });
-      var noticed = tacticsRuns.reduce(function (s, r) { return s + Number(r.hits || 0); }, 0);
-      var missed = tacticsRuns.reduce(function (s, r) { return s + Number(r.misses || 0); }, 0);
-      var totalTraps = noticed + missed;
-      var detPct = totalTraps > 0 ? Math.round((noticed / totalTraps) * 100) + "%" : "0%";
-      body.innerHTML =
-        "<div class='figrow'>"
-        + "<div class='fig'><span class='n'>" + localRuns.length + "</span><span>local runs recorded</span></div>"
-        + "<div class='fig'><span class='n'>" + tacticsRuns.length + "</span><span>persuasive runs</span></div>"
-        + "<div class='fig'><span class='n'>" + controlRuns.length + "</span><span>neutral runs</span></div>"
-        + "<div class='fig hole'><span class='n'>" + detPct + "</span><span>local detection rate</span></div></div>"
-        + "<p class='muted' style='font-size:14px'>Showing local session telemetry from this browser. Complete runs in <a href='/lab'>the Lab</a> to populate detection and spend-delta metrics.</p>";
-      if (commit) commit.textContent = "Local session telemetry active (" + localRuns.length + " runs on this device).";
+      renderResearchCharts(ts);
     });
   }
 
@@ -1844,19 +2264,18 @@
     // T65, the account holds two fields. In Firebase mode the document
     // is the account, in device mode it is the localStorage flag.
     var mode = hasFb() ? "firebase" : "device";
-    var acc = {};
-    try { acc = JSON.parse(localStorage.getItem("quietlayer-account") || "{}"); } catch (e) {}
+    var acc = getStoredAccount();
     var signed = acc.email || "";
-    // one centered column, and every line of it in it. The h1, the card
-    // and the note share the column, so nothing on the page is off axis.
+    var googleLogo = "<svg width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><path fill='#4285F4' d='M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z'/><path fill='#34A853' d='M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z'/><path fill='#FBBC05' d='M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z'/><path fill='#EA4335' d='M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z'/></svg>";
     var html =
       "<div class='account'>"
       + "<div class='kicker'>The account</div>"
-      + "<h1 style='font-size:32px;text-align:center'>" + (signed ? "Signed in as " + esc(signed) : "An account, one card") + "</h1>"
+      + "<h1 style='font-size:32px;text-align:center'>" + (signed ? "Signed in as " + esc(acc.displayName || signed) : "An account, one card") + "</h1>"
       + "<div class='card' style='margin:24px auto 0'>"
       + (signed
         ? "<p class='mono' style='font-size:14px;color:var(--head);margin-bottom:14px'>" + esc(signed) + "</p>"
-        : "<div class='field'><label for='lgEmail'>Email</label><input id='lgEmail' type='email' placeholder='you@example.com' autocomplete='email' style='max-width:none'></div>"
+        : (hasFb() ? "<button class='btn-google' id='lgGoogleBtn' type='button' style='margin-bottom:14px'>" + googleLogo + "<span>Continue with Google</span></button>" : "")
+          + "<div class='field'><label for='lgEmail'>Email</label><input id='lgEmail' type='email' placeholder='you@example.com' autocomplete='email' style='max-width:none'></div>"
           + "<div class='field'><label for='lgPass'>Password</label><input id='lgPass' type='password' placeholder='your password' autocomplete='current-password' style='max-width:none'></div>")
       + "<button class='btn' id='lgBtn' style='width:100%' type='button'>" + (signed ? "Sign out" : "Sign in") + "</button>"
       + "</div>"
@@ -1869,13 +2288,28 @@
   function wireLogin() {
     var b = document.getElementById("lgBtn");
     if (!b) return;
-    var acc = {};
-    try { acc = JSON.parse(localStorage.getItem("quietlayer-account") || "{}"); } catch (e) {}
+    var acc = getStoredAccount();
     var signed = !!acc.email;
+    var gBtn = document.getElementById("lgGoogleBtn");
+    if (gBtn) {
+      gBtn.addEventListener("click", function () {
+        gBtn.disabled = true;
+        signInWithGoogle().then(function () {
+          history.pushState({}, "", "/badges");
+          render("/badges");
+        }).catch(function () {
+          gBtn.disabled = false;
+          b.textContent = "Google sign-in failed. Try email or device mode.";
+        });
+      });
+    }
     b.addEventListener("click", function (e) {
       e.preventDefault();
       if (signed) {
-        localStorage.removeItem("quietlayer-account");
+        setStoredAccount(null);
+        if (hasFb()) {
+          fbAuth().then(function (a) { return a.signOut(); }).catch(function () {});
+        }
         history.pushState({}, "", "/");
         render("/");
         return;
@@ -1887,7 +2321,8 @@
       if (!em) return;
       if (window.QL_FIREBASE) {
         window.__qlAuth().then(function (a) {
-          a.signInWithEmailAndPassword(em, pw).then(function () {
+          a.signInWithEmailAndPassword(em, pw).then(function (res) {
+            setStoredAccount((res && res.user) ? res.user : { email: em, provider: "email" });
             history.pushState({}, "", "/badges");
             render("/badges");
           }).catch(function (err) {
@@ -1897,7 +2332,7 @@
         });
         return;
       }
-      localStorage.setItem("quietlayer-account", JSON.stringify({ email: em }));
+      setStoredAccount({ email: em, provider: "local" });
       history.pushState({}, "", "/badges");
       render("/badges");
     });
@@ -2475,7 +2910,7 @@
     document.documentElement.setAttribute("aria-busy", "false");
     var tb = document.getElementById("themeBtn");
     if (tb) tb.addEventListener("click", toggleTheme);
-    applyTheme(currentTheme());
+    applyTheme(currentThemeSetting());
     var sBtn = document.getElementById("settingsBtn");
     var sModal = document.getElementById("settingsModal");
     var sClose = document.getElementById("settingsClose");
@@ -2496,18 +2931,25 @@
         }
       });
     }
-    var fsBtns = document.querySelectorAll("[data-fs]");
-    for (var fi = 0; fi < fsBtns.length; fi++) {
-      fsBtns[fi].addEventListener("click", function () {
-        var s = this.getAttribute("data-fs");
-        applyFontScale(s);
-        for (var j = 0; j < fsBtns.length; j++) {
-          var active = fsBtns[j].getAttribute("data-fs") === s;
-          fsBtns[j].classList.toggle("on", active);
-          fsBtns[j].setAttribute("aria-pressed", active ? "true" : "false");
-        }
-      });
+    function wireSeg(attr, fn) {
+      var btns = document.querySelectorAll("[" + attr + "]");
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].addEventListener("click", function () {
+          var v = this.getAttribute(attr);
+          fn(v);
+          for (var j = 0; j < btns.length; j++) {
+            var active = btns[j].getAttribute(attr) === v;
+            btns[j].classList.toggle("on", active);
+            btns[j].setAttribute("aria-pressed", active ? "true" : "false");
+          }
+        });
+      }
     }
+    wireSeg("data-set-nav", applyNav);
+    wireSeg("data-set-density", applyDensity);
+    wireSeg("data-set-font", applyFont);
+    wireSeg("data-set-scale", applyScale);
+    wireSeg("data-set-theme", function (v) { applyTheme(v); });
     var hcBtn = document.getElementById("hcBtn");
     if (hcBtn) hcBtn.addEventListener("click", function () {
       var next = currentContrast() === "high" ? "normal" : "high";
@@ -2524,7 +2966,31 @@
       this.setAttribute("aria-pressed", next === "reduced" ? "true" : "false");
       this.textContent = next === "reduced" ? "On" : "Off";
     });
-    if (clean === "/") fillFacts();
+    var replayBtn = document.getElementById("replayOnboardingBtn");
+    if (replayBtn) replayBtn.addEventListener("click", function () {
+      try { localStorage.removeItem("pp_onboarding_done"); } catch (e) {}
+      if (sModal) sModal.setAttribute("hidden", "");
+      history.pushState({}, "", "/");
+      render("/");
+    });
+    var clearBtn = document.getElementById("clearLocalDataBtn");
+    if (clearBtn) clearBtn.addEventListener("click", function () {
+      try {
+        localStorage.removeItem("pp_sessions_v1");
+        localStorage.removeItem("quietlayer-account");
+        localStorage.removeItem("pp_onboarding_done");
+        localStorage.removeItem("ql_read");
+        localStorage.removeItem("ql_companies");
+      } catch (e) {}
+      if (sModal) sModal.setAttribute("hidden", "");
+      render(clean);
+    });
+    var cDismiss = document.getElementById("clarifyBarDismiss");
+    var cClose = document.getElementById("clarifyBarClose");
+    var cBar = document.getElementById("clarifyBar");
+    if (cBar && cDismiss) cDismiss.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
+    if (cBar && cClose) cClose.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
+    if (clean === "/") { fillFacts(); wireHome(); }
     if (clean === "/lab") wireLab();
     if (clean.indexOf("/sim/") === 0 && clean.indexOf("/xray") === -1) {
       var sfs = document.querySelector("[data-sim-fs]");
@@ -2678,6 +3144,36 @@
     e.preventDefault();
     history.pushState({}, "", href);
     render(href);
+  });
+
+  function surfaceClarifyBar(detail) {
+    var bar = document.getElementById("clarifyBar");
+    var msg = document.getElementById("clarifyBarMsg");
+    var link = document.getElementById("clarifyBarLink");
+    if (!bar) return;
+    var simId = (detail && (detail.sim || detail.scenario)) || "";
+    if (!simId) {
+      var m = location.search.match(/[?&]sim=([^&]+)/) || location.pathname.match(/^\/sim\/([^/]+)/);
+      if (m) simId = m[1];
+    }
+    if (msg && detail && detail.message) msg.textContent = detail.message;
+    if (link) {
+      link.setAttribute("href", simId ? ("/sim/" + simId + "/xray") : "/lab");
+    }
+    bar.removeAttribute("hidden");
+  }
+
+  window.addEventListener("message", function (e) {
+    var d = e && e.data;
+    if (!d || typeof d !== "object") return;
+    if (d.type === "pp_frustration" || d.type === "ql_frustration" || d.type === "clarify_shown" ||
+        (d.type === "pp_telemetry" && (d.spike || (typeof d.frustration === "number" && d.frustration >= 0.6) || (typeof d.score === "number" && d.score >= 0.6)))) {
+      surfaceClarifyBar(d);
+    }
+  });
+
+  window.addEventListener("ql:frustration", function (e) {
+    surfaceClarifyBar(e && e.detail);
   });
 
   if ("serviceWorker" in navigator) {

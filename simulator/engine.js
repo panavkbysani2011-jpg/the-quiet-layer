@@ -46,8 +46,8 @@ window.SimEngine = (function () {
   var KEY = "pp_sessions_v1";
   var TELEMETRY_DISCLOSURES = [
     "Anonymised battery context: bucketed battery level (0-20, 21-50, 51-80, 81-100) and charging state when supported by the browser (with a graceful fallback if unsupported or denied)",
-    "Anonymised scroll dynamics: maximum scroll depth, scroll reversals, and average and peak scroll velocity",
-    "Anonymised hesitation signals: pre-click hover duration per screen, option changes per screen, idle pauses over two seconds, and repeated rapid clicks",
+    "Anonymised scroll dynamics: maximum scroll depth, scroll reversals, scroll thrashing, and average and peak scroll velocity",
+    "Anonymised hesitation and frustration signals: pre-click hover duration per screen, option changes and oscillation per screen, idle pauses over two and three seconds, dead clicks, and rapid repeated clicks",
     "Anonymised interface context: input modality, viewport category (mobile, tablet, or desktop), tab switches, and reduced-motion preference",
     "Client-side adaptive ranking trace: behavioural ranking state, condition mode, wave count, re-ranked item IDs, and top behavioural signals"
   ];
@@ -61,9 +61,15 @@ window.SimEngine = (function () {
     var S = {
       scenario: cfg.scenario, pid: null, condition: null, startedAt: null,
       screen: 0, events: [], screenEntry: {}, firstClick: {},
-      satisfaction: null, freeRecall: "", reported: {}
+      satisfaction: null, freeRecall: "", reported: {},
+      feltFrustrated: null, confused: null, clarificationsShown: 0
     };
     if (cfg.init) cfg.init(S);
+
+    var inDebrief = false;
+    var frustrationCallbacks = [];
+    if (typeof cfg.onFrustration === "function") frustrationCallbacks.push(cfg.onFrustration);
+    var clarifyShownScreens = {};
 
     var now = Date.now.bind(Date);
     function since() { return S.startedAt ? now() - S.startedAt : 0; }
@@ -108,7 +114,90 @@ window.SimEngine = (function () {
       }
       return e;
     }
-    function enterScreen(n) { S.screen = n; S.screenEntry[n] = since(); log("screen_enter", "screen" + n); }
+    function removeClarifyBanner() {
+      if (typeof document === "undefined") return;
+      var existing = document.getElementById("ql-clarify-banner");
+      if (existing && existing.parentNode) {
+        existing.parentNode.removeChild(existing);
+      }
+    }
+
+    function clarifyMessageFor(detail) {
+      if (typeof cfg.clarifyText === "function") {
+        try {
+          var custom = cfg.clarifyText(detail, S);
+          if (custom) return String(custom);
+        } catch (err) {}
+      } else if (typeof cfg.clarifyText === "string" && cfg.clarifyText) {
+        return cfg.clarifyText;
+      }
+      var t = detail && detail.latestTrigger;
+      if (t === "rage_click" || t === "dead_click") {
+        return "Need a hand? Some elements on this page are not interactive. Look for highlighted buttons or form controls to continue.";
+      }
+      if (t === "option_oscillation") {
+        return "Comparing options? You can take your time reviewing your selection before moving on.";
+      }
+      if (t === "scroll_thrashing" || t === "long_hesitation") {
+        return "Taking your time? Scroll to review the available choices, or use the main action button when ready.";
+      }
+      return "Need a hand? Look for the main action button or form controls to continue.";
+    }
+
+    function showClarifyBanner(detail) {
+      if (inDebrief || cfg.disableClarifyBanner || typeof document === "undefined" || !document.body) return;
+      var scrKey = String(S.screen || 0);
+      if (scrKey === "0" || clarifyShownScreens[scrKey]) return;
+      clarifyShownScreens[scrKey] = true;
+      removeClarifyBanner();
+
+      var banner = document.createElement("div");
+      banner.id = "ql-clarify-banner";
+      banner.setAttribute("role", "status");
+      banner.setAttribute("aria-live", "polite");
+      banner.style.cssText =
+        "position:fixed;bottom:18px;right:18px;z-index:9999;max-width:340px;" +
+        "background:#1f2937;color:#f9fafb;padding:12px 14px;border-radius:10px;" +
+        "box-shadow:0 8px 24px rgba(0,0,0,0.18);font-family:system-ui,-apple-system,sans-serif;" +
+        "font-size:13px;line-height:1.45;display:flex;align-items:flex-start;gap:10px;";
+
+      var msg = document.createElement("span");
+      msg.textContent = clarifyMessageFor(detail);
+      msg.style.cssText = "flex:1;";
+
+      var btn = document.createElement("button");
+      btn.id = "ql-clarify-dismiss";
+      btn.type = "button";
+      btn.textContent = "Got it";
+      btn.style.cssText =
+        "background:#374151;color:#f9fafb;border:1px solid #4b5563;border-radius:6px;" +
+        "padding:4px 9px;font-size:12px;cursor:pointer;white-space:nowrap;";
+      btn.addEventListener("click", function () {
+        removeClarifyBanner();
+        log("clarify_dismissed", (detail && detail.latestTrigger) || "unknown", detail && detail.score);
+      });
+
+      banner.appendChild(msg);
+      banner.appendChild(btn);
+      document.body.appendChild(banner);
+
+      S.clarificationsShown += 1;
+      log("clarify_shown", (detail && detail.latestTrigger) || "unknown", detail && detail.score);
+    }
+
+    function handleFrustration(detail) {
+      showClarifyBanner(detail);
+      for (var i = 0; i < frustrationCallbacks.length; i++) {
+        try { frustrationCallbacks[i](detail, E); } catch (err) {}
+      }
+    }
+
+    function enterScreen(n) {
+      removeClarifyBanner();
+      S.screen = n;
+      S.screenEntry[n] = since();
+      log("screen_enter", "screen" + n);
+    }
 
     function html(s) { app.innerHTML = s; }
     function bind(sel, fn) {
@@ -124,7 +213,27 @@ window.SimEngine = (function () {
       html: html, bind: bind, log: log, enterScreen: enterScreen,
       advance: null,
       questions: null,
-      score: null, sessionRecord: null
+      score: null, sessionRecord: null,
+      onFrustration: function (fn) {
+        if (typeof fn !== "function") return function () {};
+        frustrationCallbacks.push(fn);
+        return function () {
+          var idx = frustrationCallbacks.indexOf(fn);
+          if (idx !== -1) frustrationCallbacks.splice(idx, 1);
+        };
+      },
+      getFrustration: function () {
+        if (E.telemetry && typeof E.telemetry.getSnapshot === "function") {
+          try {
+            var snap = E.telemetry.getSnapshot();
+            return {
+              score: snap.frustrationScore || 0,
+              triggers: snap.frustrationTriggers || []
+            };
+          } catch (err) {}
+        }
+        return { score: 0, triggers: [] };
+      }
     };
 
     /* ---------------- consent, parameterised ---------------- */
@@ -161,6 +270,8 @@ window.SimEngine = (function () {
           try {
             E.telemetry = window.TelemetryCollector.create({
               getScreen: function () { return S.screen; },
+              frustrationThreshold: cfg.frustrationThreshold,
+              onFrustration: handleFrustration,
               onSignal: function (type, payload) {
                 if (E.adaptive && typeof E.adaptive.recordSignal === "function") {
                   E.adaptive.recordSignal(type, payload);
@@ -191,6 +302,7 @@ window.SimEngine = (function () {
     }
 
     function qSat() {
+      inDebrief = true;
       enterScreen(S.screen + 1);
       html('<div class="lab"><div class="inner">'
         + '<h1>' + (q.confirmed || "Booking confirmed") + '</h1>'
@@ -200,6 +312,12 @@ window.SimEngine = (function () {
         + '<button data-v="1">1 Not at all</button><button data-v="2">2</button>'
         + '<button data-v="3">3</button><button data-v="4">4</button>'
         + '<button data-v="5">5 Very</button></div>'
+        + '<div style="margin:14px 0 18px">'
+        + '<p style="font-size:14px;margin-bottom:8px">Did anything feel confusing or frustrating? (Optional)</p>'
+        + '<div class="scale" id="frust_fb">'
+        + '<button type="button" data-frust="no">No</button>'
+        + '<button type="button" data-frust="a_little">A little</button>'
+        + '<button type="button" data-frust="yes">Yes</button></div></div>'
         + '<button class="go" id="s1" disabled>Next</button></div></div>');
       bind("#sat button", function (ev) {
         S.satisfaction = parseInt(ev.currentTarget.getAttribute("data-v"), 10);
@@ -208,6 +326,15 @@ window.SimEngine = (function () {
         ev.currentTarget.classList.add("on");
         document.getElementById("s1").disabled = false;
         log("answer", "satisfaction", S.satisfaction);
+      });
+      bind("#frust_fb button", function (ev) {
+        var val = ev.currentTarget.getAttribute("data-frust");
+        S.feltFrustrated = val;
+        S.confused = (val === "yes" || val === "a_little");
+        var all = app.querySelectorAll("#frust_fb button");
+        for (var i = 0; i < all.length; i++) all[i].classList.remove("on");
+        ev.currentTarget.classList.add("on");
+        log("answer", "frustration_feedback", val);
       });
       bind("#s1", qRecall);
     }
@@ -349,6 +476,12 @@ window.SimEngine = (function () {
         firstClickMsByScreen: times, events: S.events
       };
       rec.dwellMsByScreen = dwell;
+      rec.feltFrustrated = S.feltFrustrated;
+      rec.confused = S.confused;
+      rec.clarificationsShown = S.clarificationsShown || 0;
+      rec.frustrationScore = 0;
+      rec.frustrationTriggers = [];
+      rec.frustration = null;
       if (E.telemetry && typeof E.telemetry.snapshot === "function") {
         try {
           var adTrace = (E.adaptive && typeof E.adaptive.summary === "function") ? E.adaptive.summary() : null;
@@ -357,6 +490,9 @@ window.SimEngine = (function () {
           rec.secondTicks = snap.secondTicks || [];
           rec.elementDwellMs = snap.elementDwellMs || {};
           rec.battery = snap.battery || null;
+          rec.frustrationScore = typeof snap.frustrationScore === "number" ? snap.frustrationScore : 0;
+          rec.frustrationTriggers = Array.isArray(snap.frustrationTriggers) ? snap.frustrationTriggers : [];
+          rec.frustration = snap.frustration || null;
         } catch (err) {}
       }
       if (E.adaptive && typeof E.adaptive.getVector === "function") {
@@ -406,7 +542,12 @@ window.SimEngine = (function () {
         secondTicks: rec.secondTicks || [],
         clicks: S.events,
         telemetryExt: rec.telemetryExt || null,
-        elementDwellMs: rec.elementDwellMs || {}
+        elementDwellMs: rec.elementDwellMs || {},
+        frustrationScore: rec.frustrationScore || 0,
+        frustrationTriggers: rec.frustrationTriggers || [],
+        feltFrustrated: rec.feltFrustrated,
+        confused: rec.confused,
+        clarificationsShown: rec.clarificationsShown || 0
       };
       try {
         fetch(url, {

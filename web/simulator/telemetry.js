@@ -11,7 +11,9 @@ window.TelemetryCollector = (function () {
   "use strict";
 
   var INTERACTIVE_SEL =
-    "button, input, select, label, [data-opt], [data-pick], [data-addon], " +
+    "button, input, select, textarea, label, a[href], " +
+    "[role=\"button\"], [role=\"link\"], [role=\"checkbox\"], [role=\"radio\"], " +
+    "[tabindex]:not([tabindex=\"-1\"]), [data-opt], [data-pick], [data-addon], " +
     "[data-like], [data-save], [data-fl], [data-tier], [data-mi], [data-seat], [data-vote]";
 
   var OPTION_TARGET_RE =
@@ -46,6 +48,9 @@ window.TelemetryCollector = (function () {
     opts = opts || {};
     var getScreen = typeof opts.getScreen === "function" ? opts.getScreen : function () { return 0; };
     var onSignal = typeof opts.onSignal === "function" ? opts.onSignal : function () {};
+    var frustrationThreshold = typeof opts.frustrationThreshold === "number" ? opts.frustrationThreshold : 40;
+    var frustrationListeners = [];
+    if (typeof opts.onFrustration === "function") frustrationListeners.push(opts.onFrustration);
 
     var started = false;
     var listeners = [];
@@ -67,8 +72,12 @@ window.TelemetryCollector = (function () {
         preClickHoverMsByScreen: {},
         optionChangesByScreen: {},
         optionFlips: 0,
+        optionOscillation: 0,
         idleGapsOver2s: 0,
-        rageClicks: 0
+        longHesitationStalls: 0,
+        rageClicks: 0,
+        deadClicks: 0,
+        scrollThrashing: 0
       },
       context: {
         inputModality: "unknown",
@@ -91,7 +100,17 @@ window.TelemetryCollector = (function () {
     var hoverStartByEl = typeof WeakMap !== "undefined" ? new WeakMap() : null;
     var lastHoverMs = 0;
     var recentClicks = [];
+    var recentScrollReversals = [];
     var optionHistory = [];
+    var optionHistoryByScreen = {};
+    var optionFlipsByScreen = {};
+    var oscillatedScreens = {};
+    var deadClicksByScreen = {};
+    var stallCountedForCurrentIdle = false;
+    var triggerOrder = [];
+    var lastFrustrationNotifyTs = 0;
+    var lastFrustrationNotifyScore = 0;
+    var lastFrustrationNotifyScreen = null;
 
     var lastMoveTs = 0;
     var lastMoveX = null;
@@ -112,12 +131,102 @@ window.TelemetryCollector = (function () {
       listeners.push({ target: target, type: type, fn: fn, opts: captureOrOpts });
     }
 
+    function computeFrustration() {
+      var h = state.hesitation;
+      var ragePts = Math.min(60, h.rageClicks * 30);
+      var deadPts = Math.min(45, h.deadClicks * 15);
+      var thrashPts = Math.min(40, h.scrollThrashing * 20);
+      var oscPts = Math.min(50, h.optionOscillation * 25);
+      var stallPts = Math.min(36, h.longHesitationStalls * 12);
+      var score = Math.min(100, Math.round(ragePts + deadPts + thrashPts + oscPts + stallPts));
+
+      var triggers = triggerOrder.slice();
+      var activeMap = {
+        rage_click: h.rageClicks > 0,
+        dead_click: h.deadClicks > 0,
+        scroll_thrashing: h.scrollThrashing > 0,
+        option_oscillation: h.optionOscillation > 0,
+        long_hesitation: h.longHesitationStalls > 0
+      };
+      var keys = ["rage_click", "dead_click", "scroll_thrashing", "option_oscillation", "long_hesitation"];
+      for (var i = 0; i < keys.length; i++) {
+        if (activeMap[keys[i]] && triggers.indexOf(keys[i]) === -1) {
+          triggers.push(keys[i]);
+        }
+      }
+      return {
+        score: score,
+        triggers: triggers,
+        counts: {
+          rageClicks: h.rageClicks,
+          deadClicks: h.deadClicks,
+          scrollThrashing: h.scrollThrashing,
+          optionOscillation: h.optionOscillation,
+          longHesitationStalls: h.longHesitationStalls
+        }
+      };
+    }
+
+    function notifyFrustration(triggerName, scr) {
+      var info = computeFrustration();
+      if (info.score < frustrationThreshold) return;
+      var now = Date.now();
+      var scrStr = String(scr != null ? scr : (getScreen() || 0));
+      var sameScreen = lastFrustrationNotifyScreen === scrStr;
+      var cooldownActive = (now - lastFrustrationNotifyTs) < 15000;
+      var bigJump = (info.score - lastFrustrationNotifyScore) >= 25;
+      if (sameScreen && cooldownActive && !bigJump) return;
+      if (cooldownActive && !bigJump) return;
+
+      lastFrustrationNotifyTs = now;
+      lastFrustrationNotifyScore = info.score;
+      lastFrustrationNotifyScreen = scrStr;
+
+      var payload = {
+        score: info.score,
+        triggers: info.triggers,
+        latestTrigger: triggerName,
+        screen: scrStr,
+        counts: info.counts
+      };
+      for (var i = 0; i < frustrationListeners.length; i++) {
+        try { frustrationListeners[i](payload); } catch (e) {}
+      }
+    }
+
+    function recordFrustrationTrigger(triggerName, scr) {
+      if (triggerOrder.indexOf(triggerName) === -1) {
+        triggerOrder.push(triggerName);
+      }
+      notifyFrustration(triggerName, scr);
+    }
+
+    function onFrustration(fn) {
+      if (typeof fn !== "function") return function () {};
+      frustrationListeners.push(fn);
+      return function () {
+        var idx = frustrationListeners.indexOf(fn);
+        if (idx !== -1) frustrationListeners.splice(idx, 1);
+      };
+    }
+
     function checkIdleGap(now) {
       var scr = getScreen();
-      if (scr > 0 && now - lastActivityTs > 2000) {
+      var gap = now - lastActivityTs;
+      if (scr > 0 && gap > 2000) {
         state.hesitation.idleGapsOver2s += 1;
         onSignal("hesitation", { idleGaps: 1, screen: scr });
       }
+      if (scr > 0 && gap > 3000 && !stallCountedForCurrentIdle) {
+        state.hesitation.longHesitationStalls += 1;
+        onSignal("long_hesitation", {
+          longHesitationStalls: state.hesitation.longHesitationStalls,
+          gapMs: gap,
+          screen: scr
+        });
+        recordFrustrationTrigger("long_hesitation", scr);
+      }
+      stallCountedForCurrentIdle = false;
       lastActivityTs = now;
     }
 
@@ -204,6 +313,20 @@ window.TelemetryCollector = (function () {
         if (lastScrollDir !== 0 && dir !== lastScrollDir && Math.abs(dy) >= 30) {
           state.scroll.reversals += 1;
           onSignal("scroll_reversal", { reversals: state.scroll.reversals, depthPct: state.scroll.maxDepthPct });
+          recentScrollReversals.push(now);
+          recentScrollReversals = recentScrollReversals.filter(function (ts) {
+            return (now - ts) <= 3000;
+          });
+          if (recentScrollReversals.length >= 3) {
+            state.hesitation.scrollThrashing += 1;
+            recentScrollReversals = [];
+            onSignal("scroll_thrash", {
+              scrollThrashing: state.hesitation.scrollThrashing,
+              reversals: state.scroll.reversals,
+              screen: getScreen()
+            });
+            recordFrustrationTrigger("scroll_thrashing", getScreen());
+          }
         }
         lastScrollDir = dir;
         var vel = Math.round((Math.abs(dy) / dt) * 1000);
@@ -282,7 +405,9 @@ window.TelemetryCollector = (function () {
       var now = Date.now();
       checkIdleGap(now);
       var scr = String(getScreen() || 0);
-      var target = findInteractive(ev.target) || ev.target;
+      var rawTarget = ev && ev.target;
+      var interactive = findInteractive(rawTarget);
+      var target = interactive || rawTarget;
 
       var hoverMs = 0;
       if (target && hoverStartByEl && hoverStartByEl.has(target)) {
@@ -298,22 +423,44 @@ window.TelemetryCollector = (function () {
       }
       lastHoverMs = hoverMs;
 
+      if (Number(scr) > 0 && rawTarget) {
+        var hasSelection = false;
+        try {
+          var sel = typeof window !== "undefined" && window.getSelection && window.getSelection();
+          hasSelection = !!(sel && String(sel).length > 0);
+        } catch (e) {}
+        var isDisabled = !!(interactive && (interactive.disabled || (interactive.getAttribute && interactive.getAttribute("aria-disabled") === "true")));
+        var tag = (rawTarget.tagName || "").toLowerCase();
+        var isRootOrContainer = !tag || tag === "html" || tag === "body" ||
+          rawTarget.id === "app" ||
+          (rawTarget.classList && (rawTarget.classList.contains("lab") || rawTarget.classList.contains("inner")));
+        var inClarifyBanner = !!(rawTarget.closest && rawTarget.closest("#ql-clarify-banner"));
+        if (!hasSelection && !inClarifyBanner && (isDisabled || (!interactive && !isRootOrContainer))) {
+          state.hesitation.deadClicks += 1;
+          deadClicksByScreen[scr] = (deadClicksByScreen[scr] || 0) + 1;
+          onSignal("dead_click", { deadClicks: state.hesitation.deadClicks, screen: scr });
+          recordFrustrationTrigger("dead_click", scr);
+        }
+      }
+
       var cx = typeof ev.clientX === "number" ? ev.clientX : 0;
       var cy = typeof ev.clientY === "number" ? ev.clientY : 0;
       recentClicks.push({ t: now, el: target, screen: scr, x: cx, y: cy });
       recentClicks = recentClicks.filter(function (c) {
-        return c.screen === scr && now - c.t <= 800;
+        return c.screen === scr && now - c.t <= 900;
       });
       if (recentClicks.length >= 3) {
         var sameTarget = 0;
         for (var i = 0; i < recentClicks.length; i++) {
           var c = recentClicks[i];
-          if (c.screen === scr && c.el === target && (now - c.t <= 800)) sameTarget += 1;
+          var near = Math.abs(c.x - cx) <= 40 && Math.abs(c.y - cy) <= 40;
+          if (c.screen === scr && (c.el === target || near) && (now - c.t <= 900)) sameTarget += 1;
         }
         if (sameTarget >= 3) {
           state.hesitation.rageClicks += 1;
           recentClicks = [];
           onSignal("hesitation", { rageClicks: 1, screen: scr });
+          recordFrustrationTrigger("rage_click", scr);
         }
       }
     }
@@ -340,6 +487,26 @@ window.TelemetryCollector = (function () {
         }
         optionHistory.push(k);
         if (optionHistory.length > 20) optionHistory.shift();
+
+        if (!optionHistoryByScreen[scr]) optionHistoryByScreen[scr] = [];
+        var scrHist = optionHistoryByScreen[scr];
+        if (scrHist.length >= 2 && scrHist[scrHist.length - 2] === k &&
+            scrHist[scrHist.length - 1] !== k) {
+          optionFlipsByScreen[scr] = (optionFlipsByScreen[scr] || 0) + 1;
+          if (optionFlipsByScreen[scr] >= 3 &&
+              (!oscillatedScreens[scr] || optionFlipsByScreen[scr] % 3 === 0)) {
+            oscillatedScreens[scr] = true;
+            state.hesitation.optionOscillation += 1;
+            onSignal("option_oscillation", {
+              optionOscillation: state.hesitation.optionOscillation,
+              flipsOnScreen: optionFlipsByScreen[scr],
+              screen: scr
+            });
+            recordFrustrationTrigger("option_oscillation", scr);
+          }
+        }
+        scrHist.push(k);
+        if (scrHist.length > 20) scrHist.shift();
       }
     }
 
@@ -438,10 +605,22 @@ window.TelemetryCollector = (function () {
       hiddenMsInTick = 0;
       state.activeDwellMs += activeMs;
 
+      var scrNow = getScreen() || 0;
+      if (scrNow > 0 && !isHidden && (now - lastActivityTs) > 3000 && !stallCountedForCurrentIdle) {
+        stallCountedForCurrentIdle = true;
+        state.hesitation.longHesitationStalls += 1;
+        onSignal("long_hesitation", {
+          longHesitationStalls: state.hesitation.longHesitationStalls,
+          gapMs: now - lastActivityTs,
+          screen: scrNow
+        });
+        recordFrustrationTrigger("long_hesitation", scrNow);
+      }
+
       var y = updateScrollDepth();
       state.secondTicks.push({
         s: tickCount,
-        scr: getScreen() || 0,
+        scr: scrNow,
         activeMs: activeMs,
         hidden: isHidden,
         scrollY: Math.round(y),
@@ -524,6 +703,7 @@ window.TelemetryCollector = (function () {
       updateScrollDepth();
       flushVisibleElements(Date.now(), true);
       state.context.viewportBucket = viewportBucket();
+      var frust = computeFrustration();
       return {
         battery: getBatterySnapshot(),
         scroll: {
@@ -536,8 +716,21 @@ window.TelemetryCollector = (function () {
           preClickHoverMsByScreen: JSON.parse(JSON.stringify(state.hesitation.preClickHoverMsByScreen)),
           optionChangesByScreen: JSON.parse(JSON.stringify(state.hesitation.optionChangesByScreen)),
           optionFlips: state.hesitation.optionFlips,
+          optionOscillation: state.hesitation.optionOscillation,
           idleGapsOver2s: state.hesitation.idleGapsOver2s,
-          rageClicks: state.hesitation.rageClicks
+          longHesitationStalls: state.hesitation.longHesitationStalls,
+          rageClicks: state.hesitation.rageClicks,
+          deadClicks: state.hesitation.deadClicks,
+          scrollThrashing: state.hesitation.scrollThrashing
+        },
+        frustrationScore: frust.score,
+        frustrationTriggers: frust.triggers,
+        frustration: {
+          score: frust.score,
+          triggers: frust.triggers.slice(),
+          counts: frust.counts,
+          deadClicksByScreen: JSON.parse(JSON.stringify(deadClicksByScreen)),
+          threshold: frustrationThreshold
         },
         context: {
           inputModality: state.context.inputModality,
@@ -556,6 +749,8 @@ window.TelemetryCollector = (function () {
       start: start,
       stop: stop,
       snapshot: snapshot,
+      getSnapshot: snapshot,
+      onFrustration: onFrustration,
       observeElements: observeElements,
       getBatterySnapshot: getBatterySnapshot,
       getClickContext: getClickContext,

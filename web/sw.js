@@ -3,22 +3,25 @@
    JSON is cache first, the sims are network first with a cache fall
    back. Nothing in here writes data. */
 
-var CACHE = "quietlayer-v2";
+var CACHE = "quietlayer-v4";
 var SHELL = [
   "/", "/index.html",
-  "/assets/site.css", "/assets/simspec.js", "/assets/app.js",
+  "/assets/site.css?v=4", "/assets/simspec.js?v=4", "/assets/app.js?v=4",
   "/icon.svg", "/manifest.webmanifest"
 ];
 
 self.addEventListener("install", function (e) {
+  self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
 });
 
 self.addEventListener("activate", function (e) {
-  e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; })
-      .map(function (k) { return caches.delete(k); }));
-  }));
+  e.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k !== CACHE; })
+        .map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); })
+  );
 });
 
 self.addEventListener("fetch", function (e) {
@@ -27,16 +30,16 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  // the catalogue data, cache first, refresh in the background
-  if (url.pathname.indexOf("/assets/catalogue/") === 0) {
-    e.respondWith(caches.open(CACHE).then(function (c) {
-      return c.match(req).then(function (hit) {
-        var net = fetch(req).then(function (res) {
-          if (res.ok) c.put(req, res.clone());
-          return res;
-        }).catch(function () { return hit; });
-        return hit || net;
-      });
+  // Network-first for shell and assets so live browsers never stay stuck on stale JS/CSS.
+  if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname.indexOf("/assets/") === 0) {
+    e.respondWith(fetch(req).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req).then(function (hit) { return hit || caches.match("/"); });
     }));
     return;
   }
