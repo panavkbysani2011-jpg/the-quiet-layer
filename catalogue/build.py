@@ -443,25 +443,36 @@ def build_catalogue(d):
             o.append("<div class='verdict'>" + verdict(t) + "</div>")
             if t.get("perspectives"):
                 p = t["perspectives"]
-                s_pers = p.get("seller", {})
-                b_pers = p.get("buyer", {})
-                a_pers = p.get("author", {})
-                o.append("<div class='perspectives'>"
-                         "<div class='phead'>Three perspectives on this strategy</div>"
-                         "<div class='band seller'>"
-                         "<div class='btitle seller'>Seller commercial rationale</div>"
-                         "<p>" + s_pers.get("rationale", "") + "</p>"
-                         + ("<div class='tradeoff'>Operational tradeoff: " + s_pers.get("tradeoffs", "") + "</div>" if s_pers.get("tradeoffs") else "")
-                         + "</div>"
-                         "<div class='band buyer'>"
-                         "<div class='btitle buyer'>Buyer choice architecture</div>"
-                         "<p>" + b_pers.get("experience", "") + "</p>"
-                         + ("<div class='tradeoff'>Cognitive mechanism: " + b_pers.get("cognitive_effect", "") + "</div>" if b_pers.get("cognitive_effect") else "")
-                         + "</div>"
-                         "<div class='band author'>"
-                         "<div class='btitle author'>Author commercial synthesis</div>"
-                         "<p>" + a_pers.get("synthesis", "") + "</p>"
-                         + "</div></div>")
+                is_legacy = all(k in ("seller", "buyer", "author") for k in p.keys())
+                legacy_meta = {
+                    "seller": ("Seller commercial rationale", COOL, "seller", "Operational tradeoff: "),
+                    "buyer": ("Buyer choice architecture", AMBER, "buyer", "Cognitive mechanism: "),
+                    "author": ("Author commercial synthesis", HOT, "author", ""),
+                }
+                p_colors = [COOL, AMBER, HOT, "#8b5cf6"]
+                bands = []
+                for idx, (k, val) in enumerate(p.items()):
+                    if isinstance(val, str):
+                        main_text, detail_text = val, ""
+                    else:
+                        val = val or {}
+                        main_text = val.get("summary") or val.get("rationale") or val.get("experience") or val.get("synthesis") or ""
+                        detail_text = val.get("detail") or val.get("tradeoffs") or val.get("cognitive_effect") or ""
+                    if k in legacy_meta:
+                        title, color, cls, prefix = legacy_meta[k]
+                        band_cls = " " + cls
+                        title_cls = " " + cls
+                    else:
+                        title, color, band_cls, title_cls, prefix = k, p_colors[idx % len(p_colors)], "", "", ""
+                    bands.append(
+                        f"<div class='band{band_cls}' style='border-color:{color}'>"
+                        f"<div class='btitle{title_cls}' style='color:{color}'>{title}</div>"
+                        f"<p>{main_text}</p>"
+                        + (f"<div class='tradeoff'>{prefix}{detail_text}</div>" if detail_text else "")
+                        + "</div>"
+                    )
+                phead = "Three perspectives on this strategy" if is_legacy else "Perspectives on this strategy"
+                o.append("<div class='perspectives'><div class='phead'>" + phead + "</div>" + "".join(bands) + "</div>")
             if t.get("note"):
                 o.append("<p class='note'>" + t["note"] + "</p>")
             o.append("<p class='src'>Source: " + t["potency"]["source"] + "</p></article>")

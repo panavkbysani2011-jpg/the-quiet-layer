@@ -39,6 +39,7 @@ FILES = [
 ASSETS = [
     ("assets/site.css", "assets/site.css"),
     ("assets/app.js", "assets/app.js"),
+    ("assets/firebase-config.js", "assets/firebase-config.js"),
     ("simulator/simspec.js", "assets/simspec.js"),
     ("catalogue/tactics.json", "assets/catalogue/tactics.json"),
     ("catalogue/companies.json", "assets/catalogue/companies.json"),

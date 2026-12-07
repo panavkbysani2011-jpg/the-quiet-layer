@@ -12,7 +12,7 @@ service cloud.firestore {
     }
 
     function validAccountData(data) {
-      var allowed = ['badges', 'theme'].toSet();
+      let allowed = ['badges', 'theme'].toSet();
       return data.keys().hasOnly(allowed)
         && (!('badges' in data) || (data.badges is list && data.badges.size() <= 64))
         && (!('theme' in data) || (data.theme is string && data.theme.size() <= 32));

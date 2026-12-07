@@ -574,3 +574,54 @@ button:active,.btn:active,.toggle:active,.pill:active,.a11y-btn:active{transform
 .cmp-card.author{background:var(--tint-hot);border-color:var(--hot)}
 .cmp-card .cmp-lbl{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px;display:block}
 @media (max-width:760px){.cmp-grid-3{grid-template-columns:1fr}}
+
+/* ---- UI/UX Overhaul: Header Account, Settings Modal, Lab Controls, Badges, Research Charts ---- */
+.nav-account{display:inline-flex;align-items:center;gap:6px}
+.nav-account svg{flex-shrink:0;opacity:.85}
+
+.settings-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px}
+.settings-backdrop[hidden]{display:none}
+.settings-panel{width:100%;max-width:420px;background:var(--raised);border:1px solid var(--rule);border-radius:6px;padding:22px 24px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.settings-head h2{margin:0;font-size:18px;color:var(--head)}
+.settings-close{background:transparent;border:0;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:4px}
+.settings-close:hover{color:var(--head);background:var(--bg)}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.settings-row:last-child{border-bottom:0;padding-bottom:0}
+.settings-label strong{display:block;font-size:14px;color:var(--head);font-weight:600}
+.settings-label small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+
+.lab .grid{position:relative}
+.lab-collapse-btn{position:absolute;top:8px;left:248px;z-index:5;width:30px;height:30px;display:grid;place-items:center;background:var(--raised);border:1px solid var(--rule);border-radius:4px;color:var(--muted);cursor:pointer;transition:color .15s,border-color .15s}
+.lab-collapse-btn:hover{color:var(--head);border-color:var(--ink)}
+.lab.collapsed .lab-collapse-btn{left:0}
+.lab.collapsed .lab-collapse-btn svg{transform:rotate(180deg)}
+@media (max-width:860px){.lab-collapse-btn{display:none}}
+
+.sim-frame-wrap{position:relative;width:100%}
+.sim-fs-btn{position:absolute;top:10px;right:10px;z-index:4;width:32px;height:32px;display:grid;place-items:center;background:var(--raised);border:1px solid var(--rule);border-radius:4px;color:var(--muted);cursor:pointer;opacity:.88;transition:opacity .15s,color .15s,border-color .15s}
+.sim-fs-btn:hover{opacity:1;color:var(--head);border-color:var(--ink)}
+.sim-frame-wrap:fullscreen .simframe,.sim-frame-wrap:-webkit-full-screen .simframe{height:100vh;border:0;border-radius:0}
+
+.badges-section{margin:36px 0}
+.badges-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.badges-section-head h2{margin:0}
+.badges-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.badges-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.badges-grid{grid-template-columns:1fr}}
+.badge-card{display:flex;flex-direction:column;justify-content:flex-start;padding:18px;border:1px solid var(--rule);border-radius:6px;background:var(--raised);min-height:140px}
+.badge-card.is-locked{opacity:.68;background:var(--bg)}
+.badge-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.badge-status{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:3px;font-weight:600}
+.badge-status.earned{background:var(--tint-cool);color:var(--cool)}
+.badge-status.locked{background:var(--bg);color:var(--muted);border:1px solid var(--rule)}
+.badge-cond{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-align:right}
+.badge-name{margin:0 0 6px;font-size:16px;color:var(--head);font-family:var(--serif)}
+.badge-desc{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}
+
+.research-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:28px 0}
+@media (max-width:860px){.research-charts{grid-template-columns:1fr}}
+.research-chart-card{border:1px solid var(--rule);border-radius:6px;background:var(--raised);padding:18px}
+.research-chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.research-chart-head b{font-size:17px;color:var(--head)}
+.research-chart-box{position:relative;height:260px;width:100%}

@@ -249,6 +249,8 @@ exports.submitRun = onRequest({ cors: false }, async (req, res) => {
     satisfaction,
     secondTicks,
     clicks,
+    telemetryExt,
+    elementDwellMs,
   } = body;
 
   if (typeof code !== 'string' || !TOKEN_RE.test(code.trim())) {
@@ -280,9 +282,24 @@ exports.submitRun = onRequest({ cors: false }, async (req, res) => {
     return deny(res, 400, 'Timeline payload exceeds maximum size.');
   }
 
+  const dwellObj = (elementDwellMs !== null && typeof elementDwellMs === 'object' && !Array.isArray(elementDwellMs)) ? elementDwellMs : {};
+  const dwellKeys = Object.keys(dwellObj);
+  if (dwellKeys.length > 512) {
+    return deny(res, 400, 'Element dwell payload exceeds maximum size.');
+  }
+  for (const k of dwellKeys) {
+    const v = dwellObj[k];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) {
+      return deny(res, 400, 'Invalid element dwell value.');
+    }
+  }
+
   const runId = crypto.randomUUID();
   const codeHash = sha256Hex(code.trim());
   const now = admin.firestore.FieldValue.serverTimestamp();
+
+  const hasTelemetry =
+    (telemetryExt !== null && typeof telemetryExt === 'object') || dwellKeys.length > 0;
 
   const runDoc = {
     id: runId,
@@ -294,6 +311,7 @@ exports.submitRun = onRequest({ cors: false }, async (req, res) => {
     satisfaction: satisfaction ?? null,
     tickCount: ticksArr.length,
     clickCount: clicksArr.length,
+    hasTelemetry,
     withdrawn: false,
     createdAt: now,
   };
@@ -333,6 +351,20 @@ exports.submitRun = onRequest({ cors: false }, async (req, res) => {
       chunkIndex += 1;
     }
     await batch.commit();
+  }
+
+  // The deep signals live in a sibling telemetry doc, server-only. The
+  // secondTicks above already carry the battery and scroll trace on every
+  // tick; this doc is the summary block (battery, scroll, hesitation,
+  // context, adaptive trace) and the per-element dwell, which the run
+  // document does not hold so it stays the six fields and nothing more.
+  if (hasTelemetry) {
+    const ext = (telemetryExt !== null && typeof telemetryExt === 'object') ? telemetryExt : null;
+    const dwell = dwellKeys.length > 0 ? dwellObj : {};
+    await runRef
+      .collection('telemetry')
+      .doc('0')
+      .set({ ext, dwell, storedAt: now });
   }
 
   return res.status(201).json({ ok: true, id: runId });

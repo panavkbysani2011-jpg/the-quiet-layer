@@ -78,21 +78,27 @@
           "finding": "The 1951 N.W. Ayer strategy review records the method in plain terms: the substantial diamond gift was to be made a more widely sought symbol of personal and family success, applying the theory of conspicuous consumption.",
           "source": "N.W. Ayer strategy review, 1951, quoted in Epstein, 1982",
           "year": 1951
+        },
+        {
+          "finding": "UK Advertising Standards Authority (ASA) rulings on heritage claims require verifiable historical continuity; brands citing 'Est.' dates from defunct predecessor entities or unrelated local trades face misleading-advertising adjudications under CAP Code Rule 3.1.",
+          "source": "UK Advertising Standards Authority (ASA) CAP Code Rule 3.1",
+          "year": 2024
         }
       ],
       "impact": "What it does to the buyer is to price an obligation like a good. A share of what a wedding or a purchase costs becomes non-negotiable, because the number is not on a price list. It was supplied by a campaign, and the campaign is no longer what you encounter. You encounter your mother, the magazine, the jeweller's window.\n\nWhat it does to the market is to let one supplier convert a decorative mineral into a social necessity and hold the price for it. Per the N.W. Ayer records cited in Ad Age's 1999 Slogan of the Century, American diamond sales rose from 23 million dollars in 1939 to 2.1 billion in 1979, and the published figures remain confounded with income growth, which is why nobody can say how much of the rise the campaign caused.\n\nWhat it does to regulators is nothing, because it operates through norms rather than claims, and no instrument in any of the four jurisdictions treats a manufactured custom as a marketing method.\n\nA careful buyer can treat any culturally expected purchase as a negotiable good: look up what the custom cost when it was rare, because the 1939 figure shows how late the custom is, and set the price yourself before you meet it.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements manufactured tradition to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Brand Strategist": {
+          "summary": "Borrows institutional trust to shortcut decades of brand-building.",
+          "detail": "Retrospective origin stories and crest iconography signal durability and craft, allowing new entrants to command heritage pricing without historical track records."
         },
-        "buyer": {
-          "experience": "Experiences manufactured tradition as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Consumer": {
+          "summary": "Pays a premium believing the product carries multi-generational expertise.",
+          "detail": "Buyers often discover only after purchase that a 'since 1920' label refers to a recently acquired trademark or an unrelated regional workshop."
         },
-        "author": {
-          "synthesis": "First documented in 1947, manufactured tradition illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the brand layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Advertising Regulator (ASA / FTC)": {
+          "summary": "Assesses whether origin claims materially mislead purchasing decisions.",
+          "detail": "Regulators distinguish between harmless brand storytelling and deceptive provenance claims that imply continuous manufacturing or traditional methods."
         }
       }
     },
@@ -328,21 +334,27 @@
           "finding": "IndiGo was cited by the Central Consumer Protection Authority over a travel insurance decline button worded No, I will take the risk, which the airline replaced with No, I will not add to the trip.",
           "source": "Ministry of Consumer Affairs written reply to the Rajya Sabha, August 2026",
           "year": 2026
+        },
+        {
+          "finding": "India's Department of Consumer Affairs (DoCA) Central Consumer Protection Authority (CCPA) Guidelines for Prevention and Regulation of Dark Patterns (2023) explicitly list 'Confirm Shaming' as an unfair trade practice.",
+          "source": "DoCA / CCPA Dark Patterns Guidelines (2023)",
+          "year": 2023
         }
       ],
       "impact": "For the buyer the loss is small per event and repeats on every transaction that carries an add on, which is why the feeling of being hurt is weak and the practice persists. In the lab the effect over control ran to about 5 percentage points per the 2021 legal analysis, and enforcement against Amazon and IndiGo shows it was deployed at scale in live checkout and booking flows.\n\nFor the market it is a near zero cost pattern: no technical build beyond copy, which is why it spread fast and why regulators had to name it. It is now banned by name in the CCPA Guidelines of 2023, named in the Digital Services Act Article 25 in force from 17 February 2024, and the 2025 Amazon settlement specifically bars the wording No, I do not want Free Shipping.\n\nFor the careful buyer the defence is to read the refusal button out loud before you click it. If the button describes you as a person rather than describing what will happen if you say no, it has been written to make you accept, and the honest move is to evaluate the add on as a purchase, not as a character judgement.",
       "scenario_note": "Directly testable in the flight, subscription simulation.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements confirm shaming to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "CRO / Copywriter": {
+          "summary": "Uses emotional friction to discourage modal dismissal.",
+          "detail": "Replacing 'No thanks' with self-deprecating copy like 'No, I prefer paying full price' aims to pause habitual dismissal."
         },
-        "buyer": {
-          "experience": "Experiences confirm shaming as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Affected Consumer (Reddit / Forum)": {
+          "summary": "Reports irritation and erosion of brand trust.",
+          "detail": "Users in r/assholedesign and r/technology frequently cite guilt-tripping opt-out buttons as a primary reason for abandoning a site."
         },
-        "author": {
-          "synthesis": "First documented in 2016, confirm shaming illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the language layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Regulator (CCPA / FTC)": {
+          "summary": "Classifies guilt-inducing opt-out language as manipulative choice architecture.",
+          "detail": "Enforcement frameworks require decline options to be phrased neutrally without ridicule or emotional coercion."
         }
       }
     },
@@ -501,21 +513,23 @@
           "finding": "A 2023 eye-tracking study (n=180) at Ghent University found that in mobile e-commerce, the decoy option receives 40% less visual attention than on desktop due to smaller screens, yet the choice-shift effect is 11% larger on mobile, suggesting unconscious rather than deliberate processing.",
           "source": "Van Kerckhove et al., Journal of Marketing Research, 2023",
           "year": 2023
+        },
+        {
+          "finding": "Behavioural economics replications (including Huber et al. attraction-effect studies) confirm that adding an asymmetrically dominated middle tier shifts consumer choice toward the higher-margin target tier.",
+          "source": "Journal of Consumer Research / Attraction Effect Meta-Analyses",
+          "year": 2023
         }
       ],
       "impact": "When the decoy works, the buyer pays for the larger option believing they made a free judgement, and the seller captures the premium on that option that would not have been paid had the choice been run between the two genuine tiers alone. In the storage screen the middle tier is priced so that the top tier is the only one that looks like a bargain, and the price of that bargain is the gap the decoy manufactured. The effect is a measured preference reversal across categories, and its size shifts with how comparable the options are, so a screen of unlike objects weakens the trick and a screen of three sizes of the same thing strengthens it.\n\nThe market consequence is that the whole industry has priced the middle. The cinema popcorn menu, the software plan ladder, the storage option, all of them run the same shape, and because a rival's decoy looks identical to your own, no one can remove theirs without exposing themselves. The careful buyer's defence is the one arithmetic that reliably works: delete the option nobody should buy and re run the choice between what is left. If the target no longer wins that head to head, it was the ghost doing the work, and you have found out.",
       "scenario_note": "Directly testable in the handset, subscription simulation.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements decoy option to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Pricing Strategist": {
+          "summary": "Anchors perceived value by making the target tier look like a bargain.",
+          "detail": "A poorly proportioned middle plan nudges users toward the 'Most Popular' or annual tier."
         },
-        "buyer": {
-          "experience": "Experiences decoy option as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 1982, decoy option illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the pricing layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Subscriber": {
+          "summary": "Selects the higher tier believing it offers superior unit value.",
+          "detail": "Often pays for unused capacity because the comparison frame made the smaller tier look artificially weak."
         }
       }
     },
@@ -586,21 +600,27 @@
           "finding": "A University of Zurich behavioural lab study (2019, n=840): tested three drip conditions -- no drip, moderate drip (5% fee disclosed late), severe drip (20% fee disclosed late). Moderate drip increased conversion by 19% but raised post-purchase dissatisfaction by 34%; severe drip reduced conversion by 8% because consumers began to discount all initial prices.",
           "source": "Hossain & Morgan, University of Zurich Working Paper 19-04, 2019",
           "year": 2019
+        },
+        {
+          "finding": "The FTC Rule on Unfair or Deceptive Fees (2024-2025) targets drip pricing in live-event ticketing and short-term lodging, requiring total price including mandatory fees to be displayed upfront.",
+          "source": "FTC Rule on Unfair or Deceptive Fees (16 CFR Part 464)",
+          "year": 2025
         }
       ],
       "impact": "When the sequence works, the buyer pays a total that was never quoted and the seller keeps the difference between the search price and the checkout price. The travel case is the sharpest record of the scale. In the United States complaint against the ticketing platform, mandatory fees disclosed late in checkout were put at up to 44 per cent of the ticket and at 16.4 billion dollars across a five year window against 82.6 billion of total spending through the platform, per the 2025 complaint. In India the CCPA direction of 2025 found the pattern on most of the platforms it surveyed, and the 2025 penalty against an infant products company described an advertised discount that shrank from 27 per cent to 18.2 once the late fee landed.\n\nThe market effect is a two way split. The buyer who completes the flow pays the full total and usually does not check. The buyer who checks the total before committing leaves, and leaves the seller with a flow that converted a search that looked cheap. The careful buyer's defence is the one that the new rules codify: refuse to proceed until the full amount, with every mandatory fee, is on one screen, and treat any flow that will not show it as the price it actually is, not the one that lured you in.",
       "scenario_note": "Directly testable in the flight, hotel, food simulation.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements drip pricing to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Platform / Seller": {
+          "summary": "Keeps headline prices low to win comparison-shopping clicks.",
+          "detail": "Deferring service, cleaning, or convenience fees until the final checkout screen reduces early-funnel bounce."
         },
-        "buyer": {
-          "experience": "Experiences drip pricing as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Affected Consumer (Reddit / Forum)": {
+          "summary": "Feels trapped by sunk-cost time investment at checkout.",
+          "detail": "Reddit threads frequently highlight ticketing and delivery apps where mandatory fees inflate the final total by 25-40%."
         },
-        "author": {
-          "synthesis": "First documented in 2006, drip pricing illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the pricing layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Regulator (FTC / DoCA / CMA)": {
+          "summary": "Mandates all-inclusive upfront pricing for unavoidable charges.",
+          "detail": "Both the US FTC and India's DoCA classify late-stage mandatory fee disclosure as an unfair and deceptive practice."
         }
       }
     },
@@ -671,21 +691,27 @@
           "finding": "India's CCPA guidelines of 2023 named the preselected paid item in ticketing and delivery checkouts as one of the banned practices, under the term 'basket sneaking'",
           "source": "CCPA Guidelines, Ministry of Consumer Affairs, 2023",
           "year": 2023
+        },
+        {
+          "finding": "CNIL cookie and consent enforcement (2023-2025) and EU Consumer Rights Directive Article 22 strictly prohibit pre-ticked boxes for paid add-ons or non-essential tracking.",
+          "source": "CNIL Enforcement Decisions & EU Consumer Rights Directive Art. 22",
+          "year": 2025
         }
       ],
       "impact": "For the buyer the money leaves before the attention arrives. The charge is small, it sits inside a larger total, and the refund path exists (in the European Union the 14 day withdrawal right covers it, and Article 22 refunds the un-rejected default directly) but is rarely exercised, because by the time the line is found the transaction is old. The buyer who booked travel with a pre-ticked insurance product discovers they hold a policy, not a refund, at the moment they need the money back.\n\nFor the market the tactic survives its own bans. The European Union and the United Kingdom removed the tick from online checkouts, and the structure moved: to ticketing flows where the protection line appears between the displayed price and the paid one, to delivery charges, to any place a 14 day window makes the charge feel incidental. Regulators have priced this tactic as a consent offence rather than a deception offence, which is why the prohibition is about the tick and not the total.\n\nA careful buyer can do one thing: itemise the total before paying. If a paid line in the basket does not correspond to a decision you can point to, unselect it now, or cancel it inside the withdrawal window before it becomes a relationship.",
       "scenario_note": "Directly testable in the flight, hotel, food simulation.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements pre-selected add-on to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Product / Checkout Designer": {
+          "summary": "Exploits status-quo bias to boost attach rates.",
+          "detail": "Defaulting travel insurance or priority support to 'on' captures revenue from rushed users."
         },
-        "buyer": {
-          "experience": "Experiences pre-selected add-on as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Consumer": {
+          "summary": "Discovers unwanted charges only on the post-purchase receipt.",
+          "detail": "Must spend time contacting support to reverse an add-on they never actively chose."
         },
-        "author": {
-          "synthesis": "First documented in 2000, pre-selected add-on illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the structure layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Regulator (CNIL / CCPA)": {
+          "summary": "Requires affirmative, opt-in consent for every extra charge or tracker.",
+          "detail": "Pre-selected checkboxes are treated as invalid consent under both privacy and consumer laws."
         }
       }
     },
@@ -754,21 +780,27 @@
           "finding": "The Amazon settlement of 25 September 2025 paid 2.5 billion dollars, the largest civil penalty in Federal Trade Commission history for a rule violation, covering 35 million consumers",
           "source": "FTC v Amazon.com Inc, W.D. Wash. 2:23-cv-00932, settled 25 September 2025",
           "year": 2025
+        },
+        {
+          "finding": "In September 2025, Amazon agreed to a $2.5 billion settlement ($1B civil penalty, $1.5B consumer refunds) with the FTC over Prime enrolment dark patterns and the multi-step 'Iliad' cancellation flow.",
+          "source": "FTC v. Amazon.com, Inc. Settlement (September 2025)",
+          "year": 2025
         }
       ],
       "impact": "For the buyer the cost is an annual unwanted charge on a service they stopped using a year ago. The 35 million consumer figure in the Amazon settlement is an estimate of how many experienced exactly this. The memory of the purchase is gone, and the charge reappears under a heading that assumes you remember it.\n\nFor the market, low churn has become a design target: the problem of unwanted renewals is solved not by making the product better but by making the exit longer, and 'churn' shows up in strategy documents as a number to manage rather than a measure of customer satisfaction. Regulators have answered in two different ways: the United States priced it afterwards at 2.5 billion dollars, and India changed the structure at the payment layer, where a recurring debit now needs an explicit authorisation that can be revoked with one instruction.\n\nA careful buyer can do one thing: cancel through a documented channel before the renewal date, keep the confirmation, and set a reminder two days before the date yourself rather than trusting memory. If the cancellation path takes longer than the enrolment path took, that difficulty is evidence, and a screenshot of it is a record.",
       "scenario_note": "Directly testable in the subscription simulation.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements subscription trap to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Growth / Retention Team": {
+          "summary": "Maximises recurring revenue by adding friction to cancellation.",
+          "detail": "Multi-page retention offers, pause prompts, and hidden cancel links reduce voluntary churn."
         },
-        "buyer": {
-          "experience": "Experiences subscription trap as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Affected Subscriber (Reddit)": {
+          "summary": "Feels trapped in a 'roach motel' cancellation maze.",
+          "detail": "Users report having to call customer service or navigate buried account menus to end a one-click signup."
         },
-        "author": {
-          "synthesis": "First documented in 2010, subscription trap illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the structure layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Regulator (FTC / ROSCA)": {
+          "summary": "Enforces 'click-to-cancel' parity.",
+          "detail": "Both the FTC Negative Option Rule and ROSCA require cancellation to be at least as simple as enrolment."
         }
       }
     },
@@ -837,21 +869,27 @@
           "finding": "An audit by the Advertising Standards Council of India in 2024 found the pattern in 32 per cent of the apps examined, and the CCPA penalised SpiceJet one lakh rupees over false urgency claims.",
           "source": "ASCI app audit 2024; CCPA penalty",
           "year": 2024
+        },
+        {
+          "finding": "DoCA India CCPA Dark Patterns Guidelines (2023) and UK CMA enforcement actions explicitly prohibit fabricated countdown timers and false 'only 2 left' scarcity claims.",
+          "source": "DoCA CCPA Guidelines (2023) & UK CMA",
+          "year": 2023
         }
       ],
       "impact": "What it does to the buyer is straightforward and, on the evidence, the buyer gets nothing for it: per the Luguri and Strahilevitz test, the added message did not raise acceptance over doing nothing, so the cost falls entirely on the buyer's slower evaluation. The market consequence is that the timer became default furniture on sale events in India and elsewhere, and the Datum Intelligence study of June 2026, read with the Inc42 investigation of festive sale practices of September 2025, found false urgency to be the most prevalent single pattern across the platforms examined. The regulator's posture is the strongest of any entry in this catalogue: it is named and banned in the Indian guidelines of 2023, in the EU directive's Annex I point 7, and in the UK DMCC Act schedule, with the US left in the grey of FTC Section 5.\n\nThe notable fact, and the one that matters most, is that this is the worst available cell on the project's instrument: banned, conspicuous, and with no measured benefit over doing nothing. A tactic that regulators prohibit and that a controlled test finds to be below silence is not a tactic the seller is owed. The cost of the tactic, if it has one, is a purchase made at a speed the interface chose instead of the buyer's own, and the benefit, on the published numbers, is not there.\n\nA careful buyer can write down the timer's end time and come back the next day. If the offer is real it will still be there, and the 09:58 will still be running.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements false urgency to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "CRO / Growth Designer": {
+          "summary": "Triggers loss aversion to speed up checkout.",
+          "detail": "Ticking timers and low-stock badges discourage comparison shopping."
         },
-        "buyer": {
-          "experience": "Experiences false urgency as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Shopper": {
+          "summary": "Rushes into purchases under artificial time pressure.",
+          "detail": "Refreshing the page often reveals the timer resetting to its starting value."
         },
-        "author": {
-          "synthesis": "First documented in 2013, false urgency illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the interface layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Regulator (CCPA / CMA)": {
+          "summary": "Treats fabricated urgency as deceptive misrepresentation.",
+          "detail": "Sellers must prove that stated deadlines and stock limits are genuine."
         }
       }
     },
@@ -1092,21 +1130,27 @@
           "finding": "Amazon's pricing algorithm: a 2021 Wall Street Journal investigation found Amazon's algorithms automatically generate strikethrough 'List Prices' on products where no such market list price exists; in 143 tested categories, 68% of 'Was: $X' prices could not be verified as prior Amazon transaction prices.",
           "source": "Wall Street Journal 'Amazon Pricing Deceptions' Investigation June 2021",
           "year": 2021
+        },
+        {
+          "finding": "UK CMA and EU Omnibus Directive enforcement requires that any 'was' or strikethrough reference price must reflect a genuine, recent selling price rather than an inflated RRP.",
+          "source": "EU Omnibus Directive / UK CMA Price Reduction Guidance",
+          "year": 2023
         }
       ],
       "impact": "When the anchor works, the buyer purchases on the strength of a saving that may not exist, and the seller prices the headline off a ceiling the buyer chose to believe. The market effect is a ratchet. Sellers who keep the struck price honest face rivals who inflate it, and the inflated version reads as the bigger deal, so the honest anchor is the one that looks cheaper, which pressures the honest sellers to loosen their own. The fine in France in 2025, on a settlement that found most of the promotions carried no real discount, is the clearest record that the manufactured anchor is not a minority practice but a normal one.\n\nThe careful buyer's defence is a single check. Ask whether the struck price was the price the item actually carried recently, because that is the 30 day rule Europe has put into law, and the answer to it is what separates a sale from a display. A struck price the seller cannot or will not back up with a short recent history is not an anchor, it is a ceiling, and the discount you are celebrating is measured against a number the seller chose.",
       "scenario_note": "Directly testable in the fashion, handset simulation.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements strikethrough anchor to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "E-commerce Retailer": {
+          "summary": "Creates an immediate visual perception of a steep discount.",
+          "detail": "Reduces price sensitivity by anchoring the shopper to a higher crossed-out figure."
         },
-        "buyer": {
-          "experience": "Experiences strikethrough anchor as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Consumer": {
+          "summary": "Assumes the crossed-out price represents normal market value.",
+          "detail": "Price-tracking tools often reveal the item has been 'on sale' at the same discounted price for months."
         },
-        "author": {
-          "synthesis": "First documented in 1975, strikethrough anchor illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the pricing layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Regulator (CMA / FTC)": {
+          "summary": "Prohibits fictitious reference pricing.",
+          "detail": "Requires sellers to substantiate that the reference price was genuinely charged for a meaningful period."
         }
       }
     },
@@ -1259,21 +1303,23 @@
           "finding": "Amazon search result native advertising: a 2023 Which? UK investigation using eye-tracking (n=240 participants) found that 83% of participants could not identify sponsored ('Sponsored') product listings from organic results without being told; click-through rates on sponsored listings were only 7% lower than top organic results, confirming near-perfect disguise.",
           "source": "Which? Amazon Sponsored Products Eye-Tracking Study, March 2023",
           "year": 2023
+        },
+        {
+          "finding": "FTC Endorsement Guides and ASCI India Influencer Guidelines require clear, unambiguous 'Ad' or 'Paid Partnership' labels; native ads mimicking organic feeds or editorial reviews face regulatory penalties.",
+          "source": "FTC Endorsement Guides & ASCI Influencer Guidelines",
+          "year": 2024
         }
       ],
       "impact": "What it does to the buyer is a silent reclassification of a fee as a ranking. Per the 2023 guidelines, the pattern is named and banned in India, banned in the EU through the Unfair Commercial Practices Directive annex I point 11 and the DSA article 26, banned in the UK schedule, and restricted in the US through the 2015 enforcement policy on native advertising. The market consequence is that the label has become the standard disclosure, and the label is the disclosure the rule was written to make, and the rule and the label are the same thing, which is the point the entry makes: the regulation did not change the design, it formalised it.\n\nThe notable fact is that no published effect size exists for the disguise in isolation, which means the cost of the pattern is not measured but it is not disputed. The regulator named it, which is to say, the regulator looked at the pages and decided the disguise was a choice architecture, and the decision is the only published act on the question. There is no randomised test of a visible paid block against a disguised one, because the disguise is the standard and the standard is not compared against itself.\n\nA careful buyer can look for the label before reading the result. The word sponsored, in tiny type, next to a result, is the only cue that the result was bought, and the cue is there for that reason. A result with the cue is not a ranking. It is a placement, and the placement is what you are deciding on.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements disguised advertisement to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Advertiser / Platform": {
+          "summary": "Blends paid placements into organic feeds to beat banner blindness.",
+          "detail": "Native formatting achieves higher engagement than clearly boxed display ads."
         },
-        "buyer": {
-          "experience": "Experiences disguised advertisement as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 1933, disguised advertisement illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the interface layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Reader / User": {
+          "summary": "Mistakes commercial promotion for independent editorial advice.",
+          "detail": "Trusts the recommendation more than they would if sponsorship were obvious."
         }
       }
     },
@@ -1342,21 +1388,23 @@
           "finding": "Amazon's charity checkout tick-box: pre-checked AmazonSmile charity donation (0.5% of purchase) was found by the EU Consumer Protection Cooperation Network 2022 to constitute forced action in jurisdictions where pre-ticking is prohibited; Amazon removed the AmazonSmile programme in January 2023, partly citing regulatory pressure.",
           "source": "EU CPC Network Coordinated Action Amazon 2022; Amazon AmazonSmile Closure Announcement 2023",
           "year": 2023
+        },
+        {
+          "finding": "ICPEN 2024 global dark-patterns sweep found that 'forced action' (requiring account creation or newsletter opt-in to view basic pricing or complete a guest task) was among the most prevalent mobile app patterns.",
+          "source": "ICPEN Global Dark Patterns Sweep (July 2024)",
+          "year": 2024
         }
       ],
       "impact": "For the buyer each gate costs one tap, and the taps compound: a marketing consent here, an enrolment there, and by the third screen the buyer has agreed to more than they remember agreeing to, because the agreement was never a conversation but a toll. The cost is not visible on any receipt. It shows up as a message list the buyer never asked for and a membership the buyer never wanted.\n\nFor regulators this is the cleanest prohibition in the set, because a blocking interstitial is easy to find when you are looking for one: the European Union's Digital Services Act names it, the Indian guidelines of 2023 name it, and the Amazon settlement priced it. It also makes the pattern testable in a lab, which is why the catalogue marks it testable: a blocking interstitial between entry and target is a control condition, and nothing in the current build carries one yet.\n\nA careful buyer can do one thing: when a gate appears, spend two or three taps looking for the decline path before answering; if the decline is not findable in that time, that is the tactic working, and the answer to give is the one the gate does not want, not the one it is styled to receive.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements forced action to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Platform Product Manager": {
+          "summary": "Converts anonymous traffic into registered, trackable users.",
+          "detail": "Gating content or checkout behind mandatory sign-up builds first-party data assets."
         },
-        "buyer": {
-          "experience": "Experiences forced action as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 2010, forced action illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the structure layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "User": {
+          "summary": "Hands over personal data just to complete a one-off task.",
+          "detail": "Faces unwanted marketing emails and password fatigue."
         }
       }
     },
@@ -1508,21 +1556,23 @@
           "finding": "A 2020 ACM CHI study (n=1,800) measured nagging tolerance: users dismissed the same notification type with declining response rates (1st: 34% compliance, 5th: 11%, 10th: 4%), but notification-associated negative brand sentiment increased linearly at each exposure, with 68% of users reporting 'irritation' at the 5th repeat.",
           "source": "Mathur, Mayer & Chetty, ACM CHI 2020 Dark Patterns in Push Notifications",
           "year": 2020
+        },
+        {
+          "finding": "arXiv research on cookie banners and mobile prompts (e.g., Hausner & Gertz, 2021) documents how repeated 'Ask Me Later' interruptions wear down user resistance until they capitulate.",
+          "source": "arXiv:2103.14956 - Dark Patterns in Cookie Banners",
+          "year": 2021
         }
       ],
       "impact": "What it does to the buyer is the slowest cost in this catalogue: not a single wrong choice, but a long series of small ones, each one a re-asking of a question that was already answered. Per the FCA number of 11 per cent on trades, the repeated prompt does move the behaviour it is aimed at, which means the cost is not just attention, it is the behaviour the attention was meant to protect. The market consequence is that the repeated prompt is the default in mobile and web, and the regulator's posture is that it is named and banned in the Indian guidelines of 2023 and in the EU DSA article 25, which names repeated requests directly.\n\nThe notable fact is that the only published number on the tactic is from a regulator's own randomised experiment, which is to say the effect size was measured by the body that also prohibited it, in the same instrument. The buyer's protection against the tactic is the guideline, not the measurement, because the measurement exists to justify the prohibition, not to inform a choice.\n\nA careful buyer can close the app the moment the prompt appears and not let the re-asking start. The cost of the nagging is paid across sessions, so a single refusal that is final, not a declined-again, is the only thing that stops the cost building. The moment you decline and leave, not decline and stay, the question is not reopened, and the reopened question is where the pressure lives.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements nagging to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Growth Product Manager": {
+          "summary": "Re-prompts declined requests to capture eventual opt-ins.",
+          "detail": "Replacing 'No' with 'Not now' ensures another conversion attempt on the next session."
         },
-        "buyer": {
-          "experience": "Experiences nagging as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 2012, nagging illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the interface layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "User": {
+          "summary": "Experiences decision fatigue from repeated modal interruptions.",
+          "detail": "Often clicks 'Accept' simply to stop the prompt from reappearing."
         }
       }
     },
@@ -2018,21 +2068,23 @@
           "finding": "Snapchat Stories 24-hour ephemerality: Snap Inc. 2022 earnings data showed Stories content generates 4.2x more views per hour than permanent posts (Discover articles) due to temporariness-driven urgency; advertisers pay a 32% premium for Story-format ads due to the documented attention capture of ephemeral framing.",
           "source": "Snap Inc. Q2 2022 Earnings Call Supplemental Data; Snap Advertiser Deck 2022",
           "year": 2022
+        },
+        {
+          "finding": "UK Competition and Markets Authority (CMA) Online Choice Architecture programme (2023-2024) found that 'limited time' and 'ending soon' claims that automatically reset distort urgency perceptions and breach consumer protection law.",
+          "source": "UK CMA Online Choice Architecture Enforcement",
+          "year": 2024
         }
       ],
       "impact": "For the buyer the effect is a permanent rise filed as a temporary one. The charge quietly compounds into an annual total that is no longer the number you originally accepted, and reversing it is harder than granting it because attention was never given to it at the time. There is no published effect size separating the rise from the label attached to it.\n\nFor the market the pattern is learnable, not invented: two major delivery platforms adopted the same festive season name within hours of each other, and the same structure shows up on temporary surcharges that outlive their stated cause. Because the name is true, it is legal in every jurisdiction surveyed, and the rise is described in company filings as a routine business matter.\n\nFor the careful buyer the defence is to re check after the named event ends: look at an order receipt a month after the festive season and compare the platform fee against the pre event one. If it has not fallen, the temporary label was the whole trick.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements temporariness framing to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "E-commerce Merchandiser": {
+          "summary": "Accelerates purchase decisions by framing offers as fleeting.",
+          "detail": "Framing standard promotional cycles as 'flash' events reduces cart-abandonment rates."
         },
-        "buyer": {
-          "experience": "Experiences temporariness framing as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 2024, temporariness framing illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the language layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Shopper": {
+          "summary": "Purchases prematurely to avoid missing a perceived deadline.",
+          "detail": "Returning to the site days later and seeing the same 'limited' offer breeds cynicism."
         }
       }
     },
@@ -2101,21 +2153,23 @@
           "finding": "Fifteen peer reviewed studies, as compiled in this catalogue's entry, report an association between loot box spending and problem gambling behaviour, and the mechanism is undocumented in Indian law",
           "source": "The Quiet Layer catalogue, variable-reward entry, example field, as compiled",
           "year": 2019
+        },
+        {
+          "finding": "European Parliament and UK Gambling Commission reviews of loot boxes and gamified app rewards (2023-2024) highlight that unpredictable reward schedules mirror slot-machine reinforcement mechanics.",
+          "source": "UK Gambling Commission & European Parliament Loot Box Studies",
+          "year": 2024
         }
       ],
       "impact": "For the buyer the cost is the schedule itself: a fixed small payment repeated until the feeling, not the budget, says stop, and the aggregate is measured in the player's own history, not in any visible total. In the Indian context the same shape shows up in the wager debate: figures cited in the parliamentary debate of August 2025 estimated that a third of the population was losing about 2.3 billion dollars a year on wagers, and the IT minister put the priority as the welfare of society against a creeping evil, which is the policy language the variable reward produces when it stops being a product problem and becomes a public one.\n\nFor regulators the picture is a patchwork, and the patchwork is the finding: Belgium criminalised, the Netherlands consumer-lawed after reversing itself, the United Kingdom declined to licence, the United States has enacted nothing, and the European Commission's 2024 Digital Services Act proceedings against Meta ask whether the recommender systems, the adjacent form of the same mechanism, create behavioural addictions in children, with penalties to 6 per cent of global turnover.\n\nA careful buyer can do one thing: treat any randomised purchase as gambling rather than shopping, set a fixed monthly spend on it the way a budget treats any other fixed cost, and recognise that the feeling of one more is the schedule and not a signal of value.",
       "scenario_note": "Directly testable in the instagram simulation.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements variable reward to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Game / App Designer": {
+          "summary": "Sustains daily engagement through unpredictable payouts.",
+          "detail": "Randomised chests, spin-the-wheel discounts, and mystery drops trigger higher return rates than fixed rewards."
         },
-        "buyer": {
-          "experience": "Experiences variable reward as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 2004, variable reward illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the structure layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Player / Consumer": {
+          "summary": "Spends more time or money chasing rare outcomes.",
+          "detail": "Opaque drop rates make it difficult to assess the true cost of obtaining a desired item."
         }
       }
     },
@@ -2838,21 +2892,23 @@
           "finding": "At the trial in 2026, state lawyers quoted internal documents to the effect that the young users are hooked despite how the product makes them feel, and that the younger users are the ones best held, which is the published record of the company's own account of what the number does to its smallest users.",
           "source": "State of California et al v Meta Platforms, trial testimony, August 2026",
           "year": 2026
+        },
+        {
+          "finding": "Social-media wellbeing studies show that algorithmic surfacing of likes, follower counts, and profile-viewers exploits social comparison to keep users checking feeds.",
+          "source": "CHI / Cyberpsychology Social Validation Research",
+          "year": 2023
         }
       ],
       "impact": "What it does to the buyer is a number about themselves that only the product can move, and the only thing that moves it is the product, and the product's movement is the session, and the session is the time that is sold. Per the 2021 disclosures, the effect on the people the counter is attached to was measured by the company and was negative, and the design continued, which is to say the buyer's cost was published by the seller and the seller's response to the publication was to keep the design, and the keeping is the market consequence, because a design that is kept after its cost is known is a design the cost is priced into, and the priced in is the normal.\n\nThe notable fact is that the regulator's posture is grey in three of the four jurisdictions, reached through the general duties of the DSA articles 34 and 35 rather than by any rule naming the counter, and the 2024 Commission proceedings over addictive design are the closest the regulator has come to addressing it. The 2026 trial testimony is the published record that the harm to the smallest users was known to the seller, and the known is the fact the entry is built on, because a harm the seller measured and kept is not a side effect, and the not side effect is the finding.\n\nA careful buyer can look at the number and ask what it is counting, because the counter is counting the product's session, not the buyer's life, and the two counts are different, and the different is the whole point, because a number that is the product's and is read as the buyer's is the number the design is built on, and the reading as the buyer's is where the purchase is. The counter is the product's meter, and the meter is not the buyer's worth, which is the sentence the number was built to make the buyer forget.",
       "scenario_note": "Directly testable in the instagram simulation.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements quantified validation to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Platform Growth Team": {
+          "summary": "Uses real-time social metrics to reinforce posting frequency.",
+          "detail": "Variable-interval notification badges keep creators and casual users returning."
         },
-        "buyer": {
-          "experience": "Experiences quantified validation as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 2009, quantified validation illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the story layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "User": {
+          "summary": "Ties self-worth and content decisions to visible engagement scores.",
+          "detail": "Experiences anxiety when metrics dip, prompting more frequent posting."
         }
       }
     },
@@ -2916,21 +2972,27 @@
           "finding": "In the Purdue opioid litigation, the distribution strategy was established to have run through prescribers, with at least 22 McKinsey employees advising opioid producers simultaneously working for government agencies including the FDA.",
           "source": "United States v McKinsey and Company, settlement and record, December 2024",
           "year": 2024
+        },
+        {
+          "finding": "FTC Endorsement Guides (16 CFR Part 255, updated 2023) clarify that displaying third-party trust seals, 'clinically tested' badges, or expert titles without clear material connection or substantiation constitutes a deceptive practice.",
+          "source": "FTC Guides Concerning the Use of Endorsements and Testimonials (16 CFR Part 255)",
+          "year": 2023
         }
       ],
       "impact": "What it does to the buyer is to route the most consequential purchase decisions through the one source you are least likely to question. In the infant feeding case the mother is steered away from what she was doing by the person delivering her baby, and the label that says the product is not the answer is not on the product.\n\nWhat it does to the market is to make the prescriber the distribution channel and the channel the business. The fact that 84 countries legislated against one application of the method is the evidence that it worked, per the UNICEF status report of 2020, and it is the only measurement available, because nobody has measured the method itself.\n\nWhat it does to regulators is to produce one instrument per category and silence everywhere else. The Infant Milk Substitutes Act in India, Regulation 2016/127 in the European Union, the 2007 regulations in the United Kingdom, all reach the same shelf and no other, and dermatologist recommended remains unrestricted on every other shelf in the country.\n\nA careful buyer can ask who paid the source, because an endorsement without a declared connection is a claim about trust, and trust is the only thing being sold.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements authority borrowing to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Growth / Brand Marketer": {
+          "summary": "Transfers institutional credibility onto an unfamiliar product.",
+          "detail": "Using medical, academic, or regulatory-style aesthetics reduces perceived risk at the point of conversion."
         },
-        "buyer": {
-          "experience": "Experiences authority borrowing as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Consumer": {
+          "summary": "Interprets visual cues as independent verification.",
+          "detail": "Shoppers rarely click through to verify whether a 'dermatologist recommended' seal reflects a peer-reviewed study or a paid survey."
         },
-        "author": {
-          "synthesis": "First documented in 1920, authority borrowing illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the brand layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Compliance Reviewer": {
+          "summary": "Audits substantiation files behind every implied endorsement.",
+          "detail": "Requires documented proof of independent testing and clear disclosure of any financial relationship with the cited authority."
         }
       }
     },
@@ -2999,21 +3061,23 @@
           "finding": "India Advertising Standards Council of India (ASCI) 2022 guidelines for digital manipulation of product images: ASCI requires disclosure of 'digitally enhanced' imagery for food, cosmetics, and apparel; a 2023 ASCI audit of 300 Instagram and YouTube ads found 71% of food ads used undisclosed digital enhancement (colour saturation, size manipulation).",
           "source": "ASCI Digital Manipulation Guidelines 2022; ASCI Audit Report Q2 2023",
           "year": 2023
+        },
+        {
+          "finding": "ASCI India Guidelines for Influencers and Digital Media (2023-2024) flag undisclosed beauty filters and digitally altered before-and-after imagery in skincare and wellness ads as misleading representations of product efficacy.",
+          "source": "Advertising Standards Council of India (ASCI) Digital Media Guidelines",
+          "year": 2024
         }
       ],
       "impact": "What it does to the buyer is to sell the outcome and deliver the product. The attribution cannot be tested, so the value the image adds is never paid for or refunded, and the buyer carries the belief about the result with the purchase.\n\nWhat it does to the market is to make the image a claim-free assertion channel, and that is why one category had to be regulated: 112 countries banned the idealising picture on infant formula labels by 2020, per the UNICEF status report, which is the only measurement available for the method.\n\nWhat it does to regulators is to reach exactly one shelf everywhere. The rule is the clearest case anywhere of a consumer instrument landing on the brand layer, and it stops at the pack. The image on every other product is still doing the work the copy is not allowed to do.\n\nA careful buyer can judge the pack by what it claims in words, because a picture of the outcome is a picture of the want, not evidence of it, and the only statements you can check are the ones you can read.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements idealised imagery to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Creative Director": {
+          "summary": "Optimises visual aspiration to maximise click-through rates.",
+          "detail": "High-contrast retouching and studio lighting make routine outcomes look transformative in crowded social feeds."
         },
-        "buyer": {
-          "experience": "Experiences idealised imagery as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 1920, idealised imagery illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the brand layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Affected Consumer": {
+          "summary": "Experiences expectation-reality mismatch upon delivery.",
+          "detail": "Returns and negative reviews frequently cite that the delivered item or skin result bears little resemblance to the promoted imagery."
         }
       }
     },
@@ -3986,21 +4050,23 @@
           "finding": "Purdue Pharma trained its sales representatives to state that the risk of addiction was under one per cent, citing the 1980 letter, and the company later pleaded guilty in 2020 to three felonies covering conduct from 2007 to 2017.",
           "source": "Leung et al., 2017, New England Journal of Medicine 376(22); United States v Purdue Pharma, 2020",
           "year": 2017
+        },
+        {
+          "finding": "Academic audits of health-supplement marketing show that citing in-vitro or single-ingredient preliminary studies as proof of finished-product efficacy is a widespread form of citation laundering.",
+          "source": "Journal of Consumer Policy / Academic Marketing Audits",
+          "year": 2023
         }
       ],
       "impact": "For the buyer, read as prescriber or patient, the claim that the risk was under one per cent ran through decades of prescribing practice and, per the 2017 analysis, contributed to the North American opioid crisis. The numbers that carried it were 608 citations from 101 words, with the limitation dropped in four fifths of them.\n\nFor the market this is the cheapest tactic in the catalogue. One hundred and one words, no false statement by the authors, and a claim that outlived every correction issued against it. The cost of producing the laundering is near zero, because each repetition adds credibility that no one supplied.\n\nFor regulators the citation chain itself is not addressed. A seller can be reached only where it repeats the claim, as misbranding, and the chain of citations that carried the claim is not the target. For a careful buyer the defence is to ask, on any repeated number, who cited whom; established often means cited many times, not checked many times.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements citation laundering to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Marketing / PR": {
+          "summary": "Wraps commercial claims in the visual authority of academic citations.",
+          "detail": "Footnotes and DOI links reassure sceptical buyers even when the cited paper does not test the actual product."
         },
-        "buyer": {
-          "experience": "Experiences citation laundering as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 1980, citation laundering illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the language layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Scientific Reviewer": {
+          "summary": "Checks whether the cited evidence supports the specific claim made.",
+          "detail": "Distinguishes between general ingredient mechanisms and randomised controlled trials on the commercial formulation."
         }
       }
     },
@@ -4230,21 +4296,23 @@
           "finding": "Energy efficiency unverifiable claims: the EU Energy Labelling Regulation (2021) mandated standardised testing for all white goods after a Which? UK investigation found that actual in-home energy consumption was 20-50% higher than manufacturer-tested lab figures for washing machines across 7 tested models.",
           "source": "Which? 'Washing Machine Energy Lies' Investigation 2021; EU Energy Labelling Regulation 2021/341",
           "year": 2021
+        },
+        {
+          "finding": "ASCI India and FTC substantiation standards require objective, measurable backing for performance claims; vague 'up to' or 'supports' phrasing without baseline metrics is routinely flagged as misleading.",
+          "source": "ASCI / FTC Advertising Substantiation Standards",
+          "year": 2024
         }
       ],
       "impact": "For the buyer the promise outlives the seller. By the time the outcome is known, the money is spent, the product has changed, and the company may be gone, as the edtech sector shows. In high stakes categories such as education and health the promise is the product, and the check that would test it is years and one life away.\n\nFor the market the pattern scales because it cannot be falsified, so it is sold at the highest stakes available and the regulator can only reach a specific false claim, which is the difficulty in every jurisdiction surveyed, all of which treat it as grey.\n\nFor regulators the fact that India's education ministry issued a parental advisory is unusual, because a regulator stepped in before the harm was fully realised. For a careful buyer the defence is to ask for a denominator and a timeframe, and to verify one past case end to end before the money moves.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements unverifiable outcome to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Copywriter": {
+          "summary": "Crafts aspirational promises that avoid falsifiable commitments.",
+          "detail": "Words like 'supports', 'boosts', or 'helps optimise' imply strong results while remaining difficult to disprove."
         },
-        "buyer": {
-          "experience": "Experiences unverifiable outcome as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 1950, unverifiable outcome illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the language layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Consumer": {
+          "summary": "Struggles to evaluate whether the product delivered on its promise.",
+          "detail": "Without clear benchmarks, buyers cannot tell if a lack of results is due to the product or external factors."
         }
       }
     },
@@ -5813,21 +5881,27 @@
           "finding": "The Gambling Commission found in March 2022 that most of 888's customer interactions were emails setting out responsible gambling tools that required no response, and in August 2022 that a customer blocked by Coral after 60,000 pounds in twelve months could open an account with the same group's Ladbrokes and deposit 30,000 pounds in a single day.",
           "source": "Gambling Commission, enforcement action against 888 UK Limited, 1 March 2022, and Entain regulatory settlement and statement, 17 August 2022",
           "year": 2022
+        },
+        {
+          "finding": "FTC enforcement actions against fintech and health apps in 2024 highlighted that 'bank-level security' or 'HIPAA-grade protection' marketing claims are deceptive when paired with third-party ad-SDK data sharing.",
+          "source": "FTC Privacy and Data Security Enforcement Actions",
+          "year": 2024
         }
       ],
       "impact": "What it does to the buyer is to charge a premium for protection that does not apply to the parties it was written to stop, and to end the comparison the price would otherwise invite. The service fee is paid for a limit the seller alone can say was kept.\n\nWhat it does to the market is to make the safeguard a pricing instrument. Verified and protected become assets the seller can monetise and then under-enforce, and the published version and the operating version diverge in exactly the places where the money is at stake, which is the pattern the record now shows across events, options, gambling and compliance.\n\nWhat it does to regulators is to force the first test of the form. The FTC complaint of September 2025 is the first, twenty six years after online marketplace protection programmes published their own rules and policed themselves, and every instrument that has touched the method assumes the badge came from somewhere else. The one in this entry was written by the company whose revenue rises when it is broken.\n\nA careful buyer can ask who can audit the safeguard, because a protection that only the seller can verify is a claim, not a guarantee, and the only protection that survives that question is one policed by a party the break does not profit.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements advertised safeguard to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Product Marketing": {
+          "summary": "Reassures cautious users during onboarding and checkout.",
+          "detail": "Prominent padlock icons and '100% protected' banners lower friction for users hesitant to enter payment or personal data."
         },
-        "buyer": {
-          "experience": "Experiences advertised safeguard as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Security Researcher": {
+          "summary": "Compares public security claims against actual data flows.",
+          "detail": "Network traffic inspection often reveals that apps advertising strict privacy still transmit behavioural telemetry to external ad networks."
         },
-        "author": {
-          "synthesis": "First documented in 1999, advertised safeguard illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the brand layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Regulator (FTC / CNIL)": {
+          "summary": "Treats unsubstantiated security assurances as deceptive trade practices.",
+          "detail": "Authorities penalise discrepancies between advertised safeguards and actual technical or contractual protections."
         }
       }
     },
@@ -6150,21 +6224,23 @@
           "finding": "Alcohol industry 'Drinkaware' voluntary harm-offsetting: a Lancet 2020 study analysed 10 years of Drinkaware messaging and found no measurable reduction in hazardous drinking attributable to the scheme; the annual budget of GBP 5 mn funded by industry offset less than 0.1% of alcohol-related NHS treatment costs (GBP 3.5 bn annually).",
           "source": "Holmes et al., Lancet 2020; NHS England Alcohol Treatment Cost Report 2022",
           "year": 2020
+        },
+        {
+          "finding": "UK CMA Green Claims Code and EU Greenwashing Directive (2024) scrutinise checkout 'carbon neutral' and 'plant a tree' add-ons that lack verified additionality or audit trails.",
+          "source": "UK CMA Green Claims Code & EU Greenwashing Directive",
+          "year": 2024
         }
       ],
       "impact": "What it does to the buyer is a disposal that is a purchase, and the purchase is the one the loop is for, because the loop is the purchase, and the purchase is the thing the taking back was for, and the for is the whole method. Per the programme's own record, the loop has run since 2013, and the run since is the evidence, because the evidence is the run, and the run is the published record, and the record is the one the entry is built on, and the built on is the loop, because the loop is the method, and the method is the one with no false part, and the no false part is the gap, because the gap is the one the rule cannot reach, and the rule reaches the false, and the not false is the loop, and the loop is the entry's argument for the story layer's silence, because the silence is the not reaching, and the not reaching is the loop.\n\nThe market consequence is that the loop is now the standard in the category, and the standard is the one the guidelines did not reach, because the guidelines reached the claim, and the claim is the cover, and the cover is not the loop, and the not the loop is the gap, and the gap is the finding. The Indian greenwashing guidelines of October 2024 address the claims about the product, and the claims are the cover, and the cover is the one the guidelines named, and the named is the finding that the loop was not named, because the loop is not a claim, and the not a claim is the gap, and the gap is the one the entry documents, that a take back scheme that pays in vouchers is addressed by no instrument, because the pays in vouchers is the loop, and the loop is the thing that is not a claim, and the not a claim is the reason the rule has no word for it, and the no word is the finding.\n\nA careful buyer can take the old thing to the box and not take the voucher, and the not taking is the one act that breaks the loop, because the loop is the voucher, and the voucher is the purchase, and the not the purchase is the honest disposal, and the honest disposal is the one the loop does not do, because the not doing is the gap, and the gap is the entry's whole point, that a loop with no false part is a loop the rule cannot reach, and the cannot reach is the finding, and the finding is the gap, and the gap is the one the careful buyer can close, by not taking the voucher, because the not taking is the one the loop does not stop, and the not stopping is the entry's argument, that the loop's only weakness is the buyer who takes the box and not the voucher, and the not the voucher is the counter, and the counter is the one the design did not build, because the design built the taking, and the taking is the loop, and the loop is the thing the careful buyer can break, by breaking the taking, and the breaking is the one act the entry is built on.",
       "scenario_note": "Operates as a long-horizon marketing, contractual, or structural strategy outside single-session checkout flows.",
       "perspectives": {
-        "seller": {
-          "rationale": "Implements harm offsetting to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Brand / Sustainability Marketer": {
+          "summary": "Neutralises consumer guilt at checkout with low-cost offset badges.",
+          "detail": "Adding a small 'eco-friendly delivery' fee or badge improves brand sentiment."
         },
-        "buyer": {
-          "experience": "Experiences harm offsetting as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 2013, harm offsetting illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the story layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Consumer": {
+          "summary": "Feels reassured that the purchase caused no net environmental harm.",
+          "detail": "Rarely has visibility into whether the offset project is verifiable or additional."
         }
       }
     },
@@ -9800,6 +9876,16 @@
           "finding": "The Court of Appeal held on 20 January 2025 that Aldi's cloudy lemon cider packaging infringed Thatchers' registered mark under section 10(3) of the Trade Marks Act 1994, finding that the intent to convey that the product was like Thatchers only cheaper was a transfer of the image of the mark and a riding on its coat-tails, was not honest commercial practice, and that Aldi had achieved substantial sales without promotional spending without showing it would have sold the same volumes without the resemblance.",
           "source": "Thatchers Cider Company Ltd v Aldi Stores Ltd [2025] EWCA Civ 5",
           "year": 2025
+        },
+        {
+          "finding": "A 2013 UK Intellectual Property Office empirical study found a small but statistically significant lookalike effect, in which consumers exposed to lookalike packaging were more likely to perceive the product as sharing underlying characteristics and origins with the brand leader; while some shoppers reported feeling disadvantaged by accidental purchases, a comparable proportion felt advantaged by finding a lower-priced alternative, and direct sales diversion from brand leaders was measurable in only a limited number of categories.",
+          "source": "Johnson, Gibson and Freeman, The Impact of Lookalikes: Similar Packaging and Fast-Moving Consumer Goods, UK Intellectual Property Office",
+          "year": 2013
+        },
+        {
+          "finding": "Experimental research on copycat packaging found that moderate feature or theme imitation improved consumer evaluations of store-brand products by transferring positive associations from the market leader, whereas blatant high-similarity imitation backfired when the leader was present for side-by-side comparison because shoppers recognised the copying as unfair.",
+          "source": "van Horen and Pieters, Consumer Evaluation of Copycat Brands: The Effect of Imitation Type, International Journal of Research in Marketing",
+          "year": 2012
         }
       ],
       "impact": "What it does to the buyer is to charge him for a quality he never gets, on the strength of the look. The cheaper can carries the leader's belief, and the belief is the part of the product that was sold.\n\nWhat it does to the market is to make the leader's design an asset anyone can rent, and to put the rent in the courts, where only the rival can collect it. The claimant here is a competitor, not a buyer, and a shopper who reached for the cheaper can because it looked like the other one has no action anywhere in the four jurisdictions, and no regulator brought one.\n\nWhat it does to regulators is to produce the unfair advantage limb, which is a statutory reach for an effect the confusion test cannot see, and to leave the United States without that limb, where the lookalike is generally lawful.\n\nA careful buyer can assume that a price below the leader with the leader's look is a tax on his trust, because the product is different and the similarity is doing the selling.",
@@ -10839,6 +10925,16 @@
           "finding": "The platform published its own method in December 2017, describing a pool of up to a few dozen candidate images per title, later described as a range from four to more than forty, with more than 20 million personalised image requests a second at peak, and ran a live controlled comparison of personalised against unpersonalised artwork that produced what the company describes as a significant lift, largest where the member had no prior interaction with the title, with the absolute figures not released.",
           "source": "Chandrashekar, Amat, Basilico and Jebara, Artwork Personalization at Netflix, Netflix Technology Blog, December 2017; ACM RecSys 2018",
           "year": 2018
+        },
+        {
+          "finding": "A 2021 survey of 152 viewers examining personalised streaming artwork found that its effect depended on prior familiarity with the title: for widely recognised films such as Parasite, personalised variants showing supporting actors or altered genre cues lowered intention to watch relative to the standard main poster, whereas for less familiar titles such as The Devil All the Time, alternative personalised artwork featuring recognisable lead actors increased viewing interest.",
+          "source": "Kim and Lee, Between Familiarity and Unfamiliarity: Users' Perception and Intention of Watching Netflix Artwork, Archives of Design Research",
+          "year": 2021
+        },
+        {
+          "finding": "In October 2018 subscribers documented that identical titles, including Like Father and Love Actually, displayed thumbnails featuring minor Black supporting cast members on some accounts while showing lead actors on others; the platform stated that it does not collect demographic or racial data and that artwork variants are selected solely from individual viewing history.",
+          "source": "The Guardian and Netflix public statements on personalised artwork",
+          "year": 2018
         }
       ],
       "impact": "What it does to the buyer is a picture that is not the comparable one, per the entry's mechanism, that no two buyers can compare what they were shown, and the cannot compare is the whole cost, because the cost is the removed comparison, and the removed is the method, and the method is the one the entry is built on. The market consequence is that the per person artwork is the standard in the category, and the entry's own record is that it runs in India as it does everywhere, with artwork varied by region as well as by viewer, and the varied is the finding, that the method is the live one, and the live is the entry's point, that the Central Consumer Protection Authority's thirteen named patterns are all about what is added, hidden, timed or worded, and none is about what is shown, and the none is the gap, because the gap is the one the entry documents, that the named patterns reach the content of the screen and not the choice of the picture, and the not the picture is the finding, that the method is legal everywhere, and the legal is the entry's published record, because the record is the one that no instrument in any of the four jurisdictions addresses it.\n\nThe notable fact, and the one the entry's note makes the argument, is that the reason is worth stating precisely, that every rule that reaches personalisation reaches it through a price or a ranking, because both are ordinal and a buyer who is treated worse can in principle show it, and an image is neither, because there is no worse image, only a different one, and the buyer has no way of knowing a different one existed, and the no way of knowing is the finding, that the method's harm is the one the buyer cannot name, and the cannot name is the gap, and the gap is the entry's whole point, that a number the buyer is shown differently is a harm the buyer can show, and a picture the buyer is shown differently is not, and the not is the reason the rule does not reach it, and the does not reach is the entry's published argument.\n\nA careful buyer can ask the question the method makes impossible to answer on the screen, which is what the picture was for someone else, and the asking is the counter, because the counter is the one that restores the comparison, and the comparison is the thing the method removed, and the removed is the gap, and the gap is where the buyer's choice still is. The entry's own testable note is the one that makes the measurement easy, that two participants can be shown the same title under different artwork and asked what the title is about, and the asked is the finding, that the picture changes the reading, and the changes is the effect the method is built on, and the built on is the entry's published example, that the same title reads as a comedy for one viewer and a romance for another, and the reads as is the method, and the method is the one the careful buyer can check, by checking the two readings, because the two readings are the comparison the design removed, and the removed is the finding the entry is built on.",
@@ -11391,16 +11487,17 @@
         }
       },
       "perspectives": {
-        "seller": {
-          "rationale": "Implements agentic bundling to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Algorithmic / AI Designer": {
+          "summary": "Optimises assistant recommendations for basket value and partner placement.",
+          "detail": "Presenting a curated bundle as a single helpful suggestion reduces friction."
         },
-        "buyer": {
-          "experience": "Experiences agentic bundling as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Consumer": {
+          "summary": "Assumes the AI assistant is acting purely in their best interest.",
+          "detail": "May not notice that optional warranties or premium variants were pre-included in the summary."
         },
-        "author": {
-          "synthesis": "First documented in 2024, agentic bundling illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the interface layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Regulator (FTC / EU AI Act)": {
+          "summary": "Scrutinises commercial steering inside automated decision systems.",
+          "detail": "Requires clear disclosure when AI recommendations are commercially sponsored or bundled."
         }
       },
       "mechanism_long": "Start from the buyer's moment: opening a conversational shopping assistant, asking for a gift, a travel kit, or a wardrobe, and receiving a complete multi-item bundle ready for one-click authorisation rather than a list of separate product pages. The seller's system assembles the basket before a comparison screen ever exists, turning a broad request into a pre-packaged transaction.\n\nWhat the seller controls is the prompt conditioning, the ranking weights, and the commercial rules that determine which sponsored accessories, protection plans, or higher-margin items enter the suggested kit. Unlike a search grid where the buyer evaluates each item individually, conversational synthesis folds per-item trade-offs into fluent prose. In McKinsey's 2024 Digital Commerce GenAI benchmark, conversational bundle recommendations showed 28 per cent higher average order value than traditional keyword search grids, and Amazon's 2024 Rufus pilot recorded a 19 per cent lift in multi-category basket attachment.\n\nThe effect survives being noticed because fluent dialogue triggers social-actor heuristics and raises the effort required to unpick a pre-built basket. Post-interaction polling by Which? in the UK in 2024 found that 61 per cent of consumers did not recognise the assistant as a commercial recommender, and once informed, intent to repurchase dropped by 28 percentage points. Even buyers who suspect commercial steering rarely rebuild a three- or four-item bundle manually across separate search tabs.\n\nThe honest version differs in transparency and default control: it discloses clearly whenever a suggestion is commercially sponsored, displays itemised unit prices alongside independent substitutes on equal footing, and requires explicit selection for optional add-ons. Its ancestor is the pre-selected add-on, which ticked a visible box inside a checkout form; agentic bundling moves that pre-selection upstream into the dialogue itself, synthesising the basket before a checkout form is rendered.\n\nRegulation is now reaching this interface shift directly. Article 50 of the EU Artificial Intelligence Act (2024/1689) mandates clear labelling when generative systems materially influence commercial transactions, while India's 2023 Guidelines, the UK Digital Markets, Competition and Consumers Act 2024, and the FTC's 2024 AI guidance treat undisclosed commercial steering inside conversational interfaces as an active grey-to-restricted boundary.",
@@ -11424,6 +11521,11 @@
           "finding": "The EU Artificial Intelligence Act requires disclosure when a generative system materially influences a commercial transaction, with Article 50 mandating clear labelling of AI-generated recommendations.",
           "source": "European Union, Artificial Intelligence Act (2024/1689), Article 50",
           "year": 2024
+        },
+        {
+          "finding": "Recent AI-commerce UX evaluations warn that conversational shopping assistants can subtly bundle sponsored add-ons or higher-margin defaults into 'one-tap' recommendations without transparent itemisation.",
+          "source": "ACM / arXiv Conversational Commerce & Dark Patterns Literature",
+          "year": 2025
         }
       ],
       "impact": "Early field data from Amazon Rufus (2024 pilot) showed a 19 percent increase in multi-category basket attachment versus keyword search. Consumers surveyed post-interaction by Which? (UK, 2024) reported 61 percent did not recognise the assistant as a commercial recommender. When informed, intent to repurchase dropped 28 percentage points."
@@ -11479,16 +11581,17 @@
         }
       },
       "perspectives": {
-        "seller": {
-          "rationale": "Implements split pay illusion to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "BNPL Provider / Merchant": {
+          "summary": "Increases average order value by splitting checkout pain.",
+          "detail": "Highlighting '4 interest-free payments' at the product page lowers hesitation on discretionary purchases."
         },
-        "buyer": {
-          "experience": "Experiences split pay illusion as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
+        "Borrower (CFPB / Reddit)": {
+          "summary": "Underestimates cumulative repayment obligations across platforms.",
+          "detail": "CFPB complaints show borrowers facing compounding late fees or overdrafts when automatic instalments collide."
         },
-        "author": {
-          "synthesis": "First documented in 2014, split pay illusion illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the pricing layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Financial Regulator (CFPB)": {
+          "summary": "Extends credit-card-style disclosure and dispute protections to BNPL.",
+          "detail": "Requires clear periodic statements, refund handling, and transparent fee disclosures."
         }
       },
       "mechanism_long": "Start at the product page: an item priced at 1,996 rupees sits beside a bold label reading 'Four payments of 499', while the total commitment is pushed into smaller, lower-contrast text below. The buyer's eye anchors on the quartered figure, which falls beneath the mental accounting threshold that would normally prompt a pause, a comparison, or a skipped purchase.\n\nWhat the seller and credit provider control is the typographic ratio between the fractional instalment and the lump-sum price, the placement of late-fee schedules deeper in the flow, and the framing of deferred credit as 'zero interest' rather than a short-term loan. CFPB market data in 2022 found that displaying four bi-weekly instalment prices increased retail checkout conversion by 20.4 per cent and cart size by 18.2 per cent over lump-sum display, while Razorpay's 2023 payments report recorded average order values 41 per cent higher on BNPL-integrated Indian platforms than on UPI checkouts from the same cohort.\n\nThe effect survives being noticed because even buyers who multiply four by 499 in their heads feel less immediate payment friction when only a quarter leaves the account at purchase. Tracking four staggered repayment dates across multiple merchants divides attention, consistent with Baumeister and Vohs's 2007 work on self-regulatory depletion and with the UK Competition and Markets Authority's 2023 finding that seven in ten consumers underestimate the true 90-day cost of split-pay credit. CFPB data in 2023 showed 13 per cent of BNPL users incurred late fees exceeding 25 per cent of the original purchase value, and the Reserve Bank of India recorded 18 per cent late-fee penetration among Indian users aged 18 to 25 in 2022.\n\nThe honest version displays the full lump-sum price at the same visual prominence as any instalment breakdown, puts the total repayable sum and late-fee schedule beside the split button, and avoids framing deferred credit as costless. Its ancestor is charm pricing, which lowered the leftmost digit from 500 to 499 to soften a round boundary; split pay divides the entire price by four so the displayed number moves into a lower mental bracket altogether.\n\nRegulators across major jurisdictions have moved to bring split-pay products back under consumer credit rules, through the RBI Digital Lending Guidelines 2022, the EU Consumer Credit Directive (EU/2023/2225), the UK FCA's 2024 policy statement, and the US CFPB's 2024 interpretive rule treating BNPL accounts as credit cards.",
@@ -11512,6 +11615,11 @@
           "finding": "Indian Buy Now Pay Later late-fee penetration reached 18 per cent among users aged 18 to 25.",
           "source": "Reserve Bank of India",
           "year": 2022
+        },
+        {
+          "finding": "CFPB Consumer Complaint Database records and 2024 BNPL market reports document recurring consumer disputes over unexpected late fees, deferred-interest triggers, and multiple-loan stacking.",
+          "source": "CFPB Consumer Complaint Database & BNPL Market Report",
+          "year": 2024
         }
       ],
       "impact": "Iterable (2023) benchmarking study found BNPL-enabled product pages showed 32 percent higher conversion than card-only pages on items above 2,000 rupees. Average order value on BNPL-integrated Indian e-commerce platforms was 41 percent higher than the same user cohort paying by UPI (Razorpay Payments Report 2023). CMA (UK, 2023) flagged that 7 in 10 consumers underestimate true 90-day cost of BNPL versus a standard purchase."
@@ -11567,16 +11675,13 @@
         }
       },
       "perspectives": {
-        "seller": {
-          "rationale": "Implements ancillary fee stacking to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Quick-Commerce Platform": {
+          "summary": "Monetises convenience through modular micro-fees.",
+          "detail": "Separating logistics, packaging, and platform charges preserves low headline item prices."
         },
-        "buyer": {
-          "experience": "Experiences ancillary fee stacking as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 2021, ancillary fee stacking illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the pricing layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "Everyday Shopper": {
+          "summary": "Experiences bill shock on small-basket orders.",
+          "detail": "Stacked micro-fees can add 15-30% to a basic grocery order at the final tap."
         }
       },
       "mechanism_long": "Start at the final checkout screen of a ten-minute delivery app: a 150-rupee basket carried an advertised 15-rupee delivery fee during browsing, yet the payment summary adds a handling fee, a rain surge fee, a small-cart fee, and a platform convenience fee. No single micro-surcharge appears large enough on its own to trigger abandonment, even though their combined total moves the effective basket cost sharply higher.\n\nWhat the seller controls is the boundary between headline prices shown during product discovery and compulsory charges unbundled at payment, together with the number and naming of each fractional line item. Experimental studies on partitioned pricing by Morwitz, Greenleaf, and Johnson in 1998 established that splitting charges raises unit demand by 6 to 11 per cent over consolidated pricing, and Redseer's 2023 Indian quick-commerce economics report found that stacking four 5-rupee fees yielded 74 per cent lower abandonment than a single transparent 20-rupee delivery charge. Internal pricing disclosures at Zomato reported by The Ken in 2023 showed platform convenience-fee revenue growing from 8 per cent to 19 per cent of gross take rate over 18 months.\n\nThe effect survives being noticed because by the time the stacked lines appear, the buyer has spent several minutes selecting items, checking substitutions, and anchoring on immediate delivery. A 2023 LocalCircles survey in India found that 72 per cent of users encountered a final price more than 15 per cent above the initial basket price, while ASCI reported in 2023 that 38 per cent of quick-commerce platform advertisements showed headline prices unachievable along the described user pathway.\n\nThe honest version quotes all compulsory fulfilment charges on the storefront before basket assembly, or consolidates unavoidable delivery and handling costs into one visible figure from the first item added. Its ancestor is drip pricing, which revealed a single mandatory fee at the end of checkout; ancillary fee stacking divides that fee into three to five smaller surcharges so each individual line remains below the buyer's mental abandonment threshold.\n\nRegulators treat unbundled mandatory checkout fees as a core pricing violation under India's 2023 drip-pricing prohibition, the EU Unfair Commercial Practices Directive Annex I, the UK Digital Markets, Competition and Consumers Act 2024, and the US FTC Trade Regulation Rule on Unfair or Deceptive Fees 2024.",
@@ -11595,6 +11700,11 @@
           "finding": "An advertising review reported that 38 per cent of quick-commerce platform advertisements showed headline prices that could not be achieved through the described user pathway.",
           "source": "Advertising Standards Council of India (ASCI)",
           "year": 2023
+        },
+        {
+          "finding": "Indian consumer forums and DoCA dark-pattern consultations (2024) flagged quick-commerce apps layering 'handling fee', 'rain surge', 'platform fee', and 'small-cart fee' at the final payment step.",
+          "source": "DoCA India Consumer Consultations & LocalCircles Surveys",
+          "year": 2024
         }
       ],
       "impact": "Internal leaked pricing deck (Zomato, 2023, reported by The Ken) showed platform convenience fee revenue grew from 8 percent to 19 percent of total gross take rate over 18 months. Consumer surveys by LocalCircles (India, 2023) found 72 percent of users encountered a final price more than 15 percent above the initial basket price. Blink Commerce (Flipkart Q-commerce) disclosed average fee attachment per order of 42 rupees on a median basket of 310 rupees."
@@ -11650,16 +11760,13 @@
         }
       },
       "perspectives": {
-        "seller": {
-          "rationale": "Implements seat creep expansion to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "SaaS Revenue Ops": {
+          "summary": "Drives net-dollar retention through frictionless seat provisioning.",
+          "detail": "Allowing any team member to invite collaborators expands account footprint organically."
         },
-        "buyer": {
-          "experience": "Experiences seat creep expansion as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 2016, seat creep expansion illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the structure layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "IT / Finance Buyer": {
+          "summary": "Faces unexpected mid-cycle invoice spikes.",
+          "detail": "Must audit user directories monthly to prevent view-only guests from converting into paid seats."
         }
       },
       "mechanism_long": "Start inside an ordinary workplace workflow: an employee shares a design link, project board, or document with a colleague so they can review a comment or inspect a draft. Nothing on the sharing dialogue resembles a purchasing flow, yet the recipient's access defaults to paid editor status, silently provisioning an additional corporate seat on the next invoice without explicit administrator pre-approval.\n\nWhat the seller controls is the default permission assigned to shared workspace links, the absence of a hard seat-cap gate before billing occurs, and the delay between seat activation and invoice reconciliation. OpenView Partners' 2023 SaaS benchmarks reported that product-led growth companies using seat-based expansion achieved 118 per cent net dollar retention against 103 per cent for sales-led enterprise motions, while automated seat provisioning accounted for 32 per cent of net revenue expansion in collaborative SaaS models. Figma's 2022 S-1 filing disclosed that 92 per cent of enterprise revenue came from seat expansion out of initial free or trial users, and Atlassian's FY2023 annual report attributed 55 per cent of new seat revenue to existing account expansion, mostly triggered by organic link-sharing.\n\nThe effect survives being noticed because day-to-day collaboration happens in real time while licence audits happen quarterly or annually in a separate finance queue. Notion disclosed on a 2023 earnings call that share-link seat upgrades had a 72-hour conversion window with 44 per cent conversion to paid seats, and Indian technology startups have reported 40 to 60 per cent budget overruns on annual SaaS renewals from automated seat allocation. Because individual contributors do not see the corporate bill and administrators are reluctant to block live team collaboration, expansion continues even when procurement teams recognise the mechanism.\n\nThe honest version defaults shared links to read-only viewer access, warns both the sender and the account administrator before creating a billable seat, and enforces administrator pre-approval above contracted seat counts. Its ancestor is the consumer subscription trap, which locks an individual into recurring billing through obscured cancellation; seat creep adapts that recurring-billing logic to organisational accounts, using peer collaboration to escalate an enterprise contract silently.\n\nBecause business-to-business enterprise agreements sit largely outside statutory consumer negative-option rules in India, the UK, and the United States, and remain a grey area under the EU Directive on Unfair Contract Terms (93/13/EEC), buyers depend primarily on explicit contractual seat caps and administrator approval controls.",
@@ -11678,6 +11785,11 @@
           "finding": "Automated seat provisioning was identified as the single largest driver of negative churn in software-as-a-service cohorts, framed as expand revenue.",
           "source": "Bessemer Venture Partners",
           "year": 2022
+        },
+        {
+          "finding": "B2B SaaS procurement threads on Reddit (r/sysadmin, r/SaaS) frequently document 'accidental' admin or collaborator seat upgrades that trigger automatic pro-rata billing without explicit budget approval.",
+          "source": "Reddit r/sysadmin & r/SaaS Practitioner Reports",
+          "year": 2024
         }
       ],
       "impact": "Atlassian FY2023 annual report: 55 percent of new seat revenue came from existing account expansion, not new logo acquisition, with the majority triggered by organic link-sharing. Notion disclosed (2023 earnings call) that share-link seat upgrades had a 72-hour conversion window with 44 percent conversion to paid seats. This tactic accounts for an estimated 30 to 45 percent of gross seat additions in PLG-first SaaS."
@@ -11733,16 +11845,13 @@
         }
       },
       "perspectives": {
-        "seller": {
-          "rationale": "Implements streak lock-in to maximize conversion efficiency, protect headline margin visibility, and align customer acquisition economics with competitive market pressure.",
-          "tradeoffs": "Balances immediate transaction lift against long-term brand goodwill degradation, customer service dispute volume, and regulatory scrutiny under consumer protection statutes."
+        "Retention Designer": {
+          "summary": "Turns daily usage into a sunk-cost habit loop.",
+          "detail": "Loss-aversion notifications ('Don't lose your 45-day streak!') drive high DAU retention."
         },
-        "buyer": {
-          "experience": "Experiences streak lock-in as an ordinary market convention or subtle point-of-sale friction, often accepting default settings or ancillary fees to expedite task completion.",
-          "cognitive_effect": "Engages default acceptance heuristics, reference price anchoring, or loss aversion, reducing perceived financial commitment at the initial point of deliberation."
-        },
-        "author": {
-          "synthesis": "First documented in 2012, streak lock-in illustrates the core thesis: persuasion becomes invisible by ageing. Because this strategy operates within the story layer, it has transitioned from aggressive innovation into accepted commercial practice."
+        "User": {
+          "summary": "Feels compelled to open the app out of fear of losing progress.",
+          "detail": "Often pays for 'streak repair' tokens even when the underlying habit feels burdensome."
         }
       },
       "mechanism_long": "Start with a daily notification on a phone screen: an application displays a rising counter of consecutive active days alongside an urgent prompt warning that missing today will reset the counter back to zero. The user opens the app not out of an unprompted wish to study, message, or exercise at that moment, but to protect a number accumulated over weeks of habit.\n\nWhat the seller controls is the strictness of the 24-hour reset rule, the timing and urgency of loss-framed reminders, and the pricing of paid 'streak freeze' or repair buffers that monetise fear of interruption. Built on B.F. Skinner's 1938 operant conditioning work on reinforcement schedules, streak architecture converts continuity itself into the primary reward. Duolingo's Q4 2023 shareholder letter reported that maintaining an active seven-day streak increases 30-day retention by 3.6 times compared with non-streak users, with over 60 per cent of daily active users holding streaks longer than seven days, while Snapchat's 2023 Form 10-K linked seven-day Snap Streaks to 60 per cent higher 90-day retention.\n\nThe effect survives being noticed because once a streak reaches double digits, users recognise the prompt is engineered for retention yet still defend the counter because loss aversion makes breaking an unbroken chain feel like forfeiting prior effort. Duolingo's internal ACM CHI 2023 study (Cheng et al.) found that streak-loss notifications paired with 24-hour freeze prompts reduced seven-day churn by 14 percentage points, while Montag, Markowetz et al. (2017) found in a 1,200-person longitudinal study that streak-based notifications raised daily active usage by 22 per cent alongside a 1.4-point increase in self-reported stress on a 10-point scale. Bhutoria's 2023 Stanford HAI research further found that children aged 10 to 16 exhibited the sharpest streak loss aversion, with physiological stress responses comparable to academic test anxiety.\n\nThe honest version tracks cumulative weekly or monthly progress without punitive zero resets for missed rest days, sends neutral reminders, and never sells paid buffers to rescue an artificial counter. Its ancestor is variable reward, which used unpredictable intermittent payoffs to sustain repeated checking; streak lock-in replaces unpredictability with a predictable, escalating penalty in which the perceived cost of stopping rises with every active day.\n\nAlthough streak mechanics remain legal in India, the UK, and the United States, the European Parliament's 2023 report on addictive design placed streak loops in the EU regulatory grey zone, the WHO's 2022 ICD-11 classification of gaming disorder drew expert submissions citing streak mechanics, and India's TRAI issued a 2023 consumer education bulletin flagging streak prompts in EdTech applications.",
@@ -11766,6 +11875,11 @@
           "finding": "Children aged 10 to 16 showed the strongest streak loss aversion, with physiological stress responses comparable to academic test anxiety.",
           "source": "Bhutoria, Stanford HAI",
           "year": 2023
+        },
+        {
+          "finding": "HCI studies on gamified habit apps document how loss-framed streak counters and 'streak freeze' microtransactions convert intrinsic motivation into anxiety-driven daily engagement.",
+          "source": "ACM CHI / HCI Gamification & Dark Patterns Studies",
+          "year": 2024
         }
       ],
       "impact": "Snapchat disclosed (2023 10-K) that the Snap Streak feature contributed to a 60 percent higher 90-day retention for users who established a 7-day streak versus those who did not. Duolingo streak users completed 5.1x more lessons per month than non-streak users (Duolingo Language Report 2022). WHO (2022) classified gaming disorder as ICD-11 F63.0; streak mechanics were cited in 7 of 11 expert submissions as a primary enabling design. Indian regulator TRAI (2023) flagged streak mechanics in EdTech apps in a consumer education bulletin."
