@@ -62,7 +62,8 @@ window.SimEngine = (function () {
       scenario: cfg.scenario, pid: null, condition: null, startedAt: null,
       screen: 0, events: [], screenEntry: {}, firstClick: {},
       satisfaction: null, freeRecall: "", reported: {},
-      feltFrustrated: null, confused: null, clarificationsShown: 0
+      feltFrustrated: null, confused: null, clarificationsShown: 0,
+      confidenceRating: null, regretFlag: null
     };
     if (cfg.init) cfg.init(S);
 
@@ -318,6 +319,19 @@ window.SimEngine = (function () {
         + '<button type="button" data-frust="no">No</button>'
         + '<button type="button" data-frust="a_little">A little</button>'
         + '<button type="button" data-frust="yes">Yes</button></div></div>'
+        + '<div style="margin:14px 0 18px">'
+        + '<p style="font-size:14px;margin-bottom:8px">How confident are you in your choices? (Optional)</p>'
+        + '<div class="scale" id="conf_fb">'
+        + '<button type="button" data-conf="1">1 Not at all</button>'
+        + '<button type="button" data-conf="2">2</button>'
+        + '<button type="button" data-conf="3">3</button>'
+        + '<button type="button" data-conf="4">4</button>'
+        + '<button type="button" data-conf="5">5 Very</button></div></div>'
+        + '<div style="margin:14px 0 18px">'
+        + '<p style="font-size:14px;margin-bottom:8px">Would you change anything if you did it again? (Optional)</p>'
+        + '<div class="scale" id="regret_fb">'
+        + '<button type="button" data-regret="no">No</button>'
+        + '<button type="button" data-regret="yes">Yes</button></div></div>'
         + '<button class="go" id="s1" disabled>Next</button></div></div>');
       bind("#sat button", function (ev) {
         S.satisfaction = parseInt(ev.currentTarget.getAttribute("data-v"), 10);
@@ -335,6 +349,24 @@ window.SimEngine = (function () {
         for (var i = 0; i < all.length; i++) all[i].classList.remove("on");
         ev.currentTarget.classList.add("on");
         log("answer", "frustration_feedback", val);
+      });
+      bind("#conf_fb button", function (ev) {
+        var val = parseInt(ev.currentTarget.getAttribute("data-conf"), 10);
+        if (!isNaN(val) && val >= 1 && val <= 5) {
+          S.confidenceRating = val;
+          var all = app.querySelectorAll("#conf_fb button");
+          for (var i = 0; i < all.length; i++) all[i].classList.remove("on");
+          ev.currentTarget.classList.add("on");
+          log("answer", "confidence_rating", val);
+        }
+      });
+      bind("#regret_fb button", function (ev) {
+        var val = ev.currentTarget.getAttribute("data-regret");
+        S.regretFlag = (val === "yes");
+        var all = app.querySelectorAll("#regret_fb button");
+        for (var i = 0; i < all.length; i++) all[i].classList.remove("on");
+        ev.currentTarget.classList.add("on");
+        log("answer", "regret_flag", S.regretFlag);
       });
       bind("#s1", qRecall);
     }
@@ -479,6 +511,13 @@ window.SimEngine = (function () {
       rec.feltFrustrated = S.feltFrustrated;
       rec.confused = S.confused;
       rec.clarificationsShown = S.clarificationsShown || 0;
+      rec.confidenceRating = (typeof S.confidenceRating === "number" && S.confidenceRating >= 1 && S.confidenceRating <= 5)
+        ? Math.round(S.confidenceRating)
+        : null;
+      rec.regretFlag = (typeof S.regretFlag === "boolean") ? S.regretFlag : null;
+      rec.tortuosity = 0;
+      rec.scrollBacks = 0;
+      rec.exitIntents = 0;
       rec.frustrationScore = 0;
       rec.frustrationTriggers = [];
       rec.frustration = null;
@@ -490,6 +529,9 @@ window.SimEngine = (function () {
           rec.secondTicks = snap.secondTicks || [];
           rec.elementDwellMs = snap.elementDwellMs || {};
           rec.battery = snap.battery || null;
+          rec.tortuosity = typeof snap.tortuosity === "number" ? snap.tortuosity : 0;
+          rec.scrollBacks = typeof snap.scrollBacks === "number" ? snap.scrollBacks : 0;
+          rec.exitIntents = typeof snap.exitIntents === "number" ? snap.exitIntents : 0;
           rec.frustrationScore = typeof snap.frustrationScore === "number" ? snap.frustrationScore : 0;
           rec.frustrationTriggers = Array.isArray(snap.frustrationTriggers) ? snap.frustrationTriggers : [];
           rec.frustration = snap.frustration || null;
@@ -547,7 +589,12 @@ window.SimEngine = (function () {
         frustrationTriggers: rec.frustrationTriggers || [],
         feltFrustrated: rec.feltFrustrated,
         confused: rec.confused,
-        clarificationsShown: rec.clarificationsShown || 0
+        clarificationsShown: rec.clarificationsShown || 0,
+        confidenceRating: rec.confidenceRating,
+        regretFlag: rec.regretFlag,
+        tortuosity: rec.tortuosity || 0,
+        scrollBacks: rec.scrollBacks || 0,
+        exitIntents: rec.exitIntents || 0
       };
       try {
         fetch(url, {

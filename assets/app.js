@@ -79,7 +79,30 @@
      theme & display preferences. Pre-applied in index.html, synced here.
   ------------------------------------------------------------------ */
   var THEME_KEY = "pp_theme";
+  var PREF_CHANNEL = null;
+  try {
+    if (typeof BroadcastChannel !== "undefined") PREF_CHANNEL = new BroadcastChannel("ql_prefs");
+  } catch (e) {}
+  var _applyingRemotePref = false;
+  function broadcastPref(key, val) {
+    if (_applyingRemotePref || !PREF_CHANNEL) return;
+    try { PREF_CHANNEL.postMessage({ type: "prefs_sync", key: key, value: val }); } catch (e) {}
+  }
+
+  function currentSurface() {
+    try {
+      var s = localStorage.getItem("pp_surface");
+      if (s === "warm" || s === "daylight" || s === "slate" || s === "midnight" || s === "system") return s;
+      var th = localStorage.getItem(THEME_KEY) || localStorage.getItem("quietlayer-theme") || "system";
+      if (th === "light") return "warm";
+      if (th === "dark") return "slate";
+    } catch (e) {}
+    return "system";
+  }
   function currentThemeSetting() {
+    var surf = currentSurface();
+    if (surf === "warm" || surf === "daylight") return "light";
+    if (surf === "slate" || surf === "midnight") return "dark";
     var saved = null;
     try { saved = localStorage.getItem(THEME_KEY) || localStorage.getItem("quietlayer-theme"); } catch (e) {}
     if (saved === "dark" || saved === "light" || saved === "system") return saved;
@@ -96,16 +119,24 @@
     var moon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
     return t === "dark" ? moon : sun;
   }
-  function applyTheme(setting) {
-    if (setting === "light" || setting === "dark" || setting === "system") {
-      try { localStorage.setItem(THEME_KEY, setting); } catch (e) {}
-    }
+  function applySurface(surf, silent) {
+    var valid = ["warm", "daylight", "slate", "midnight", "system"];
+    var s = valid.indexOf(surf) >= 0 ? surf : "system";
+    try {
+      localStorage.setItem("pp_surface", s);
+      if (s === "warm" || s === "daylight") localStorage.setItem(THEME_KEY, "light");
+      else if (s === "slate" || s === "midnight") localStorage.setItem(THEME_KEY, "dark");
+      else localStorage.setItem(THEME_KEY, "system");
+    } catch (e) {}
     var resolved = currentTheme();
     var d = document.documentElement;
     d.classList.add("theme-swapping");
+    d.setAttribute("data-surface", s);
     d.setAttribute("data-theme", resolved);
+    var tcMap = { warm: "#faf7f2", daylight: "#ffffff", slate: "#131720", midnight: "#0c0d10" };
+    var resolvedSurf = s === "system" ? (resolved === "dark" ? "slate" : "warm") : s;
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute("content", resolved === "dark" ? "#16130f" : "#faf7f2");
+    if (tc) tc.setAttribute("content", tcMap[resolvedSurf] || (resolved === "dark" ? "#16130f" : "#faf7f2"));
     var b = document.getElementById("themeBtn");
     if (b) {
       b.innerHTML = themeIconSvg(resolved);
@@ -116,8 +147,55 @@
       try { frames[i].contentWindow.postMessage({ type: "pp_theme", theme: resolved }, "*"); } catch (e) {}
     }
     requestAnimationFrame(function () { d.classList.remove("theme-swapping"); });
+    if (!silent) broadcastPref("pp_surface", s);
   }
-  applyTheme(currentThemeSetting());
+  function applyTheme(setting, silent) {
+    if (setting === "light") applySurface("warm", silent);
+    else if (setting === "dark") applySurface("slate", silent);
+    else if (setting === "system") applySurface("system", silent);
+    else applySurface(currentSurface(), true);
+  }
+  applySurface(currentSurface(), true);
+
+  function currentAccent() {
+    try {
+      var a = localStorage.getItem("pp_accent");
+      return ["coral", "teal", "indigo", "amber", "mono"].indexOf(a) >= 0 ? a : "coral";
+    } catch (e) { return "coral"; }
+  }
+  function applyAccent(accent, silent) {
+    var a = ["coral", "teal", "indigo", "amber", "mono"].indexOf(accent) >= 0 ? accent : "coral";
+    document.documentElement.setAttribute("data-accent", a);
+    try { localStorage.setItem("pp_accent", a); } catch (e) {}
+    if (!silent) broadcastPref("pp_accent", a);
+  }
+  applyAccent(currentAccent(), true);
+
+  function currentLineHeight() {
+    try {
+      var lh = localStorage.getItem("pp_lineheight");
+      return (lh === "1.45" || lh === "1.6" || lh === "1.8") ? lh : "1.6";
+    } catch (e) { return "1.6"; }
+  }
+  function applyLineHeight(lh, silent) {
+    var v = (lh === "1.45" || lh === "1.6" || lh === "1.8") ? lh : "1.6";
+    document.documentElement.setAttribute("data-lh", v);
+    document.documentElement.style.setProperty("--lh", v);
+    try { localStorage.setItem("pp_lineheight", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_lineheight", v);
+  }
+  applyLineHeight(currentLineHeight(), true);
+
+  function currentHud() {
+    try { return localStorage.getItem("pp_hud") === "on" ? "on" : "off"; } catch (e) { return "off"; }
+  }
+  function applyHud(mode, silent) {
+    var m = mode === "on" ? "on" : "off";
+    document.documentElement.setAttribute("data-hud", m);
+    try { localStorage.setItem("pp_hud", m); } catch (e) {}
+    if (!silent) broadcastPref("pp_hud", m);
+  }
+  applyHud(currentHud(), true);
 
   function currentFont() {
     try {
@@ -125,32 +203,35 @@
       return (f === "modern" || f === "technical") ? f : "editorial";
     } catch (e) { return "editorial"; }
   }
-  function applyFont(font) {
+  function applyFont(font, silent) {
     var f = (font === "modern" || font === "technical") ? font : "editorial";
     document.documentElement.setAttribute("data-font", f);
     try { localStorage.setItem("pp_font", f); } catch (e) {}
+    if (!silent) broadcastPref("pp_font", f);
   }
-  applyFont(currentFont());
+  applyFont(currentFont(), true);
 
   function currentNav() {
     try { return localStorage.getItem("pp_nav") === "sidebar" ? "sidebar" : "top"; } catch (e) { return "top"; }
   }
-  function applyNav(nav) {
+  function applyNav(nav, silent) {
     var n = nav === "sidebar" ? "sidebar" : "top";
     document.documentElement.setAttribute("data-nav", n);
     try { localStorage.setItem("pp_nav", n); } catch (e) {}
+    if (!silent) broadcastPref("pp_nav", n);
   }
-  applyNav(currentNav());
+  applyNav(currentNav(), true);
 
   function currentDensity() {
     try { return localStorage.getItem("pp_density") === "compact" ? "compact" : "comfortable"; } catch (e) { return "comfortable"; }
   }
-  function applyDensity(density) {
+  function applyDensity(density, silent) {
     var d = density === "compact" ? "compact" : "comfortable";
     document.documentElement.setAttribute("data-density", d);
     try { localStorage.setItem("pp_density", d); } catch (e) {}
+    if (!silent) broadcastPref("pp_density", d);
   }
-  applyDensity(currentDensity());
+  applyDensity(currentDensity(), true);
 
   function currentScale() {
     try {
@@ -162,7 +243,7 @@
     } catch (e) {}
     return "default";
   }
-  function applyScale(scale) {
+  function applyScale(scale, silent) {
     var s = (scale === "large" || scale === "xl") ? scale : "default";
     var pxMap = { "default": "100%", "large": "112.5%", "xl": "125%" };
     document.documentElement.setAttribute("data-scale", s);
@@ -171,28 +252,100 @@
       localStorage.setItem("pp_scale", s);
       localStorage.setItem("pp_font_scale", pxMap[s]);
     } catch (e) {}
+    if (!silent) broadcastPref("pp_scale", s);
   }
-  applyScale(currentScale());
+  applyScale(currentScale(), true);
 
   function currentContrast() {
     try { return localStorage.getItem("pp_contrast") === "high" ? "high" : "normal"; } catch (e) { return "normal"; }
   }
-  function applyContrast(mode) {
+  function applyContrast(mode, silent) {
     var m = mode === "high" ? "high" : "normal";
     document.documentElement.setAttribute("data-contrast", m);
     try { localStorage.setItem("pp_contrast", m); } catch (e) {}
+    if (!silent) broadcastPref("pp_contrast", m);
   }
-  applyContrast(currentContrast());
+  applyContrast(currentContrast(), true);
 
   function currentMotion() {
     try { return localStorage.getItem("pp_motion") === "reduced" ? "reduced" : "normal"; } catch (e) { return "normal"; }
   }
-  function applyMotion(mode) {
+  function applyMotion(mode, silent) {
     var m = mode === "reduced" ? "reduced" : "normal";
     document.documentElement.setAttribute("data-motion", m);
     try { localStorage.setItem("pp_motion", m); } catch (e) {}
+    if (!silent) broadcastPref("pp_motion", m);
   }
-  applyMotion(currentMotion());
+  applyMotion(currentMotion(), true);
+
+  function syncSettingsButtons() {
+    var pairs = [
+      ["data-set-surface", currentSurface()],
+      ["data-set-accent", currentAccent()],
+      ["data-set-font", currentFont()],
+      ["data-set-scale", currentScale()],
+      ["data-set-lh", currentLineHeight()],
+      ["data-set-nav", currentNav()],
+      ["data-set-density", currentDensity()]
+    ];
+    pairs.forEach(function (p) {
+      var btns = document.querySelectorAll("[" + p[0] + "]");
+      for (var i = 0; i < btns.length; i++) {
+        var active = btns[i].getAttribute(p[0]) === p[1];
+        btns[i].classList.toggle("on", active);
+        btns[i].setAttribute("aria-pressed", active ? "true" : "false");
+      }
+    });
+    var hcBtn = document.getElementById("hcBtn");
+    if (hcBtn) {
+      var hc = currentContrast() === "high";
+      hcBtn.classList.toggle("on", hc);
+      hcBtn.setAttribute("aria-pressed", hc ? "true" : "false");
+      hcBtn.textContent = hc ? "On" : "Off";
+    }
+    var rmBtn = document.getElementById("rmBtn");
+    if (rmBtn) {
+      var rm = currentMotion() === "reduced";
+      rmBtn.classList.toggle("on", rm);
+      rmBtn.setAttribute("aria-pressed", rm ? "true" : "false");
+      rmBtn.textContent = rm ? "On" : "Off";
+    }
+    var hudBtn = document.getElementById("hudBtn");
+    if (hudBtn) {
+      var h = currentHud() === "on";
+      hudBtn.classList.toggle("on", h);
+      hudBtn.setAttribute("aria-pressed", h ? "true" : "false");
+      hudBtn.textContent = h ? "On" : "Off";
+    }
+  }
+
+  function applyRemotePref(key, value) {
+    _applyingRemotePref = true;
+    try {
+      if (key === "pp_surface") applySurface(value, true);
+      else if (key === "pp_accent") applyAccent(value, true);
+      else if (key === "pp_font") applyFont(value, true);
+      else if (key === "pp_scale") applyScale(value, true);
+      else if (key === "pp_lineheight") applyLineHeight(value, true);
+      else if (key === "pp_nav") applyNav(value, true);
+      else if (key === "pp_density") applyDensity(value, true);
+      else if (key === "pp_contrast") applyContrast(value, true);
+      else if (key === "pp_motion") applyMotion(value, true);
+      else if (key === "pp_hud") applyHud(value, true);
+      syncSettingsButtons();
+    } finally {
+      _applyingRemotePref = false;
+    }
+  }
+  if (PREF_CHANNEL) {
+    PREF_CHANNEL.onmessage = function (e) {
+      var d = e && e.data;
+      if (d && d.type === "prefs_sync" && d.key) applyRemotePref(d.key, d.value);
+    };
+  }
+  window.addEventListener("storage", function (e) {
+    if (e && e.key && e.newValue != null) applyRemotePref(e.key, e.newValue);
+  });
 
   function getStoredAccount() {
     try { return JSON.parse(localStorage.getItem("quietlayer-account") || "{}"); } catch (e) { return {}; }
@@ -418,6 +571,120 @@
   }
 
   /* ------------------------------------------------------------------
+     storage meter, personal export, toast queue, and telemetry HUD.
+  ------------------------------------------------------------------ */
+  function storageUsageInfo() {
+    var bytes = 0;
+    var count = 0;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        var v = localStorage.getItem(k) || "";
+        bytes += (k.length + v.length) * 2;
+        count++;
+      }
+    } catch (e) {}
+    var kb = Math.round((bytes / 1024) * 10) / 10;
+    var pct = Math.min(100, Math.round((kb / 5120) * 1000) / 10);
+    return { kb: kb, pct: pct, keys: count };
+  }
+
+  function downloadTextFile(filename, mime, content) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function exportPersonalData(fmt) {
+    var runs = store("pp_sessions_v1");
+    if (fmt === "csv") {
+      var headers = ["timestamp", "scenario", "condition", "total", "optimal", "hits", "misses", "durationMs"];
+      var rows = [headers.join(",")].concat(runs.map(function (r) {
+        return headers.map(function (h) {
+          var v = r && r[h] != null ? String(r[h]) : "";
+          return '"' + v.replace(/"/g, '""') + '"';
+        }).join(",");
+      }));
+      downloadTextFile("quietlayer-runs.csv", "text/csv;charset=utf-8", rows.join("\n"));
+      qlToast("Exported " + runs.length + " runs as CSV", "cool");
+      return;
+    }
+    var payload = {
+      exportedAt: new Date().toISOString(),
+      runs: runs,
+      readIds: store("ql_read"),
+      companiesVisited: store("ql_companies"),
+      onboarding: (function () { try { return JSON.parse(localStorage.getItem("pp_onboarding_state") || "null"); } catch (e) { return null; } })(),
+      prefs: {
+        surface: currentSurface(),
+        accent: currentAccent(),
+        font: currentFont(),
+        scale: currentScale(),
+        lineHeight: currentLineHeight(),
+        nav: currentNav(),
+        density: currentDensity(),
+        contrast: currentContrast(),
+        motion: currentMotion(),
+        hud: currentHud()
+      }
+    };
+    downloadTextFile("quietlayer-personal-data.json", "application/json;charset=utf-8", JSON.stringify(payload, null, 2));
+    qlToast("Exported personal data as JSON", "cool");
+  }
+
+  function qlToast(msg, tone) {
+    var stack = document.getElementById("toastStack");
+    if (!stack) {
+      stack = document.createElement("div");
+      stack.id = "toastStack";
+      stack.className = "toast-stack";
+      stack.setAttribute("aria-live", "polite");
+      document.body.appendChild(stack);
+    }
+    var item = document.createElement("div");
+    item.className = "toast-item" + (tone ? " " + tone : "");
+    var span = document.createElement("span");
+    span.textContent = msg;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toast-close";
+    btn.setAttribute("aria-label", "Dismiss notification");
+    btn.innerHTML = "&times;";
+    item.appendChild(span);
+    item.appendChild(btn);
+    stack.appendChild(item);
+    while (stack.children.length > 4) {
+      stack.removeChild(stack.firstChild);
+    }
+    var remove = function () {
+      if (item.parentNode) item.parentNode.removeChild(item);
+    };
+    btn.addEventListener("click", remove);
+    setTimeout(remove, 3500);
+  }
+  window.qlToast = qlToast;
+
+  var _hudState = { sim: "", frustration: null, activeDwellMs: null };
+  function updateTelemetryHud() {
+    var hud = document.getElementById("telemetryHud");
+    if (!hud) return;
+    var exp = visitorExposure();
+    var simTxt = _hudState.sim ? ("Sim: <b>" + esc(_hudState.sim) + "</b>") : "Mode: <b>Browse</b>";
+    var expTxt = exp.traps > 0 ? ("Exposure: <b>" + exp.exposurePct + "%</b>") : "Runs: <b>" + exp.runs.length + "</b>";
+    var hesTxt = _hudState.frustration != null ? ("Hesitation: <b>" + Math.round(_hudState.frustration * 100) + "%</b>") : ("Overspend: <b>" + money(exp.overspend) + "</b>");
+    hud.innerHTML = "<span class='hud-dot'></span>"
+      + "<span class='hud-kv'>" + simTxt + "</span>"
+      + "<span class='hud-kv'>" + expTxt + "</span>"
+      + "<span class='hud-kv'>" + hesTxt + "</span>";
+  }
+
+  /* ------------------------------------------------------------------
      the shell. masthead, main, optional 240px sidebar, footer.
      A sidebar lists what is on the page. It does not link to what
      is not. On mobile it collapses to a section list at the top.
@@ -445,13 +712,17 @@
       side = "<aside class='side' aria-label='On this page'>" + blocks + "</aside>";
     }
     var curT = currentTheme();
-    var curTS = currentThemeSetting();
+    var curSurf = currentSurface();
+    var curAcc = currentAccent();
     var curF = currentFont();
     var curN = currentNav();
     var curD = currentDensity();
     var curS = currentScale();
+    var curLH = currentLineHeight();
     var hc = currentContrast() === "high";
     var rm = currentMotion() === "reduced";
+    var hudOn = currentHud() === "on";
+    var stInfo = storageUsageInfo();
     var acc = getStoredAccount();
     var iconHome = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/><polyline points='9 22 9 12 15 12 15 22'/></svg>";
     var iconLab = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M9 3h6'/><path d='M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3'/></svg>";
@@ -459,6 +730,7 @@
     var iconCompanies = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='4' y='2' width='16' height='20' rx='2'/><path d='M9 22v-4h6v4'/><path d='M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01'/></svg>";
     var iconInsights = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><line x1='18' y1='20' x2='18' y2='10'/><line x1='12' y1='20' x2='12' y2='4'/><line x1='6' y1='20' x2='6' y2='14'/></svg>";
     var iconResearch = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>";
+    var searchSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>";
     var avatarSvg = acc.photoURL
       ? "<img class='avatar-img' src='" + esc(acc.photoURL) + "' alt='Account' referrerpolicy='no-referrer'>"
       : "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
@@ -475,16 +747,47 @@
       + "<a href='/research'" + (opts.active === "/research" ? " class='on'" : "") + ">" + iconResearch + "<span>Research</span></a>"
       + "</nav>"
       + "<div class='header-tools'>"
+      + "<button class='toggle' id='cmdSearchBtn' type='button' aria-label='Search catalogue, companies, and simulators (Ctrl+K)' title='Search (Ctrl+K)'>" + searchSvg + "</button>"
       + "<button class='toggle' id='themeBtn' type='button' aria-label='Switch to " + (curT === "dark" ? "light" : "dark") + " theme' title='Toggle theme'>" + themeIconSvg(curT) + "</button>"
       + "<button class='toggle' id='settingsBtn' type='button' aria-label='Settings' aria-haspopup='dialog' aria-expanded='false' title='Settings'>" + gearSvg + "</button>"
       + "<a href='/login' class='toggle nav-account" + (opts.active === "/login" ? " on" : "") + "' aria-label='" + (acc.email ? "Account: " + esc(acc.email) : "Account sign in") + "' title='" + (acc.email ? esc(acc.email) : "Account") + "'>" + avatarSvg + "</a>"
       + "</div>"
       + "</div>";
+    var accentMeta = [
+      { id: "coral", label: "Coral", dot: "#c2410c" },
+      { id: "teal", label: "Teal", dot: "#0d7a6f" },
+      { id: "indigo", label: "Indigo", dot: "#4338ca" },
+      { id: "amber", label: "Amber", dot: "#b45309" },
+      { id: "mono", label: "Mono", dot: "#1a1815" }
+    ];
+    var accentBtns = accentMeta.map(function (a) {
+      var on = curAcc === a.id;
+      return "<button class='accent-btn" + (on ? " on" : "") + "' data-set-accent='" + a.id + "' type='button' aria-pressed='" + on + "'>"
+        + "<span class='accent-dot' style='background:" + a.dot + "'></span>" + a.label + "</button>";
+    }).join("");
+    var surfaceMeta = [
+      { id: "warm", label: "Warm" },
+      { id: "daylight", label: "Daylight" },
+      { id: "slate", label: "Slate" },
+      { id: "midnight", label: "Midnight" },
+      { id: "system", label: "System" }
+    ];
+    var surfaceBtns = surfaceMeta.map(function (s) {
+      var on = curSurf === s.id;
+      return "<button class='seg-btn" + (on ? " on" : "") + "' data-set-surface='" + s.id + "' type='button' aria-pressed='" + on + "'>" + s.label + "</button>";
+    }).join("");
     var settingsModal =
       "<div class='settings-backdrop' id='settingsModal' hidden role='dialog' aria-modal='true' aria-labelledby='settingsTitle'>"
       + "<div class='settings-panel'>"
       + "<div class='settings-head'><h2 id='settingsTitle'>Settings</h2>"
       + "<button type='button' class='settings-close' id='settingsClose' aria-label='Close settings'>&times;</button></div>"
+      + "<div class='settings-section'>"
+      + "<div class='settings-sec-title'>Surface &amp; Accent</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Surface preset</strong><small>Paper or dark palette across tabs</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Surface preset'>" + surfaceBtns + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Accent colour</strong><small>Primary interactive highlight</small></div>"
+      + "<div class='accent-group' role='group' aria-label='Accent colour'>" + accentBtns + "</div></div>"
+      + "</div>"
       + "<div class='settings-section'>"
       + "<div class='settings-sec-title'>Navigation &amp; Layout</div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or left sidebar rail</small></div>"
@@ -499,7 +802,7 @@
       + "</div></div>"
       + "</div>"
       + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Typography &amp; Fonts</div>"
+      + "<div class='settings-sec-title'>Typography &amp; Reading</div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Font pairing</strong><small>Display, body, and monospace faces</small></div>"
       + "<div class='seg-group' role='group' aria-label='Font pairing'>"
       + "<button class='seg-btn" + (curF === "editorial" ? " on" : "") + "' data-set-font='editorial' type='button' aria-pressed='" + (curF === "editorial") + "'>Editorial</button>"
@@ -512,27 +815,45 @@
       + "<button class='seg-btn" + (curS === "large" ? " on" : "") + "' data-set-scale='large' type='button' aria-pressed='" + (curS === "large") + "'>Large</button>"
       + "<button class='seg-btn" + (curS === "xl" ? " on" : "") + "' data-set-scale='xl' type='button' aria-pressed='" + (curS === "xl") + "'>XL</button>"
       + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Line height</strong><small>Vertical rhythm for body copy</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Line height'>"
+      + "<button class='seg-btn" + (curLH === "1.45" ? " on" : "") + "' data-set-lh='1.45' type='button' aria-pressed='" + (curLH === "1.45") + "'>1.45</button>"
+      + "<button class='seg-btn" + (curLH === "1.6" ? " on" : "") + "' data-set-lh='1.6' type='button' aria-pressed='" + (curLH === "1.6") + "'>1.6</button>"
+      + "<button class='seg-btn" + (curLH === "1.8" ? " on" : "") + "' data-set-lh='1.8' type='button' aria-pressed='" + (curLH === "1.8") + "'>1.8</button>"
+      + "</div></div>"
       + "</div>"
       + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Appearance &amp; Accessibility</div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Color theme</strong><small>Match system or lock light/dark</small></div>"
-      + "<div class='seg-group' role='group' aria-label='Color theme'>"
-      + "<button class='seg-btn" + (curTS === "light" ? " on" : "") + "' data-set-theme='light' type='button' aria-pressed='" + (curTS === "light") + "'>Light</button>"
-      + "<button class='seg-btn" + (curTS === "dark" ? " on" : "") + "' data-set-theme='dark' type='button' aria-pressed='" + (curTS === "dark") + "'>Dark</button>"
-      + "<button class='seg-btn" + (curTS === "system" ? " on" : "") + "' data-set-theme='system' type='button' aria-pressed='" + (curTS === "system") + "'>System</button>"
-      + "</div></div>"
+      + "<div class='settings-sec-title'>Accessibility &amp; Telemetry</div>"
       + "<div class='settings-row'><div class='settings-label'><strong>High contrast</strong><small>Sharpen borders and text</small></div>"
       + "<button class='seg-btn" + (hc ? " on" : "") + "' id='hcBtn' type='button' aria-pressed='" + hc + "'>" + (hc ? "On" : "Off") + "</button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Reduced motion</strong><small>Minimize transitions</small></div>"
       + "<button class='seg-btn" + (rm ? " on" : "") + "' id='rmBtn' type='button' aria-pressed='" + rm + "'>" + (rm ? "On" : "Off") + "</button></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Live Telemetry HUD</strong><small>Show corner exposure and hesitation readout</small></div>"
+      + "<button class='seg-btn" + (hudOn ? " on" : "") + "' id='hudBtn' type='button' aria-pressed='" + hudOn + "'>" + (hudOn ? "On" : "Off") + "</button></div>"
       + "</div>"
       + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Onboarding &amp; Data</div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Walkthrough</strong><small>Return to the 3-step introduction</small></div>"
+      + "<div class='settings-sec-title'>Onboarding &amp; Local Storage</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Storage usage</strong><small id='storageMeterTxt'>" + stInfo.kb + " KB used across " + stInfo.keys + " keys (" + stInfo.pct + "% of 5 MB)</small></div>"
+      + "<div class='storage-meter'><div class='storage-meter-fill' id='storageMeterFill' style='width:" + Math.max(2, stInfo.pct) + "%'></div></div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Export personal data</strong><small>Download local runs and reading progress</small></div>"
+      + "<div class='settings-btn-row'>"
+      + "<button class='settings-action' id='exportJsonBtn' type='button'>Export JSON</button>"
+      + "<button class='settings-action' id='exportCsvBtn' type='button'>Export CSV</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Walkthrough</strong><small>Launch the 3-task randomised calibration</small></div>"
       + "<button class='settings-action' id='replayOnboardingBtn' type='button'>Replay onboarding</button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Local device data</strong><small>Clear saved simulator runs and account</small></div>"
       + "<button class='settings-danger' id='clearLocalDataBtn' type='button'>Clear local data</button></div>"
       + "</div>"
+      + "</div></div>";
+    var cmdModal =
+      "<div class='cmd-backdrop' id='cmdSearchModal' hidden role='dialog' aria-modal='true' aria-label='Command search'>"
+      + "<div class='cmd-panel'>"
+      + "<div class='cmd-top'>" + searchSvg
+      + "<input class='cmd-input' id='cmdSearchInput' type='search' placeholder='Search 143 tactics, 75 companies, 35 simulators...' autocomplete='off' aria-label='Search'>"
+      + "<span class='cmd-kbd'>ESC</span></div>"
+      + "<div class='cmd-list' id='cmdSearchList'></div>"
+      + "<div class='cmd-foot'><span>Arrow keys to navigate, Enter to open</span><span>Ctrl+K / Cmd+K</span></div>"
       + "</div></div>";
     var clarifyBar =
       "<div class='clarify-bar' id='clarifyBar' hidden role='status' aria-live='polite'>"
@@ -545,6 +866,11 @@
       + "</div></div>"
       + "<button type='button' class='clarify-bar-close' id='clarifyBarClose' aria-label='Dismiss'>&times;</button>"
       + "</div>";
+    var backTopBtn =
+      "<button type='button' class='back-to-top' id='backToTopBtn' aria-label='Back to top' title='Back to top'>"
+      + "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='18 15 12 9 6 15'/></svg>"
+      + "</button>";
+    var telemetryHud = "<div class='telemetry-hud' id='telemetryHud' aria-live='polite'></div>";
     var foot =
       "<footer class='foot'>"
       + "<nav aria-label='Footer'><a href='/lab'>Lab</a><a href='/catalog'>Catalogue</a>"
@@ -552,7 +878,7 @@
       + "<div class='line'>No names. No emails. The record is a row of numbers, and it can be deleted.</div>"
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
-    return "<div class='" + cls + "'>" + mast + "<main>" + opts.html + "</main>" + side + foot + settingsModal + clarifyBar + "</div>";
+    return "<div class='" + cls + "'>" + mast + "<main>" + opts.html + "</main>" + side + foot + settingsModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
   }
 
   /* a card, the specimen anatomy. Same on every page. */
@@ -628,18 +954,19 @@
       + "<p class='lead'>A working catalogue of 143 behavioural methods, live checkout simulators that measure what you notice, and a study of 30 people.</p>"
       + "</div>"
       + "<div class='onboard-cta'>"
-      + "<a class='btn-primary' href='/lab'>Try a 2-minute live simulator</a>"
+      + "<a class='btn-primary' href='/onboarding'>Start 3-task calibration</a>"
+      + "<a class='btn-ghost' href='/lab'>Open /lab</a>"
       + "<a class='btn-ghost' href='/catalog'>Explore 143 methods</a>"
       + "</div>"
       + "</div>"
       + authCard
       + "</div>"
       + "<div class='onboard-steps' aria-label='How it works'>"
-      + "<a class='step-card' href='/lab' data-step='1'>"
+      + "<a class='step-card' href='/onboarding' data-step='1'>"
       + "<span class='step-num mono'>01</span>"
-      + "<div class='step-title'>Try a 2-minute live simulator</div>"
-      + "<p class='step-desc'>Walk a real flight or retail checkout without knowing what is being measured.</p>"
-      + "<span class='step-link mono'>Open /lab</span>"
+      + "<div class='step-title'>10s calibration &amp; 3 blinded tasks</div>"
+      + "<p class='step-desc'>Consent in plain English, rate your confidence, and walk 3 randomised checkouts across distinct layers.</p>"
+      + "<span class='step-link mono'>Start /onboarding</span>"
       + "</a>"
       + "<a class='step-card' href='/badges' data-step='2'>"
       + "<span class='step-num mono'>02</span>"
@@ -708,6 +1035,236 @@
     cells[1].textContent = String(nco);
     cells[2].textContent = String(nf);
     cells[3].textContent = String(nvis);
+  }
+
+  /* ---- /onboarding. Randomised 3-task calibration & debrief ---- */
+  function getOnboardingState() {
+    try {
+      var raw = localStorage.getItem("pp_onboarding_state");
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.tasks) && parsed.tasks.length === 3) return parsed;
+      }
+    } catch (e) {}
+    var pools = [
+      { layer: "Pricing & Booking", ids: ["flight", "hotel", "ticket", "car"] },
+      { layer: "Structure & Consent", ids: ["subscription", "streaming", "consent_maze", "ai_assistant"] },
+      { layer: "Interface & Retail", ids: ["handset", "food", "fashion", "seat_creep"] }
+    ];
+    var picked = pools.map(function (p) {
+      var id = p.ids[Math.floor(Math.random() * p.ids.length)];
+      var meta = SIM_META[id] || { id: id, nm: id, task: "Complete the checkout flow" };
+      return { id: id, nm: meta.nm, task: meta.task, layerLabel: p.layer, arm: "tactics" };
+    });
+    for (var i = picked.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = picked[i]; picked[i] = picked[j]; picked[j] = tmp;
+    }
+    var ctrlIdx = Math.floor(Math.random() * 3);
+    picked.forEach(function (t, idx) {
+      t.arm = (idx === ctrlIdx) ? "control" : (Math.random() < 0.5 ? "tactics" : "control");
+    });
+    var fresh = { step: 1, consent: false, confidence: "", habit: "", tasks: picked, taskIdx: 0, startRuns: store("pp_sessions_v1").length };
+    try { localStorage.setItem("pp_onboarding_state", JSON.stringify(fresh)); } catch (e) {}
+    return fresh;
+  }
+  function saveOnboardingState(st) {
+    try { localStorage.setItem("pp_onboarding_state", JSON.stringify(st)); } catch (e) {}
+  }
+
+  function onboarding() {
+    var st = getOnboardingState();
+    var step = st.step || 1;
+    var stepper =
+      "<div class='ob-stepper'>"
+      + "<div class='ob-step-pill" + (step === 1 ? " active" : (step > 1 ? " done" : "")) + "'><span class='mono'>01</span> Consent &amp; Calibration</div>"
+      + "<div class='ob-step-pill" + (step === 2 ? " active" : (step > 2 ? " done" : "")) + "'><span class='mono'>02</span> 3 Blinded Storefronts</div>"
+      + "<div class='ob-step-pill" + (step === 3 ? " active" : "") + "'><span class='mono'>03</span> Vulnerability Debrief</div>"
+      + "</div>";
+
+    var body = "";
+    if (step === 1) {
+      body =
+        "<div class='ob-card'>"
+        + "<div class='kicker' style='margin-bottom:8px'>Plain-English Consent</div>"
+        + "<h3 style='margin:0 0 10px'>What happens in this 3-task check</h3>"
+        + "<p style='font-size:14.5px;margin:0 0 12px'>You will walk through three short, realistic checkout storefronts drawn from different persuasion layers. Some are Persuasive and some are Neutral control arms, blinded so your attention stays natural.</p>"
+        + "<p class='muted' style='font-size:13.5px;margin:0 0 14px'>No names, emails, or IP addresses are collected. All telemetry stays in your browser unless you choose to withdraw or export it.</p>"
+        + "<label style='display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--head);font-weight:500'>"
+        + "<input type='checkbox' id='obConsentChk'" + (st.consent ? " checked" : "") + " style='width:18px;height:18px;accent-color:var(--accent)'>"
+        + "<span>I understand and want to run the 3-task calibration</span>"
+        + "</label>"
+        + "</div>"
+        + "<div class='ob-card'>"
+        + "<div class='kicker' style='margin-bottom:8px'>10-Second 2-Click Calibration</div>"
+        + "<p style='font-size:14px;font-weight:600;color:var(--head);margin:0 0 4px'>1. How confident are you at spotting checkout persuasion?</p>"
+        + "<div class='ob-choices' id='obConfChoices'>"
+        + "<button type='button' class='ob-choice" + (st.confidence === "low" ? " on" : "") + "' data-ob-conf='low'><strong>Low</strong><span>I usually click through quickly</span></button>"
+        + "<button type='button' class='ob-choice" + (st.confidence === "moderate" ? " on" : "") + "' data-ob-conf='moderate'><strong>Moderate</strong><span>I catch obvious add-ons</span></button>"
+        + "<button type='button' class='ob-choice" + (st.confidence === "high" ? " on" : "") + "' data-ob-conf='high'><strong>High</strong><span>I rarely fall for dark patterns</span></button>"
+        + "</div>"
+        + "<p style='font-size:14px;font-weight:600;color:var(--head);margin:0 0 4px'>2. Which checkout flow do you use most often?</p>"
+        + "<div class='ob-choices' id='obHabitChoices'>"
+        + "<button type='button' class='ob-choice" + (st.habit === "travel" ? " on" : "") + "' data-ob-habit='travel'><strong>Travel &amp; Tickets</strong><span>Flights, hotels, event seats</span></button>"
+        + "<button type='button' class='ob-choice" + (st.habit === "subs" ? " on" : "") + "' data-ob-habit='subs'><strong>Subscriptions</strong><span>Trials, renewals, cancellations</span></button>"
+        + "<button type='button' class='ob-choice" + (st.habit === "retail" ? " on" : "") + "' data-ob-habit='retail'><strong>Retail &amp; Delivery</strong><span>Phones, food, flash sales</span></button>"
+        + "</div>"
+        + "<div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap'>"
+        + "<button type='button' class='btn-primary' id='obStartBtn'>Begin 3-task sequence</button>"
+        + "<button type='button' class='btn-ghost' id='obReshuffleBtn'>Randomise tasks</button>"
+        + "</div></div>";
+    } else if (step === 2) {
+      var idx = Math.min(2, Math.max(0, st.taskIdx || 0));
+      var curTask = st.tasks[idx];
+      var tParam = "&theme=" + encodeURIComponent(currentTheme());
+      body =
+        "<div class='ob-goalbar'>"
+        + "<div><div class='ob-goalbar-title'>Task " + (idx + 1) + " of 3: " + esc(curTask.nm) + " (" + esc(curTask.layerLabel) + ")</div>"
+        + "<div style='font-size:13.5px;color:var(--ink);margin-top:2px'>Goal: " + esc(curTask.task) + "</div></div>"
+        + "<div class='ob-goalbar-meta'>"
+        + "<span class='cmd-kbd'>Condition: Blinded</span>"
+        + "<span id='obTimer'>00:00</span>"
+        + "<button type='button' class='btn-primary' id='obNextTaskBtn' style='padding:8px 14px;font-size:13px'>" + (idx < 2 ? "Next task" : "Finish &amp; view debrief") + "</button>"
+        + "</div></div>"
+        + "<div class='sim-frame-wrap'>"
+        + "<iframe class='simframe' id='obSimFrame' src='/simulator/" + esc(curTask.id) + ".html?c=" + esc(curTask.arm) + tParam + "' title='" + esc(curTask.nm) + "'></iframe>"
+        + "</div>"
+        + "<div style='display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:10px'>"
+        + "<span class='muted' style='font-size:13px'>Complete the checkout inside the frame, then click " + (idx < 2 ? "Next task" : "Finish &amp; view debrief") + ".</span>"
+        + "<button type='button' class='btn-ghost' id='obResetBtn' style='padding:7px 12px;font-size:12.5px'>Restart calibration</button>"
+        + "</div>";
+    } else {
+      var runs = store("pp_sessions_v1").slice(st.startRuns || 0);
+      var exp = visitorExposure();
+      var confMap = { low: "Low confidence", moderate: "Moderate confidence", high: "High confidence" };
+      var confTxt = confMap[st.confidence] || "Uncalibrated";
+      var realityTxt = exp.traps > 0
+        ? ("Missed " + exp.misses + " of " + exp.traps + " traps (" + exp.exposurePct + "% exposure), extra spend " + money(exp.overspend))
+        : ("Completed " + runs.length + " onboarding " + (runs.length === 1 ? "run" : "runs") + " (run a Persuasive arm in /lab to score traps)");
+      var gapNote = "";
+      if (st.confidence === "high" && exp.exposurePct != null && exp.exposurePct > 25) {
+        gapNote = "You rated your detection confidence High, yet " + exp.exposurePct + "% of persuasive traps slipped past. That gap is the Quiet Layer effect.";
+      } else if (st.confidence === "low" && exp.exposurePct != null && exp.exposurePct <= 25) {
+        gapNote = "You rated your confidence Low, yet you caught " + (100 - exp.exposurePct) + "% of traps.";
+      } else {
+        gapNote = "Comparing your baseline estimate against live checkout telemetry shows where interface framing changes choices.";
+      }
+      var armList = st.tasks.map(function (t, i) {
+        return "<div class='ledger .row' style='display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--rule);font-size:13.5px'>"
+          + "<span><strong>Task " + (i + 1) + ":</strong> " + esc(t.nm) + " (" + esc(t.layerLabel) + ")</span>"
+          + "<span class='mono' style='color:" + (t.arm === "tactics" ? "var(--hot)" : "var(--cool)") + "'>" + (t.arm === "tactics" ? "Persuasive arm" : "Neutral control") + "</span>"
+          + "</div>";
+      }).join("");
+      var acc = getStoredAccount();
+      var authPrompt = (acc && acc.email)
+        ? "<p class='muted' style='font-size:13.5px;margin:0'>Signed in as <strong>" + esc(acc.email) + "</strong>. Your profile and badges are synced.</p>"
+        : "<button type='button' class='btn-google' id='obGoogleBtn' style='max-width:300px'>Continue with Google to save profile</button>";
+      body =
+        "<div class='ob-card'>"
+        + "<div class='kicker' style='margin-bottom:8px'>Personal Vulnerability Profile</div>"
+        + "<h3 style='margin:0 0 10px'>Confidence vs. Reality Debrief</h3>"
+        + "<div class='figrow' style='margin:14px 0'>"
+        + "<div class='fig'><span class='n' style='font-size:20px'>" + esc(confTxt) + "</span><span>Self-rated baseline</span></div>"
+        + "<div class='fig hole'><span class='n' style='font-size:20px'>" + (exp.exposurePct != null ? (exp.exposurePct + "%") : "Recorded") + "</span><span>Measured exposure</span></div>"
+        + "<div class='fig'><span class='n' style='font-size:20px'>" + money(exp.overspend) + "</span><span>Extra spend</span></div>"
+        + "<div class='fig'><span class='n' style='font-size:20px'>" + runs.length + " / 3</span><span>Runs logged</span></div>"
+        + "</div>"
+        + "<p style='font-size:14.5px;margin:0 0 12px'>" + esc(gapNote) + "</p>"
+        + "<p class='muted' style='font-size:13px;margin:0 0 14px'>" + esc(realityTxt) + "</p>"
+        + "<div style='margin:14px 0'>" + armList + "</div>"
+        + "<div style='margin:18px 0 14px'>" + authPrompt + "</div>"
+        + "<div style='display:flex;gap:12px;flex-wrap:wrap'>"
+        + "<button type='button' class='btn-primary' id='obFinishBtn'>Finish &amp; open Lab</button>"
+        + "<button type='button' class='btn-ghost' id='obResetBtn'>Run a new 3-task set</button>"
+        + "</div></div>";
+    }
+
+    var html =
+      "<div class='ob-wrap'>"
+      + "<div class='kicker'>Guided Onboarding</div>"
+      + "<h1>Randomised 3-Task Calibration</h1>"
+      + "<p class='lead'>Measure how much persuasion you notice before seeing the catalogue.</p>"
+      + stepper
+      + body
+      + "</div>";
+    return shell({ active: "/", center: true, html: html });
+  }
+
+  function wireOnboarding() {
+    var st = getOnboardingState();
+    var chk = document.getElementById("obConsentChk");
+    if (chk) chk.addEventListener("change", function () { st.consent = !!this.checked; saveOnboardingState(st); });
+    [].forEach.call(document.querySelectorAll("[data-ob-conf]"), function (b) {
+      b.addEventListener("click", function () {
+        st.confidence = this.getAttribute("data-ob-conf");
+        saveOnboardingState(st);
+        [].forEach.call(document.querySelectorAll("[data-ob-conf]"), function (x) { x.classList.toggle("on", x === b); });
+      });
+    });
+    [].forEach.call(document.querySelectorAll("[data-ob-habit]"), function (b) {
+      b.addEventListener("click", function () {
+        st.habit = this.getAttribute("data-ob-habit");
+        saveOnboardingState(st);
+        [].forEach.call(document.querySelectorAll("[data-ob-habit]"), function (x) { x.classList.toggle("on", x === b); });
+      });
+    });
+    var startBtn = document.getElementById("obStartBtn");
+    if (startBtn) startBtn.addEventListener("click", function () {
+      if (!st.consent) { qlToast("Please confirm consent to begin", "hot"); return; }
+      if (!st.confidence || !st.habit) { qlToast("Pick both calibration options (2 clicks)", "hot"); return; }
+      st.step = 2;
+      st.taskIdx = 0;
+      saveOnboardingState(st);
+      render("/onboarding");
+    });
+    var reshuffleBtn = document.getElementById("obReshuffleBtn");
+    if (reshuffleBtn) reshuffleBtn.addEventListener("click", function () {
+      try { localStorage.removeItem("pp_onboarding_state"); } catch (e) {}
+      qlToast("Randomised 3 new storefronts across layers", "cool");
+      render("/onboarding");
+    });
+    var timerEl = document.getElementById("obTimer");
+    if (timerEl) {
+      var secs = 0;
+      var iv = setInterval(function () {
+        if (!document.getElementById("obTimer")) { clearInterval(iv); return; }
+        secs++;
+        var mm = String(Math.floor(secs / 60)).padStart(2, "0");
+        var ss = String(secs % 60).padStart(2, "0");
+        timerEl.textContent = mm + ":" + ss;
+      }, 1000);
+    }
+    var nextBtn = document.getElementById("obNextTaskBtn");
+    if (nextBtn) nextBtn.addEventListener("click", function () {
+      if (st.taskIdx < 2) {
+        st.taskIdx++;
+      } else {
+        st.step = 3;
+        try { localStorage.setItem("pp_onboarding_done", "1"); } catch (e) {}
+      }
+      saveOnboardingState(st);
+      render("/onboarding");
+    });
+    var resetBtn = document.getElementById("obResetBtn");
+    if (resetBtn) resetBtn.addEventListener("click", function () {
+      try { localStorage.removeItem("pp_onboarding_state"); localStorage.removeItem("pp_onboarding_done"); } catch (e) {}
+      render("/onboarding");
+    });
+    var gBtn = document.getElementById("obGoogleBtn");
+    if (gBtn) gBtn.addEventListener("click", function () {
+      signInWithGoogle().then(function () {
+        qlToast("Signed in with Google", "cool");
+        render("/onboarding");
+      }).catch(function (err) {
+        qlToast((err && err.message) ? err.message : "Sign-in unavailable", "hot");
+      });
+    });
+    var finBtn = document.getElementById("obFinishBtn");
+    if (finBtn) finBtn.addEventListener("click", function () {
+      try { localStorage.setItem("pp_onboarding_done", "1"); } catch (e) {}
+      history.pushState({}, "", "/lab");
+      render("/lab");
+    });
   }
 
   /* ---- the 30 sims. W1 ships 2 live; the rest list as adding. ---- */
@@ -1280,7 +1837,9 @@
       + "<button class='chip' type='button' data-status='restricted'>Restricted</button>"
       + "<button class='chip' type='button' data-status='grey'>Grey</button>"
       + "<button class='chip' type='button' data-status='legal'>Legal</button>"
-      + "</div></div>";
+      + "</div>"
+      + "<button class='settings-action' id='copyCatalogFilterBtn' type='button'>Copy filter link</button>"
+      + "</div>";
     var side = [
       { label: "Layers, six" },
       { items: LAYER_ORDER.map(function (l) { return { txt: LAYERS[l] + " (" + layerCount(l) + ")", href: "/catalog#" + l }; }) }
@@ -1294,6 +1853,124 @@
       + "<p id='mEmpty' class='muted' style='display:none;margin:24px 0'>No methods match that filter.</p>"
       + "<p class='muted' style='margin-top:16px;font-size:13px'>The company readings, the seller scorecard and the full entry detail run in the static build under /catalogue/, which keeps the computed prose and the 4800 byte entries fast. The 6 by 8 matrix view is the next build on this list.</p>";
     return shell({ active: "/catalog", side: side, html: html });
+  }
+
+  function tacticWireframeSvg(t) {
+    var layer = t.layer || "interface";
+    var diagrams = {
+      pricing: {
+        cap: "Pricing layer schematic: base quote expands through late-stage unbundled fees.",
+        inner: "<rect x='20' y='24' width='150' height='112' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
+          + "<text x='36' y='50' fill='var(--muted)' font-size='11' font-family='var(--mono)'>STEP 1: LISTING</text>"
+          + "<text x='36' y='80' fill='var(--head)' font-size='20' font-weight='700' font-family='var(--mono)'>Rs 4,200</text>"
+          + "<text x='36' y='102' fill='var(--cool)' font-size='11' font-family='var(--sans)'>Anchored headline</text>"
+          + "<path d='M178 80 L214 80' stroke='var(--accent)' stroke-width='2' stroke-dasharray='4 3'/>"
+          + "<polygon points='214,75 224,80 214,85' fill='var(--accent)'/>"
+          + "<rect x='232' y='24' width='228' height='112' rx='6' fill='var(--bg)' stroke='var(--accent)'/>"
+          + "<text x='248' y='50' fill='var(--accent)' font-size='11' font-family='var(--mono)'>STEP 4: CHECKOUT TOTAL</text>"
+          + "<text x='248' y='74' fill='var(--ink)' font-size='12' font-family='var(--mono)'>Base: 4,200 + Fee: 890 + Add-on: 499</text>"
+          + "<text x='248' y='106' fill='var(--hot)' font-size='20' font-weight='700' font-family='var(--mono)'>Rs 5,589 (+33%)</text>"
+      },
+      interface: {
+        cap: "Interface layer schematic: visual hierarchy steers clicks toward the seller's preferred choice.",
+        inner: "<rect x='20' y='20' width='440' height='120' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
+          + "<text x='38' y='46' fill='var(--head)' font-size='14' font-weight='600' font-family='var(--sans)'>Add travel protection for Rs 499?</text>"
+          + "<rect x='38' y='62' width='16' height='16' rx='3' fill='var(--accent)'/>"
+          + "<path d='M42 70 L45 73 L51 66' stroke='#fff' stroke-width='2' fill='none'/>"
+          + "<text x='64' y='75' fill='var(--ink)' font-size='12.5' font-family='var(--sans)'>Pre-selected optional add-on (opt-out required)</text>"
+          + "<rect x='38' y='94' width='210' height='32' rx='4' fill='var(--accent)'/>"
+          + "<text x='143' y='114' text-anchor='middle' fill='#fff' font-size='12' font-weight='600' font-family='var(--sans)'>Continue with protection</text>"
+          + "<text x='325' y='114' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--sans)'>No thanks, risk trip</text>"
+      },
+      structure: {
+        cap: "Structure layer schematic: asymmetric friction makes entry one click and exit a multi-screen maze.",
+        inner: "<rect x='20' y='26' width='110' height='44' rx='4' fill='var(--cool)' opacity='0.18' stroke='var(--cool)'/>"
+          + "<text x='75' y='52' text-anchor='middle' fill='var(--head)' font-size='12' font-family='var(--sans)'>1-Click Join</text>"
+          + "<rect x='20' y='92' width='90' height='42' rx='4' fill='var(--bg)' stroke='var(--rule)'/>"
+          + "<text x='65' y='117' text-anchor='middle' fill='var(--ink)' font-size='11' font-family='var(--sans)'>Account</text>"
+          + "<path d='M110 113 L134 113' stroke='var(--hot)' stroke-width='1.5'/>"
+          + "<rect x='134' y='92' width='96' height='42' rx='4' fill='var(--bg)' stroke='var(--rule)'/>"
+          + "<text x='182' y='117' text-anchor='middle' fill='var(--ink)' font-size='11' font-family='var(--sans)'>Retention</text>"
+          + "<path d='M230 113 L254 113' stroke='var(--hot)' stroke-width='1.5'/>"
+          + "<rect x='254' y='92' width='96' height='42' rx='4' fill='var(--bg)' stroke='var(--rule)'/>"
+          + "<text x='302' y='117' text-anchor='middle' fill='var(--ink)' font-size='11' font-family='var(--sans)'>Survey</text>"
+          + "<path d='M350 113 L374 113' stroke='var(--hot)' stroke-width='1.5'/>"
+          + "<rect x='374' y='92' width='86' height='42' rx='4' fill='var(--bg)' stroke='var(--hot)'/>"
+          + "<text x='417' y='117' text-anchor='middle' fill='var(--hot)' font-size='11' font-family='var(--sans)'>Confirm</text>"
+      },
+      language: {
+        cap: "Language layer schematic: urgency, social proof, or confirm-shaming copy frames the decision.",
+        inner: "<rect x='20' y='22' width='440' height='116' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
+          + "<rect x='36' y='38' width='175' height='24' rx='3' fill='var(--tint-hot)' stroke='var(--hot)'/>"
+          + "<text x='123' y='54' text-anchor='middle' fill='var(--hot)' font-size='11' font-family='var(--mono)'>ONLY 1 LEFT AT THIS PRICE</text>"
+          + "<text x='36' y='88' fill='var(--head)' font-size='14' font-weight='600' font-family='var(--sans)'>24 shoppers are viewing this item right now</text>"
+          + "<text x='36' y='114' fill='var(--muted)' font-size='12' font-family='var(--sans)'>Loss framing + scarcity pressure before price verification</text>"
+      },
+      brand: {
+        cap: "Brand layer schematic: institutional trust cues mask commercial defaults.",
+        inner: "<rect x='20' y='22' width='440' height='116' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
+          + "<circle cx='72' cy='80' r='28' fill='var(--tint-cool)' stroke='var(--cool)' stroke-width='2'/>"
+          + "<text x='72' y='84' text-anchor='middle' fill='var(--cool)' font-size='11' font-family='var(--mono)'>TRUST</text>"
+          + "<text x='118' y='66' fill='var(--head)' font-size='15' font-weight='600' font-family='var(--serif)'>Verified Partner Guarantee</text>"
+          + "<text x='118' y='90' fill='var(--ink)' font-size='12.5' font-family='var(--sans)'>Halo effect lowers scrutiny of fee &amp; data terms</text>"
+          + "<text x='118' y='112' fill='var(--muted)' font-size='11.5' font-family='var(--mono)'>Identity cue -> Reduced comparison shopping</text>"
+      },
+      story: {
+        cap: "Story & ritual layer schematic: streaks, points, and loss-aversion loops sustain habit.",
+        inner: "<rect x='20' y='22' width='440' height='116' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
+          + "<circle cx='76' cy='80' r='22' fill='var(--tint-accent)' stroke='var(--accent)' stroke-width='2'/>"
+          + "<text x='76' y='84' text-anchor='middle' fill='var(--head)' font-size='11' font-family='var(--mono)'>STREAK</text>"
+          + "<path d='M104 80 L154 80' stroke='var(--accent)' stroke-width='2'/>"
+          + "<rect x='158' y='52' width='130' height='56' rx='4' fill='var(--raised)' stroke='var(--rule)'/>"
+          + "<text x='223' y='78' text-anchor='middle' fill='var(--head)' font-size='12' font-family='var(--sans)'>Threat of loss</text>"
+          + "<text x='223' y='96' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>Streak freeze upsell</text>"
+          + "<path d='M292 80 L342 80' stroke='var(--accent)' stroke-width='2'/>"
+          + "<rect x='346' y='52' width='96' height='56' rx='4' fill='var(--tint-hot)' stroke='var(--hot)'/>"
+          + "<text x='394' y='84' text-anchor='middle' fill='var(--hot)' font-size='12' font-weight='600' font-family='var(--sans)'>Paid retention</text>"
+      }
+    };
+    var d = diagrams[layer] || diagrams.interface;
+    return "<div class='wireframe-box'>"
+      + "<svg viewBox='0 0 480 160' role='img' aria-label='" + esc(d.cap) + "'>" + d.inner + "</svg>"
+      + "<div class='wireframe-cap'>" + esc(d.cap) + "</div>"
+      + "</div>";
+  }
+
+  function tacticCombosHtml(t) {
+    if (!DB.companies || !DB.companies.companies || !DB.tactics || !DB.tactics.tactics) return "";
+    var counts = {};
+    DB.companies.companies.forEach(function (c) {
+      var fs = Array.isArray(c.findings) ? c.findings : [];
+      var hasSelf = fs.some(function (f) { return f && f.tactic === t.id; });
+      if (!hasSelf) return;
+      var seen = {};
+      fs.forEach(function (f) {
+        if (f && f.tactic && f.tactic !== t.id && !seen[f.tactic]) {
+          seen[f.tactic] = true;
+          counts[f.tactic] = (counts[f.tactic] || 0) + 1;
+        }
+      });
+    });
+    var pairs = Object.keys(counts).map(function (id) {
+      return { id: id, n: counts[id], tactic: byId(id) };
+    }).filter(function (x) { return !!x.tactic; })
+      .sort(function (a, b) { return b.n - a.n; })
+      .slice(0, 6);
+    if (!pairs.length) return "";
+    var cards = pairs.map(function (p) {
+      var st = p.tactic.law && p.tactic.law.india ? p.tactic.law.india.status : "legal";
+      var sq = st === "banned" ? "hot" : st === "restricted" ? "amber" : st === "legal" ? "cool" : "muted";
+      return "<a class='combo-card hoverable' href='/catalog/" + esc(p.id) + "'>"
+        + "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px'>"
+        + "<span style='display:inline-flex;align-items:center;gap:7px'><span class='sq " + sq + "'></span><b style='font-size:14px;color:var(--head)'>" + esc(p.tactic.name) + "</b></span>"
+        + "<span class='mono' style='font-size:12px;color:var(--accent)'>Paired in " + p.n + " " + (p.n === 1 ? "audit" : "audits") + "</span>"
+        + "</div>"
+        + "<span class='muted' style='font-size:12.5px'>" + esc(LAYERS[p.tactic.layer] || p.tactic.layer) + "</span>"
+        + "</a>";
+    }).join("");
+    return "<section class='csec' id='combos'><h2 class='chead'>Often paired with (Combo clusters)</h2>"
+      + "<p class='muted' style='font-size:13.5px;margin:0 0 10px'>Methods most frequently cited alongside " + esc(t.name) + " in the same company audits.</p>"
+      + "<div class='combo-grid'>" + cards + "</div></section>";
   }
 
   /* ---- /catalog/:id. The method, the dense read. ----
@@ -1464,6 +2141,7 @@
       + "<p class='lead'>" + esc(t.how) + "</p>"
       + scTxt
       + factStrip
+      + tacticWireframeSvg(t)
       + navChips
       + sec("mechshort", "The mechanism", mechBody)
       + persSec
@@ -1474,6 +2152,7 @@
       + sec("origin", "Where it comes from", originBody)
       + sec("seen", "Where it has been seen", exBody)
       + lawSec
+      + tacticCombosHtml(t)
       + (function() {
           if (!DB.tactics || !DB.tactics.tactics) return "";
           var sameLayer = DB.tactics.tactics.filter(function(x) { return x.layer === t.layer && x.id !== t.id; }).slice(0, 6);
@@ -1552,14 +2231,37 @@
         + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:12px'>" + cards + "</div>"
         + "</section>";
     }).join("");
-    var side = { label: "Macro sectors, " + msecs.length, items: msecs.map(function (s) { return { txt: s + " (" + byMacro[s].length + ")", href: "/companies#" + "sec-" + s.replace(/\W+/g, "-") }; }) };
+    var side = { label: "Macro sectors, " + msecs.length, items: msecs.map(function (s) { return { txt: s + " (" + byMacro[s].length + ")", href: "/companies?sector=" + encodeURIComponent(s) }; }) };
     var nf = DB.companies.companies.reduce(function (a, c) { return a + c.findings.length; }, 0);
+    var sectorChips = "<div class='chips' id='cSectorChips'>"
+      + "<button class='chip on' type='button' data-sector='all'>All sectors, " + DB.companies.companies.length + "</button>"
+      + msecs.map(function (s) {
+        return "<button class='chip' type='button' data-sector='" + esc(s) + "'>" + esc(s) + ", " + byMacro[s].length + "</button>";
+      }).join("")
+      + "</div>";
+    var sortedCos = DB.companies.companies.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var coOpts = sortedCos.map(function (c) { return "<option value='" + esc(c.id) + "'>" + esc(c.name) + " (" + esc(c.sector) + ")</option>"; }).join("");
+    var compareWidget =
+      "<div class='cmp-bar' id='coCompareBar'>"
+      + "<div class='cmp-bar-head'><div><strong style='font-size:15px;color:var(--head)'>Compare two companies</strong>"
+      + "<span class='muted' style='font-size:13px;margin-left:8px'>Side-by-side audit findings &amp; shared tactics</span></div>"
+      + "<button class='settings-action' id='cmpClearBtn' type='button'>Reset</button></div>"
+      + "<div class='cmp-selects'>"
+      + "<select id='cmpCoA' aria-label='First company to compare'><option value=''>Select company A...</option>" + coOpts + "</select>"
+      + "<select id='cmpCoB' aria-label='Second company to compare'><option value=''>Select company B...</option>" + coOpts + "</select>"
+      + "<button class='settings-action' id='cmpSwapBtn' type='button'>Swap</button>"
+      + "</div>"
+      + "<div id='cmpOut'></div>"
+      + "</div>";
     var html =
       "<div class='kicker'>Company audits</div><h1>What the stack looks like from outside</h1>"
       + "<p class='lead'>" + DB.companies.companies.length + " companies, " + nf + " findings across 12 macro sectors. Evidence is graded, and the weak ones are labelled rather than mixed in.</p>"
-      + "<div class='mfilter' style='margin:24px 0'>"
+      + sectorChips
+      + "<div class='mfilter' style='margin:16px 0'>"
       + "<input id='cSearch' type='search' placeholder='Search " + DB.companies.companies.length + " companies by name, sector or market...' aria-label='Search companies'>"
+      + "<button class='settings-action' id='copyCompanyFilterBtn' type='button'>Copy filter link</button>"
       + "</div>"
+      + compareWidget
       + "<div id='cGrid'>" + blocks + "</div>";
     return shell({ active: "/companies", side: [side], html: html });
   }
@@ -1567,18 +2269,130 @@
   function wireCompaniesFilter() {
     var inp = document.getElementById("cSearch");
     var grid = document.getElementById("cGrid");
+    var chips = document.getElementById("cSectorChips");
+    var copyBtn = document.getElementById("copyCompanyFilterBtn");
     if (!inp || !grid) return;
-    inp.addEventListener("input", function () {
+
+    var params = new URLSearchParams(location.search);
+    var activeSector = params.get("sector") || "all";
+    if (params.get("q")) inp.value = params.get("q");
+
+    function refresh(syncUrl) {
       var q = (inp.value || "").trim().toLowerCase();
-      [].forEach.call(grid.querySelectorAll(".ccard"), function (card) {
-        var qOk = !q || (card.getAttribute("data-cq") || "").indexOf(q) !== -1;
-        card.style.display = qOk ? "" : "none";
-      });
       [].forEach.call(grid.querySelectorAll(".csec"), function (sec) {
-        var visible = [].some.call(sec.querySelectorAll(".ccard"), function (c) { return c.style.display !== "none"; });
-        sec.hidden = !visible;
+        var secName = sec.getAttribute("data-macro") || "";
+        var secMatch = activeSector === "all" || secName === activeSector;
+        if (!secMatch) {
+          sec.hidden = true;
+          return;
+        }
+        var anyVis = false;
+        [].forEach.call(sec.querySelectorAll(".ccard"), function (card) {
+          var qOk = !q || (card.getAttribute("data-cq") || "").indexOf(q) !== -1;
+          card.style.display = qOk ? "" : "none";
+          if (qOk) anyVis = true;
+        });
+        sec.hidden = !anyVis;
       });
-    });
+      if (chips) {
+        [].forEach.call(chips.querySelectorAll(".chip"), function (c) {
+          c.classList.toggle("on", c.getAttribute("data-sector") === activeSector);
+        });
+      }
+      if (syncUrl) {
+        var p = new URLSearchParams();
+        if (activeSector !== "all") p.set("sector", activeSector);
+        if (q) p.set("q", q);
+        var qs = p.toString();
+        history.replaceState({}, "", qs ? ("/companies?" + qs) : "/companies");
+      }
+    }
+
+    inp.addEventListener("input", function () { refresh(true); });
+    if (chips) {
+      chips.addEventListener("click", function (e) {
+        var b = e.target.closest(".chip");
+        if (!b) return;
+        activeSector = b.getAttribute("data-sector") || "all";
+        refresh(true);
+      });
+    }
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(location.href).then(function () {
+            qlToast("Company filter link copied", "cool");
+          }).catch(function () { qlToast("Copy from address bar"); });
+        } else {
+          qlToast("Share URL: " + location.pathname + location.search);
+        }
+      });
+    }
+    refresh(false);
+
+    var selA = document.getElementById("cmpCoA");
+    var selB = document.getElementById("cmpCoB");
+    var swapBtn = document.getElementById("cmpSwapBtn");
+    var clrBtn = document.getElementById("cmpClearBtn");
+    var out = document.getElementById("cmpOut");
+    function renderCompare() {
+      if (!out || !selA || !selB || !DB.companies) return;
+      var idA = selA.value;
+      var idB = selB.value;
+      if (!idA || !idB) { out.innerHTML = ""; return; }
+      var cA = DB.companies.companies.filter(function (x) { return x.id === idA; })[0];
+      var cB = DB.companies.companies.filter(function (x) { return x.id === idB; })[0];
+      if (!cA || !cB) { out.innerHTML = ""; return; }
+      var tmap = {};
+      if (DB.tactics && DB.tactics.tactics) DB.tactics.tactics.forEach(function (t) { tmap[t.id] = t; });
+      var setA = {}, setB = {};
+      cA.findings.forEach(function (f) { if (f.tactic) setA[f.tactic] = true; });
+      cB.findings.forEach(function (f) { if (f.tactic) setB[f.tactic] = true; });
+      var shared = Object.keys(setA).filter(function (k) { return setB[k]; });
+      function colHtml(c, otherSet) {
+        var court = c.findings.filter(function (f) { return f.grade === "court"; }).length;
+        var reg = c.findings.filter(function (f) { return f.grade === "regulator"; }).length;
+        var uniq = [];
+        var seen = {};
+        c.findings.forEach(function (f) {
+          if (f.tactic && !otherSet[f.tactic] && !seen[f.tactic]) { seen[f.tactic] = true; uniq.push(f.tactic); }
+        });
+        var uniqLinks = uniq.slice(0, 6).map(function (tid) {
+          return "<a href='/catalog/" + esc(tid) + "' class='chip' style='font-size:12px;text-decoration:none'>" + esc(tmap[tid] ? tmap[tid].name : tid) + "</a>";
+        }).join(" ");
+        return "<div class='cmp-col'>"
+          + "<div class='kicker' style='margin-bottom:4px'>" + esc(c.sector) + ", " + esc(c.founded) + "</div>"
+          + "<h3 style='margin:0 0 8px'><a href='/companies/" + esc(c.id) + "'>" + esc(c.name) + "</a></h3>"
+          + "<div class='mono' style='font-size:12.5px;margin-bottom:8px'>" + c.findings.length + " findings (" + court + " court, " + reg + " regulator)</div>"
+          + (c.cost && c.cost.headline ? "<p style='font-size:13px;color:var(--hot);margin:0 0 8px'>" + esc(c.cost.headline) + "</p>" : "")
+          + "<div style='font-size:12px;color:var(--muted);margin-bottom:6px'>Unique tactics (" + uniq.length + "):</div>"
+          + "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + (uniqLinks || "<span class='muted' style='font-size:12px'>None</span>") + "</div>"
+          + "</div>";
+      }
+      var sharedHtml = shared.length
+        ? "<div style='margin-top:12px;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg)'>"
+          + "<strong style='font-size:12.5px;color:var(--head)'>Shared tactics (" + shared.length + "): </strong>"
+          + shared.map(function (tid) {
+            return "<a href='/catalog/" + esc(tid) + "' style='font-size:12.5px;margin-right:8px'>" + esc(tmap[tid] ? tmap[tid].name : tid) + "</a>";
+          }).join("")
+          + "</div>"
+        : "<div class='muted' style='margin-top:12px;font-size:12.5px'>No overlapping tactics recorded between these two audits.</div>";
+      out.innerHTML = "<div class='cmp-table-grid'>" + colHtml(cA, setB) + colHtml(cB, setA) + "</div>" + sharedHtml;
+    }
+    if (selA) selA.addEventListener("change", renderCompare);
+    if (selB) selB.addEventListener("change", renderCompare);
+    if (swapBtn && selA && selB) {
+      swapBtn.addEventListener("click", function () {
+        var tmp = selA.value; selA.value = selB.value; selB.value = tmp;
+        renderCompare();
+      });
+    }
+    if (clrBtn && selA && selB) {
+      clrBtn.addEventListener("click", function () {
+        selA.value = ""; selB.value = "";
+        if (out) out.innerHTML = "";
+      });
+    }
   }
 
   /* ---- /companies/:id. An audit. ---- */
@@ -2815,6 +3629,7 @@
 
   var ROUTES = [
     [new RegExp("^/$"), function () { return home(); }],
+    [new RegExp("^/onboarding$"), function () { return onboarding(); }],
     [new RegExp("^/lab$"), function () { return lab(); }],
     [new RegExp("^/sim/([^/]+)/xray$"), function (m) { return xray(m[1]); }],
     [new RegExp("^/sim/([^/]+)$"), function (m) { return sim(m[1]); }],
@@ -2838,6 +3653,7 @@
   function titleFor(path) {
     var exact = {
       "/": "The Quiet Layer, how spending is engineered",
+      "/onboarding": "Guided calibration, The Quiet Layer",
       "/lab": "The storefronts, The Quiet Layer",
       "/catalog": "The catalogue, 143 methods, The Quiet Layer",
       "/companies": "Company audits, The Quiet Layer",
@@ -2866,6 +3682,7 @@
   function descFor(path) {
     var exact = {
       "/": "The Quiet Layer studies the persuasion hidden in ordinary checkout screens: a catalogue of 143 methods, 75 company audits, and a set of storefronts that measure how much of it a shopper actually notices.",
+      "/onboarding": "Randomised 3-task calibration and personal vulnerability debrief.",
       "/lab": "The storefronts. Run a real checkout and watch exactly what the interface did to you.",
       "/catalog": "The catalogue of 143 methods. Each carries a law status and the one value nobody has measured, visibility.",
       "/companies": "75 company audits, evidence graded and the weak findings labelled rather than mixed in.",
@@ -2894,7 +3711,7 @@
   }
 
   function render(path) {
-    var clean = path.replace(/#.*$/, "");
+    var clean = path.replace(/[?#].*$/, "");
     var res = notFound();
     for (var i = 0; i < ROUTES.length; i++) {
       var m = clean.match(ROUTES[i][0]);
@@ -2945,11 +3762,13 @@
         });
       }
     }
-    wireSeg("data-set-nav", applyNav);
-    wireSeg("data-set-density", applyDensity);
-    wireSeg("data-set-font", applyFont);
-    wireSeg("data-set-scale", applyScale);
-    wireSeg("data-set-theme", function (v) { applyTheme(v); });
+    wireSeg("data-set-surface", function (v) { applySurface(v); });
+    wireSeg("data-set-accent", function (v) { applyAccent(v); });
+    wireSeg("data-set-nav", function (v) { applyNav(v); });
+    wireSeg("data-set-density", function (v) { applyDensity(v); });
+    wireSeg("data-set-font", function (v) { applyFont(v); });
+    wireSeg("data-set-scale", function (v) { applyScale(v); });
+    wireSeg("data-set-lh", function (v) { applyLineHeight(v); });
     var hcBtn = document.getElementById("hcBtn");
     if (hcBtn) hcBtn.addEventListener("click", function () {
       var next = currentContrast() === "high" ? "normal" : "high";
@@ -2966,12 +3785,29 @@
       this.setAttribute("aria-pressed", next === "reduced" ? "true" : "false");
       this.textContent = next === "reduced" ? "On" : "Off";
     });
+    var hudBtn = document.getElementById("hudBtn");
+    if (hudBtn) hudBtn.addEventListener("click", function () {
+      var next = currentHud() === "on" ? "off" : "on";
+      applyHud(next);
+      this.classList.toggle("on", next === "on");
+      this.setAttribute("aria-pressed", next === "on" ? "true" : "false");
+      this.textContent = next === "on" ? "On" : "Off";
+      updateTelemetryHud();
+      qlToast("Live Telemetry HUD " + (next === "on" ? "enabled" : "hidden"));
+    });
+    var expJson = document.getElementById("exportJsonBtn");
+    if (expJson) expJson.addEventListener("click", function () { exportPersonalData("json"); });
+    var expCsv = document.getElementById("exportCsvBtn");
+    if (expCsv) expCsv.addEventListener("click", function () { exportPersonalData("csv"); });
     var replayBtn = document.getElementById("replayOnboardingBtn");
     if (replayBtn) replayBtn.addEventListener("click", function () {
-      try { localStorage.removeItem("pp_onboarding_done"); } catch (e) {}
+      try {
+        localStorage.removeItem("pp_onboarding_done");
+        localStorage.removeItem("pp_onboarding_state");
+      } catch (e) {}
       if (sModal) sModal.setAttribute("hidden", "");
-      history.pushState({}, "", "/");
-      render("/");
+      history.pushState({}, "", "/onboarding");
+      render("/onboarding");
     });
     var clearBtn = document.getElementById("clearLocalDataBtn");
     if (clearBtn) clearBtn.addEventListener("click", function () {
@@ -2979,18 +3815,32 @@
         localStorage.removeItem("pp_sessions_v1");
         localStorage.removeItem("quietlayer-account");
         localStorage.removeItem("pp_onboarding_done");
+        localStorage.removeItem("pp_onboarding_state");
         localStorage.removeItem("ql_read");
         localStorage.removeItem("ql_companies");
       } catch (e) {}
       if (sModal) sModal.setAttribute("hidden", "");
+      qlToast("Local device data cleared", "hot");
       render(clean);
     });
+    wireCmdSearch();
+    var btt = document.getElementById("backToTopBtn");
+    if (btt) {
+      btt.addEventListener("click", function () {
+        var rmNow = currentMotion() === "reduced";
+        window.scrollTo({ top: 0, behavior: rmNow ? "auto" : "smooth" });
+      });
+      btt.classList.toggle("show", window.scrollY > 360);
+    }
+    _hudState.sim = clean.indexOf("/sim/") === 0 ? clean.split("/")[2] : "";
+    updateTelemetryHud();
     var cDismiss = document.getElementById("clarifyBarDismiss");
     var cClose = document.getElementById("clarifyBarClose");
     var cBar = document.getElementById("clarifyBar");
     if (cBar && cDismiss) cDismiss.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
     if (cBar && cClose) cClose.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
     if (clean === "/") { fillFacts(); wireHome(); }
+    if (clean === "/onboarding") wireOnboarding();
     if (clean === "/lab") wireLab();
     if (clean.indexOf("/sim/") === 0 && clean.indexOf("/xray") === -1) {
       var sfs = document.querySelector("[data-sim-fs]");
@@ -3046,12 +3896,18 @@
     var search = document.getElementById("mSearch");
     var empty = document.getElementById("mEmpty");
     var mTable = document.getElementById("matrixTable");
+    var copyBtn = document.getElementById("copyCatalogFilterBtn");
     if (!grid || !chips) return;
     var layers = (chips.dataset.layers = chips.dataset.layers || LAYER_ORDER.join(","));
     var layerKeys = layers.split(",");
-    var activeLayer = "all";
-    var activeStatus = "all";
-    function refresh(fromHash) {
+    var params = new URLSearchParams(location.search);
+    var activeLayer = params.get("layer") || (location.hash ? location.hash.slice(1) : "all");
+    if (activeLayer !== "all" && layerKeys.indexOf(activeLayer) === -1) activeLayer = "all";
+    var activeStatus = params.get("status") || "all";
+    if (["all", "banned", "restricted", "grey", "legal", "sim"].indexOf(activeStatus) === -1) activeStatus = "all";
+    if (search && params.get("q")) search.value = params.get("q");
+
+    function refresh(syncUrl) {
       var q = search ? (search.value || "").trim().toLowerCase() : "";
       var totalVisible = 0;
       layerKeys.forEach(function (l) {
@@ -3084,14 +3940,18 @@
           c.classList.toggle("on", c.dataset.status === activeStatus);
         });
       }
-      if (!fromHash) {
-        var url = activeLayer === "all" ? "/catalog" : "/catalog#" + activeLayer;
-        history.replaceState({}, "", url);
+      if (syncUrl) {
+        var p = new URLSearchParams();
+        if (activeLayer !== "all") p.set("layer", activeLayer);
+        if (activeStatus !== "all") p.set("status", activeStatus);
+        if (q) p.set("q", q);
+        var qs = p.toString();
+        history.replaceState({}, "", qs ? ("/catalog?" + qs) : "/catalog");
       }
     }
     chips.addEventListener("click", function (e) {
       var b = e.target.closest(".chip");
-      if (b) { activeLayer = b.dataset.layer; refresh(false); }
+      if (b) { activeLayer = b.dataset.layer; refresh(true); }
     });
     if (statusChips) {
       statusChips.addEventListener("click", function (e) {
@@ -3105,26 +3965,141 @@
         if (!cell) return;
         if (cell.dataset.layer) activeLayer = cell.dataset.layer;
         if (cell.dataset.status) activeStatus = cell.dataset.status;
-        refresh(false);
+        refresh(true);
         if (grid) grid.scrollIntoView({ behavior: "smooth" });
       });
     }
     if (search) {
       search.addEventListener("input", function () { refresh(true); });
     }
-    var h = location.hash ? location.hash.slice(1) : "all";
-    /* a hash that is not one of the six keys is a stray, and the
-       stray shows everything, not nothing. */
-    if (h !== "all" && layerKeys.indexOf(h) === -1) h = "all";
-    activeLayer = h;
-    refresh(true);
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(location.href).then(function () {
+            qlToast("Catalogue filter link copied", "cool");
+          }).catch(function () { qlToast("Copy from address bar"); });
+        } else {
+          qlToast("Share URL: " + location.pathname + location.search);
+        }
+      });
+    }
+    refresh(false);
+  }
+
+  function wireCmdSearch() {
+    var btn = document.getElementById("cmdSearchBtn");
+    var modal = document.getElementById("cmdSearchModal");
+    var inp = document.getElementById("cmdSearchInput");
+    var list = document.getElementById("cmdSearchList");
+    if (!modal || !inp || !list) return;
+    var selIdx = 0;
+
+    function buildItems(q) {
+      var term = (q || "").trim().toLowerCase();
+      var out = [];
+      if (DB.tactics && DB.tactics.tactics) {
+        var tHits = [];
+        DB.tactics.tactics.forEach(function (t) {
+          var hay = (t.name + " " + (t.how || "") + " " + (LAYERS[t.layer] || t.layer)).toLowerCase();
+          if (!term || hay.indexOf(term) !== -1) {
+            tHits.push({ type: "Method", title: t.name, sub: (LAYERS[t.layer] || t.layer) + " (" + (t.year || "") + ")", href: "/catalog/" + t.id });
+          }
+        });
+        out = out.concat(tHits.slice(0, term ? 10 : 5));
+      }
+      if (DB.companies && DB.companies.companies) {
+        var cHits = [];
+        DB.companies.companies.forEach(function (c) {
+          var hay = (c.name + " " + (c.sector || "") + " " + (c.macro_sector || "")).toLowerCase();
+          if (!term || hay.indexOf(term) !== -1) {
+            cHits.push({ type: "Company", title: c.name, sub: (c.sector || "") + " - " + (c.findings ? c.findings.length : 0) + " findings", href: "/companies/" + c.id });
+          }
+        });
+        out = out.concat(cHits.slice(0, term ? 8 : 4));
+      }
+      var sHits = [];
+      SIMS.forEach(function (g) {
+        g.items.forEach(function (s) {
+          var hay = (s.nm + " " + s.task + " " + g.group + " " + (SIM_BRANDS[s.id] || "")).toLowerCase();
+          if (!term || hay.indexOf(term) !== -1) {
+            sHits.push({ type: "Simulator", title: s.nm, sub: (SIM_BRANDS[s.id] || g.group) + " - " + s.task, href: "/lab?sim=" + s.id });
+          }
+        });
+      });
+      out = out.concat(sHits.slice(0, term ? 8 : 4));
+      return out;
+    }
+
+    function renderList() {
+      var items = buildItems(inp.value);
+      if (!items.length) {
+        list.innerHTML = "<div class='cmd-empty'>No matching methods, companies, or simulators.</div>";
+        return;
+      }
+      if (selIdx >= items.length) selIdx = 0;
+      if (selIdx < 0) selIdx = items.length - 1;
+      list.innerHTML = items.map(function (it, idx) {
+        return "<a class='cmd-item" + (idx === selIdx ? " sel" : "") + "' href='" + esc(it.href) + "' data-cmd-idx='" + idx + "'>"
+          + "<span><span class='cmd-item-title'>" + esc(it.title) + "</span>"
+          + "<span class='cmd-item-sub'>" + esc(it.sub) + "</span></span>"
+          + "<span class='cmd-item-tag'>" + esc(it.type) + "</span>"
+          + "</a>";
+      }).join("");
+    }
+
+    function openCmd() {
+      modal.removeAttribute("hidden");
+      selIdx = 0;
+      renderList();
+      setTimeout(function () { inp.focus(); inp.select(); }, 10);
+    }
+
+    if (btn) btn.addEventListener("click", openCmd);
+    modal.addEventListener("click", function (e) {
+      if (e.target === modal) modal.setAttribute("hidden", "");
+    });
+    list.addEventListener("click", function () {
+      modal.setAttribute("hidden", "");
+    });
+    inp.addEventListener("input", function () {
+      selIdx = 0;
+      renderList();
+    });
+    inp.addEventListener("keydown", function (e) {
+      var items = list.querySelectorAll(".cmd-item");
+      if (!items.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        selIdx = (selIdx + 1) % items.length;
+        renderList();
+        var el = list.querySelector(".cmd-item.sel");
+        if (el) el.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        selIdx = (selIdx - 1 + items.length) % items.length;
+        renderList();
+        var el2 = list.querySelector(".cmd-item.sel");
+        if (el2) el2.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        var active = list.querySelector(".cmd-item.sel");
+        if (active) {
+          e.preventDefault();
+          var href = active.getAttribute("href");
+          modal.setAttribute("hidden", "");
+          if (href) {
+            history.pushState({}, "", href);
+            render(href);
+          }
+        }
+      }
+    });
   }
 
   function toggleTheme() {
     var cur = document.documentElement.getAttribute("data-theme");
     var next = cur === "dark" ? "light" : "dark";
-    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
     applyTheme(next);
+    syncSettingsButtons();
   }
 
   function normalize(p) {
@@ -3163,9 +4138,54 @@
     bar.removeAttribute("hidden");
   }
 
+  window.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      var cmd = document.getElementById("cmdSearchModal");
+      var inp = document.getElementById("cmdSearchInput");
+      if (cmd) {
+        if (cmd.hasAttribute("hidden")) {
+          var btn = document.getElementById("cmdSearchBtn");
+          if (btn) btn.click();
+          else { cmd.removeAttribute("hidden"); if (inp) inp.focus(); }
+        } else {
+          cmd.setAttribute("hidden", "");
+        }
+      }
+      return;
+    }
+    if (e.key === "Escape") {
+      var cmdM = document.getElementById("cmdSearchModal");
+      if (cmdM && !cmdM.hasAttribute("hidden")) { cmdM.setAttribute("hidden", ""); return; }
+      var setM = document.getElementById("settingsModal");
+      var setB = document.getElementById("settingsBtn");
+      if (setM && !setM.hasAttribute("hidden")) {
+        setM.setAttribute("hidden", "");
+        if (setB) setB.setAttribute("aria-expanded", "false");
+        return;
+      }
+      var cBar = document.getElementById("clarifyBar");
+      if (cBar && !cBar.hasAttribute("hidden")) { cBar.setAttribute("hidden", ""); return; }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(function () {});
+      }
+    }
+  });
+
+  window.addEventListener("scroll", function () {
+    var btt = document.getElementById("backToTopBtn");
+    if (btt) btt.classList.toggle("show", window.scrollY > 360);
+  }, { passive: true });
+
   window.addEventListener("message", function (e) {
     var d = e && e.data;
     if (!d || typeof d !== "object") return;
+    if (d.type === "pp_telemetry") {
+      if (d.scenario || d.sim) _hudState.sim = d.scenario || d.sim;
+      if (typeof d.frustration === "number") _hudState.frustration = d.frustration;
+      else if (typeof d.score === "number") _hudState.frustration = d.score;
+      updateTelemetryHud();
+    }
     if (d.type === "pp_frustration" || d.type === "ql_frustration" || d.type === "clarify_shown" ||
         (d.type === "pp_telemetry" && (d.spike || (typeof d.frustration === "number" && d.frustration >= 0.6) || (typeof d.score === "number" && d.score >= 0.6)))) {
       surfaceClarifyBar(d);

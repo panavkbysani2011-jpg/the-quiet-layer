@@ -11,18 +11,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=4">
+<link rel="stylesheet" href="/assets/site.css?v=5">
 <script>
 (function(){
   try {
     var d = document.documentElement;
+    var savedSurface = localStorage.getItem('pp_surface') || '';
     var savedTheme = localStorage.getItem('pp_theme') || localStorage.getItem('quietlayer-theme') || 'system';
     var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var t = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : (sysDark ? 'dark' : 'light');
+    if (!savedSurface) {
+      savedSurface = savedTheme === 'light' ? 'warm' : (savedTheme === 'dark' ? 'slate' : 'system');
+    }
+    var t = (savedSurface === 'warm' || savedSurface === 'daylight') ? 'light'
+      : ((savedSurface === 'slate' || savedSurface === 'midnight') ? 'dark' : (sysDark ? 'dark' : 'light'));
     d.setAttribute('data-theme', t);
+    d.setAttribute('data-surface', savedSurface);
+    d.setAttribute('data-accent', localStorage.getItem('pp_accent') || 'coral');
     d.setAttribute('data-font', localStorage.getItem('pp_font') || 'editorial');
     d.setAttribute('data-nav', localStorage.getItem('pp_nav') || 'top');
     d.setAttribute('data-density', localStorage.getItem('pp_density') || 'comfortable');
+    var lh = localStorage.getItem('pp_lineheight') || '1.6';
+    d.setAttribute('data-lh', lh);
+    d.style.setProperty('--lh', lh);
+    d.setAttribute('data-hud', localStorage.getItem('pp_hud') === 'on' ? 'on' : 'off');
     var sc = localStorage.getItem('pp_scale') || '';
     var fs = localStorage.getItem('pp_font_scale') || '';
     if (!sc) {
@@ -36,7 +47,9 @@
     var rm = localStorage.getItem('pp_motion') === 'reduced' ? 'reduced' : 'normal';
     d.setAttribute('data-motion', rm);
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute('content', t === 'dark' ? '#16130f' : '#faf7f2');
+    var tcMap = { warm: '#faf7f2', daylight: '#ffffff', slate: '#131720', midnight: '#0c0d10' };
+    var resolvedSurf = savedSurface === 'system' ? (t === 'dark' ? 'slate' : 'warm') : savedSurface;
+    if (tc) tc.setAttribute('content', tcMap[resolvedSurf] || (t === 'dark' ? '#16130f' : '#faf7f2'));
   } catch (e) {}
 })();
 </script>
@@ -47,8 +60,8 @@
 <body>
 <div id="app" aria-busy="true"></div>
 <noscript><p style="padding:24px;font-family:monospace">The Quiet Layer needs JavaScript. The catalogue data is plain JSON, and the two working simulations run without a build step.</p></noscript>
-<script src="/assets/simspec.js?v=4" defer></script>
+<script src="/assets/simspec.js?v=5" defer></script>
 <script defer src="/assets/firebase-config.js"></script>
-<script src="/assets/app.js?v=4" defer></script>
+<script src="/assets/app.js?v=5" defer></script>
 </body>
 </html>

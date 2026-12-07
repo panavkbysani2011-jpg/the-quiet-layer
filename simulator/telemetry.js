@@ -67,7 +67,8 @@ window.TelemetryCollector = (function () {
         levelBucket: null,
         charging: null
       },
-      scroll: { maxDepthPct: 0, currentPct: 0, reversals: 0, avgVelocityPxPerSec: 0, peakVelocityPxPerSec: 0 },
+      scroll: { maxDepthPct: 0, currentPct: 0, reversals: 0, scrollBacks: 0, avgVelocityPxPerSec: 0, peakVelocityPxPerSec: 0 },
+      exitIntents: 0,
       hesitation: {
         preClickHoverMsByScreen: {},
         optionChangesByScreen: {},
@@ -117,6 +118,15 @@ window.TelemetryCollector = (function () {
     var lastMoveY = null;
     var tickPtrPx = 0;
     var tickCount = 0;
+
+    var lastClickPos = null;
+    var cumDistSinceLastClick = 0;
+    var tortuositySum = 0;
+    var tortuosityCount = 0;
+    var tortuositySumByScreen = {};
+    var tortuosityCountByScreen = {};
+    var upwardScrollPx = 0;
+    var lastExitIntentTs = 0;
 
     var hiddenSince = null;
     var hiddenMsInTick = 0;
@@ -329,6 +339,21 @@ window.TelemetryCollector = (function () {
           }
         }
         lastScrollDir = dir;
+        if (dy < 0) {
+          upwardScrollPx += Math.abs(dy);
+          if (state.scroll.maxDepthPct > 35 && upwardScrollPx > 180) {
+            state.scroll.scrollBacks += 1;
+            upwardScrollPx = 0;
+            onSignal("scroll_back", {
+              scrollBacks: state.scroll.scrollBacks,
+              depthPct: state.scroll.currentPct,
+              maxDepthPct: state.scroll.maxDepthPct,
+              screen: getScreen()
+            });
+          }
+        } else {
+          upwardScrollPx = 0;
+        }
         var vel = Math.round((Math.abs(dy) / dt) * 1000);
         velSum += vel;
         velCount += 1;
@@ -394,10 +419,29 @@ window.TelemetryCollector = (function () {
         if (lastMoveX !== null && lastMoveY !== null) {
           var dx = ev.clientX - lastMoveX;
           var dy = ev.clientY - lastMoveY;
-          tickPtrPx += Math.round(Math.sqrt(dx * dx + dy * dy));
+          var segDist = Math.sqrt(dx * dx + dy * dy);
+          tickPtrPx += Math.round(segDist);
+          if (lastClickPos !== null) {
+            cumDistSinceLastClick += segDist;
+          }
         }
         lastMoveX = ev.clientX;
         lastMoveY = ev.clientY;
+      }
+    }
+
+    function onMouseLeave(ev) {
+      if (!started || !ev || typeof ev.clientY !== "number") return;
+      if (ev.clientY <= 4) {
+        var now = Date.now();
+        if (now - lastExitIntentTs < 300) return;
+        lastExitIntentTs = now;
+        state.exitIntents += 1;
+        onSignal("exit_intent", {
+          exitIntents: state.exitIntents,
+          clientY: ev.clientY,
+          screen: getScreen()
+        });
       }
     }
 
@@ -445,6 +489,30 @@ window.TelemetryCollector = (function () {
 
       var cx = typeof ev.clientX === "number" ? ev.clientX : 0;
       var cy = typeof ev.clientY === "number" ? ev.clientY : 0;
+      var isPointerClick = !(cx === 0 && cy === 0 && ev && ev.detail === 0);
+      if (isPointerClick) {
+        if (lastMoveX !== null && lastMoveY !== null && lastClickPos !== null) {
+          var tailDx = cx - lastMoveX;
+          var tailDy = cy - lastMoveY;
+          cumDistSinceLastClick += Math.sqrt(tailDx * tailDx + tailDy * tailDy);
+        }
+        lastMoveX = cx;
+        lastMoveY = cy;
+        if (lastClickPos !== null && lastClickPos.screen === scr) {
+          var straightDx = cx - lastClickPos.x;
+          var straightDy = cy - lastClickPos.y;
+          var straightDist = Math.sqrt(straightDx * straightDx + straightDy * straightDy);
+          if (straightDist > 5) {
+            var ratio = Math.max(1, cumDistSinceLastClick / straightDist);
+            tortuositySum += ratio;
+            tortuosityCount += 1;
+            tortuositySumByScreen[scr] = (tortuositySumByScreen[scr] || 0) + ratio;
+            tortuosityCountByScreen[scr] = (tortuosityCountByScreen[scr] || 0) + 1;
+          }
+        }
+        cumDistSinceLastClick = 0;
+        lastClickPos = { x: cx, y: cy, screen: scr };
+      }
       recentClicks.push({ t: now, el: target, screen: scr, x: cx, y: cy });
       recentClicks = recentClicks.filter(function (c) {
         return c.screen === scr && now - c.t <= 900;
@@ -658,6 +726,7 @@ window.TelemetryCollector = (function () {
         listen(document, "touchstart", onTouchStart, { passive: true, capture: true });
         listen(document, "keydown", onKeyDown, true);
         listen(document, "mousemove", onMouseMove, { passive: true });
+        listen(document, "mouseleave", onMouseLeave, false);
         listen(document, "click", onClick, true);
         listen(document, "change", onChange, true);
         listen(document, "visibilitychange", onVisibilityChange, false);
@@ -699,16 +768,33 @@ window.TelemetryCollector = (function () {
       };
     }
 
+    function getTortuosityByScreen() {
+      var out = {};
+      var keys = Object.keys(tortuosityCountByScreen);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var cnt = tortuosityCountByScreen[k];
+        if (cnt > 0) {
+          out[k] = Math.round((tortuositySumByScreen[k] / cnt) * 1000) / 1000;
+        }
+      }
+      return out;
+    }
+
     function snapshot(adaptiveTrace) {
       updateScrollDepth();
       flushVisibleElements(Date.now(), true);
       state.context.viewportBucket = viewportBucket();
       var frust = computeFrustration();
+      var avgTortuosity = tortuosityCount > 0
+        ? Math.round((tortuositySum / tortuosityCount) * 1000) / 1000
+        : 0;
       return {
         battery: getBatterySnapshot(),
         scroll: {
           maxDepthPct: state.scroll.maxDepthPct,
           reversals: state.scroll.reversals,
+          scrollBacks: state.scroll.scrollBacks,
           avgVelocityPxPerSec: state.scroll.avgVelocityPxPerSec,
           peakVelocityPxPerSec: state.scroll.peakVelocityPxPerSec
         },
@@ -721,8 +807,12 @@ window.TelemetryCollector = (function () {
           longHesitationStalls: state.hesitation.longHesitationStalls,
           rageClicks: state.hesitation.rageClicks,
           deadClicks: state.hesitation.deadClicks,
-          scrollThrashing: state.hesitation.scrollThrashing
+          scrollThrashing: state.hesitation.scrollThrashing,
+          tortuosityByScreen: getTortuosityByScreen()
         },
+        tortuosity: avgTortuosity,
+        scrollBacks: state.scroll.scrollBacks,
+        exitIntents: state.exitIntents,
         frustrationScore: frust.score,
         frustrationTriggers: frust.triggers,
         frustration: {
