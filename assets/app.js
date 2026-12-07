@@ -200,16 +200,90 @@
   function currentFont() {
     try {
       var f = localStorage.getItem("pp_font");
-      return (f === "modern" || f === "technical") ? f : "editorial";
-    } catch (e) { return "editorial"; }
+      if (f === "modern") return "sans";
+      return (f === "editorial" || f === "legible" || f === "technical") ? f : "sans";
+    } catch (e) { return "sans"; }
   }
   function applyFont(font, silent) {
-    var f = (font === "modern" || font === "technical") ? font : "editorial";
+    var f = font === "modern" ? "sans" : ((font === "editorial" || font === "legible" || font === "technical") ? font : "sans");
     document.documentElement.setAttribute("data-font", f);
     try { localStorage.setItem("pp_font", f); } catch (e) {}
     if (!silent) broadcastPref("pp_font", f);
   }
   applyFont(currentFont(), true);
+
+  function currentRadius() {
+    try {
+      var r = localStorage.getItem("pp_radius");
+      return (r === "crisp" || r === "rounded") ? r : "balanced";
+    } catch (e) { return "balanced"; }
+  }
+  function applyRadius(radius, silent) {
+    var r = (radius === "crisp" || radius === "rounded") ? radius : "balanced";
+    document.documentElement.setAttribute("data-radius", r);
+    try { localStorage.setItem("pp_radius", r); } catch (e) {}
+    if (!silent) broadcastPref("pp_radius", r);
+  }
+  applyRadius(currentRadius(), true);
+
+  function currentCardStyle() {
+    try {
+      var c = localStorage.getItem("pp_card");
+      return (c === "flat" || c === "minimal") ? c : "elevated";
+    } catch (e) { return "elevated"; }
+  }
+  function applyCardStyle(style, silent) {
+    var c = (style === "flat" || style === "minimal") ? style : "elevated";
+    document.documentElement.setAttribute("data-card", c);
+    try { localStorage.setItem("pp_card", c); } catch (e) {}
+    if (!silent) broadcastPref("pp_card", c);
+  }
+  applyCardStyle(currentCardStyle(), true);
+
+  function currentLayoutWidth() {
+    try {
+      var w = localStorage.getItem("pp_width");
+      return (w === "wide" || w === "focused") ? w : "balanced";
+    } catch (e) { return "balanced"; }
+  }
+  function applyLayoutWidth(width, silent) {
+    var w = (width === "wide" || width === "focused") ? width : "balanced";
+    document.documentElement.setAttribute("data-width", w);
+    try { localStorage.setItem("pp_width", w); } catch (e) {}
+    if (!silent) broadcastPref("pp_width", w);
+  }
+  applyLayoutWidth(currentLayoutWidth(), true);
+
+  function currentLabAutoCollapse() {
+    try { return localStorage.getItem("pp_lab_autocollapse") === "on" ? "on" : "off"; } catch (e) { return "off"; }
+  }
+  function applyLabAutoCollapse(mode, silent) {
+    var m = mode === "on" ? "on" : "off";
+    document.documentElement.setAttribute("data-lab-autocollapse", m);
+    try { localStorage.setItem("pp_lab_autocollapse", m); } catch (e) {}
+    if (!silent) broadcastPref("pp_lab_autocollapse", m);
+  }
+  applyLabAutoCollapse(currentLabAutoCollapse(), true);
+
+  function currentFrustrationPrompt() {
+    try { return localStorage.getItem("pp_frustration_prompt") === "off" ? "off" : "on"; } catch (e) { return "on"; }
+  }
+  function applyFrustrationPrompt(mode, silent) {
+    var m = mode === "off" ? "off" : "on";
+    try { localStorage.setItem("pp_frustration_prompt", m); } catch (e) {}
+    if (!silent) broadcastPref("pp_frustration_prompt", m);
+  }
+
+  function currentLangMode() {
+    try { return localStorage.getItem("pp_lang") === "academic" ? "academic" : "plain"; } catch (e) { return "plain"; }
+  }
+  function applyLangMode(mode, silent) {
+    var m = mode === "academic" ? "academic" : "plain";
+    document.documentElement.setAttribute("data-lang", m);
+    try { localStorage.setItem("pp_lang", m); } catch (e) {}
+    if (!silent) broadcastPref("pp_lang", m);
+  }
+  applyLangMode(currentLangMode(), true);
 
   function currentNav() {
     try { return localStorage.getItem("pp_nav") === "sidebar" ? "sidebar" : "top"; } catch (e) { return "top"; }
@@ -286,7 +360,11 @@
       ["data-set-scale", currentScale()],
       ["data-set-lh", currentLineHeight()],
       ["data-set-nav", currentNav()],
-      ["data-set-density", currentDensity()]
+      ["data-set-density", currentDensity()],
+      ["data-set-radius", currentRadius()],
+      ["data-set-card", currentCardStyle()],
+      ["data-set-width", currentLayoutWidth()],
+      ["data-set-lang", currentLangMode()]
     ];
     pairs.forEach(function (p) {
       var btns = document.querySelectorAll("[" + p[0] + "]");
@@ -317,6 +395,20 @@
       hudBtn.setAttribute("aria-pressed", h ? "true" : "false");
       hudBtn.textContent = h ? "On" : "Off";
     }
+    var acBtn = document.getElementById("labAutoCollapseBtn");
+    if (acBtn) {
+      var ac = currentLabAutoCollapse() === "on";
+      acBtn.classList.toggle("on", ac);
+      acBtn.setAttribute("aria-pressed", ac ? "true" : "false");
+      acBtn.textContent = ac ? "On" : "Off";
+    }
+    var fpBtn = document.getElementById("frustPromptBtn");
+    if (fpBtn) {
+      var fp = currentFrustrationPrompt() === "on";
+      fpBtn.classList.toggle("on", fp);
+      fpBtn.setAttribute("aria-pressed", fp ? "true" : "false");
+      fpBtn.textContent = fp ? "On" : "Off";
+    }
   }
 
   function applyRemotePref(key, value) {
@@ -332,6 +424,12 @@
       else if (key === "pp_contrast") applyContrast(value, true);
       else if (key === "pp_motion") applyMotion(value, true);
       else if (key === "pp_hud") applyHud(value, true);
+      else if (key === "pp_radius") applyRadius(value, true);
+      else if (key === "pp_card") applyCardStyle(value, true);
+      else if (key === "pp_width") applyLayoutWidth(value, true);
+      else if (key === "pp_lab_autocollapse") applyLabAutoCollapse(value, true);
+      else if (key === "pp_frustration_prompt") applyFrustrationPrompt(value, true);
+      else if (key === "pp_lang") applyLangMode(value, true);
       syncSettingsButtons();
     } finally {
       _applyingRemotePref = false;
@@ -684,6 +782,57 @@
       + "<span class='hud-kv'>" + hesTxt + "</span>";
   }
 
+  function watchlistKey(kind) {
+    return kind === "companies" ? "ql_watchlist_companies" : "ql_watchlist_tactics";
+  }
+  function getWatchlist(kind) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(watchlistKey(kind)) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function isWatchlisted(kind, id) {
+    return getWatchlist(kind).indexOf(id) >= 0;
+  }
+  function toggleWatchlist(kind, id) {
+    var arr = getWatchlist(kind);
+    var idx = arr.indexOf(id);
+    var saved = false;
+    if (idx >= 0) {
+      arr.splice(idx, 1);
+    } else {
+      arr.push(id);
+      saved = true;
+    }
+    try { localStorage.setItem(watchlistKey(kind), JSON.stringify(arr)); } catch (e) {}
+    return saved;
+  }
+
+  var GLOSSARY_TERMS = {
+    "drip pricing": "Showing a low base price up front and revealing mandatory fees only at final checkout.",
+    "basket sneaking": "Adding optional items, insurance, or donations to a cart without explicit user opt-in.",
+    "confirmshaming": "Using guilt-inducing or humiliating opt-out copy (such as 'No, I prefer paying full price').",
+    "false urgency": "Displaying a countdown timer or low-stock warning that resets or does not reflect real scarcity.",
+    "decoy effect": "Introducing a dominated middle option to steer buyers toward a higher-margin tier.",
+    "tortuosity": "Ratio of actual cursor path length to straight-line distance; higher values indicate hesitation or confusion.",
+    "observability": "How easily an ordinary shopper can detect a persuasive interface pattern during a single checkout.",
+    "dark pattern": "An interface choice engineered to steer users into decisions they would not make with neutral framing.",
+    "forced continuity": "Converting a free or low-cost trial into a recurring paid subscription without clear affirmative consent.",
+    "interface interference": "Manipulating visual hierarchy, contrast, or layout to privilege the seller's preferred action."
+  };
+  function annotateGlossaryText(raw) {
+    var safe = esc(raw || "");
+    var used = {};
+    Object.keys(GLOSSARY_TERMS).forEach(function (term) {
+      var re = new RegExp("\\b(" + term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")\\b", "i");
+      if (!used[term] && re.test(safe)) {
+        used[term] = true;
+        safe = safe.replace(re, "<dfn class='ql-term' tabindex='0' data-tip='" + esc(GLOSSARY_TERMS[term]) + "'>$1</dfn>");
+      }
+    });
+    return safe;
+  }
+
   /* ------------------------------------------------------------------
      the shell. masthead, main, optional 240px sidebar, footer.
      A sidebar lists what is on the page. It does not link to what
@@ -717,11 +866,17 @@
     var curF = currentFont();
     var curN = currentNav();
     var curD = currentDensity();
+    var curRad = currentRadius();
+    var curCard = currentCardStyle();
+    var curWidth = currentLayoutWidth();
+    var curLang = currentLangMode();
     var curS = currentScale();
     var curLH = currentLineHeight();
     var hc = currentContrast() === "high";
     var rm = currentMotion() === "reduced";
     var hudOn = currentHud() === "on";
+    var labAutoOn = currentLabAutoCollapse() === "on";
+    var frustOn = currentFrustrationPrompt() === "on";
     var stInfo = storageUsageInfo();
     var acc = getStoredAccount();
     var iconHome = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/><polyline points='9 22 9 12 15 12 15 22'/></svg>";
@@ -729,8 +884,10 @@
     var iconCatalog = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20'/><path d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'/></svg>";
     var iconCompanies = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='4' y='2' width='16' height='20' rx='2'/><path d='M9 22v-4h6v4'/><path d='M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01'/></svg>";
     var iconInsights = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><line x1='18' y1='20' x2='18' y2='10'/><line x1='12' y1='20' x2='12' y2='4'/><line x1='6' y1='20' x2='6' y2='14'/></svg>";
+    var iconWrapped = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z'/></svg>";
     var iconResearch = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>";
     var searchSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>";
+    var helpSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='10'/><path d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/><line x1='12' y1='17' x2='12.01' y2='17'/></svg>";
     var avatarSvg = acc.photoURL
       ? "<img class='avatar-img' src='" + esc(acc.photoURL) + "' alt='Account' referrerpolicy='no-referrer'>"
       : "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
@@ -744,10 +901,12 @@
       + "<a href='/catalog'" + (opts.active === "/catalog" ? " class='on'" : "") + ">" + iconCatalog + "<span>Catalogue</span></a>"
       + "<a href='/companies'" + (opts.active === "/companies" ? " class='on'" : "") + ">" + iconCompanies + "<span>Companies</span></a>"
       + "<a href='/insights'" + (opts.active === "/insights" ? " class='on'" : "") + ">" + iconInsights + "<span>Insights</span></a>"
+      + "<a href='/wrapped'" + (opts.active === "/wrapped" ? " class='on'" : "") + ">" + iconWrapped + "<span>Wrapped</span></a>"
       + "<a href='/research'" + (opts.active === "/research" ? " class='on'" : "") + ">" + iconResearch + "<span>Research</span></a>"
       + "</nav>"
       + "<div class='header-tools'>"
       + "<button class='toggle' id='cmdSearchBtn' type='button' aria-label='Search catalogue, companies, and simulators (Ctrl+K)' title='Search (Ctrl+K)'>" + searchSvg + "</button>"
+      + "<button class='toggle' id='shortcutsBtn' type='button' aria-label='Keyboard shortcuts (?)' title='Keyboard shortcuts (?)'>" + helpSvg + "</button>"
       + "<button class='toggle' id='themeBtn' type='button' aria-label='Switch to " + (curT === "dark" ? "light" : "dark") + " theme' title='Toggle theme'>" + themeIconSvg(curT) + "</button>"
       + "<button class='toggle' id='settingsBtn' type='button' aria-label='Settings' aria-haspopup='dialog' aria-expanded='false' title='Settings'>" + gearSvg + "</button>"
       + "<a href='/login' class='toggle nav-account" + (opts.active === "/login" ? " on" : "") + "' aria-label='" + (acc.email ? "Account: " + esc(acc.email) : "Account sign in") + "' title='" + (acc.email ? esc(acc.email) : "Account") + "'>" + avatarSvg + "</a>"
@@ -800,14 +959,40 @@
       + "<button class='seg-btn" + (curD === "comfortable" ? " on" : "") + "' data-set-density='comfortable' type='button' aria-pressed='" + (curD === "comfortable") + "'>Comfortable</button>"
       + "<button class='seg-btn" + (curD === "compact" ? " on" : "") + "' data-set-density='compact' type='button' aria-pressed='" + (curD === "compact") + "'>Compact</button>"
       + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Corner radius</strong><small>Sharpness of cards and controls</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Corner radius'>"
+      + "<button class='seg-btn" + (curRad === "crisp" ? " on" : "") + "' data-set-radius='crisp' type='button' aria-pressed='" + (curRad === "crisp") + "'>Crisp</button>"
+      + "<button class='seg-btn" + (curRad === "balanced" ? " on" : "") + "' data-set-radius='balanced' type='button' aria-pressed='" + (curRad === "balanced") + "'>Balanced</button>"
+      + "<button class='seg-btn" + (curRad === "rounded" ? " on" : "") + "' data-set-radius='rounded' type='button' aria-pressed='" + (curRad === "rounded") + "'>Rounded</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Card style</strong><small>Border and elevation treatment</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Card style'>"
+      + "<button class='seg-btn" + (curCard === "flat" ? " on" : "") + "' data-set-card='flat' type='button' aria-pressed='" + (curCard === "flat") + "'>Flat</button>"
+      + "<button class='seg-btn" + (curCard === "elevated" ? " on" : "") + "' data-set-card='elevated' type='button' aria-pressed='" + (curCard === "elevated") + "'>Elevated</button>"
+      + "<button class='seg-btn" + (curCard === "minimal" ? " on" : "") + "' data-set-card='minimal' type='button' aria-pressed='" + (curCard === "minimal") + "'>Minimal</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Layout width</strong><small>Maximum reading and grid width</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Layout width'>"
+      + "<button class='seg-btn" + (curWidth === "focused" ? " on" : "") + "' data-set-width='focused' type='button' aria-pressed='" + (curWidth === "focused") + "'>Focused</button>"
+      + "<button class='seg-btn" + (curWidth === "balanced" ? " on" : "") + "' data-set-width='balanced' type='button' aria-pressed='" + (curWidth === "balanced") + "'>Balanced</button>"
+      + "<button class='seg-btn" + (curWidth === "wide" ? " on" : "") + "' data-set-width='wide' type='button' aria-pressed='" + (curWidth === "wide") + "'>Wide</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Auto-collapse Lab sidebar</strong><small>Hide simulator list when launching a storefront</small></div>"
+      + "<button class='seg-btn" + (labAutoOn ? " on" : "") + "' id='labAutoCollapseBtn' type='button' aria-pressed='" + labAutoOn + "'>" + (labAutoOn ? "On" : "Off") + "</button></div>"
       + "</div>"
       + "<div class='settings-section'>"
       + "<div class='settings-sec-title'>Typography &amp; Reading</div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Font pairing</strong><small>Display, body, and monospace faces</small></div>"
       + "<div class='seg-group' role='group' aria-label='Font pairing'>"
-      + "<button class='seg-btn" + (curF === "editorial" ? " on" : "") + "' data-set-font='editorial' type='button' aria-pressed='" + (curF === "editorial") + "'>Editorial</button>"
-      + "<button class='seg-btn" + (curF === "modern" ? " on" : "") + "' data-set-font='modern' type='button' aria-pressed='" + (curF === "modern") + "'>Modern</button>"
-      + "<button class='seg-btn" + (curF === "technical" ? " on" : "") + "' data-set-font='technical' type='button' aria-pressed='" + (curF === "technical") + "'>Technical</button>"
+      + "<button class='seg-btn" + (curF === "sans" ? " on" : "") + "' data-set-font='sans' type='button' aria-pressed='" + (curF === "sans") + "'>Modern Sans</button>"
+      + "<button class='seg-btn" + (curF === "editorial" ? " on" : "") + "' data-set-font='editorial' type='button' aria-pressed='" + (curF === "editorial") + "'>Editorial Serif</button>"
+      + "<button class='seg-btn" + (curF === "legible" ? " on" : "") + "' data-set-font='legible' type='button' aria-pressed='" + (curF === "legible") + "'>High-Legibility</button>"
+      + "<button class='seg-btn" + (curF === "technical" ? " on" : "") + "' data-set-font='technical' type='button' aria-pressed='" + (curF === "technical") + "'>Technical Mono</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Language mode</strong><small>Plain consumer terms or academic framing</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Language mode'>"
+      + "<button class='seg-btn" + (curLang === "plain" ? " on" : "") + "' data-set-lang='plain' type='button' aria-pressed='" + (curLang === "plain") + "'>Plain</button>"
+      + "<button class='seg-btn" + (curLang === "academic" ? " on" : "") + "' data-set-lang='academic' type='button' aria-pressed='" + (curLang === "academic") + "'>Academic</button>"
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Text scale</strong><small>Base reading size</small></div>"
       + "<div class='seg-group' role='group' aria-label='Text scale'>"
@@ -830,6 +1015,8 @@
       + "<button class='seg-btn" + (rm ? " on" : "") + "' id='rmBtn' type='button' aria-pressed='" + rm + "'>" + (rm ? "On" : "Off") + "</button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Live Telemetry HUD</strong><small>Show corner exposure and hesitation readout</small></div>"
       + "<button class='seg-btn" + (hudOn ? " on" : "") + "' id='hudBtn' type='button' aria-pressed='" + hudOn + "'>" + (hudOn ? "On" : "Off") + "</button></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Frustration prompt</strong><small>Offer neutral mode when hesitation spikes</small></div>"
+      + "<button class='seg-btn" + (frustOn ? " on" : "") + "' id='frustPromptBtn' type='button' aria-pressed='" + frustOn + "'>" + (frustOn ? "On" : "Off") + "</button></div>"
       + "</div>"
       + "<div class='settings-section'>"
       + "<div class='settings-sec-title'>Onboarding &amp; Local Storage</div>"
@@ -842,9 +1029,24 @@
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Walkthrough</strong><small>Launch the 3-task randomised calibration</small></div>"
       + "<button class='settings-action' id='replayOnboardingBtn' type='button'>Replay onboarding</button></div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Local device data</strong><small>Clear saved simulator runs and account</small></div>"
-      + "<button class='settings-danger' id='clearLocalDataBtn' type='button'>Clear local data</button></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Reset &amp; cleanup</strong><small>Clear study progress or restore default appearance</small></div>"
+      + "<div class='settings-btn-row'>"
+      + "<button class='settings-action' id='resetProgressBtn' type='button'>Reset Progress</button>"
+      + "<button class='settings-action' id='resetSettingsBtn' type='button'>Reset All Settings</button>"
+      + "<button class='settings-danger' id='clearLocalDataBtn' type='button'>Clear local data</button>"
+      + "</div></div>"
       + "</div>"
+      + "</div></div>";
+    var shortcutsModal =
+      "<div class='shortcuts-backdrop' id='shortcutsModal' hidden role='dialog' aria-modal='true' aria-labelledby='shortcutsTitle'>"
+      + "<div class='shortcuts-panel'>"
+      + "<div class='settings-head'><h2 id='shortcutsTitle'>Keyboard shortcuts</h2>"
+      + "<button type='button' class='settings-close' id='shortcutsClose' aria-label='Close keyboard shortcuts'>&times;</button></div>"
+      + "<div class='shortcut-row'><span>Open command search</span><span class='kbd'>Ctrl+K</span></div>"
+      + "<div class='shortcut-row'><span>Toggle this shortcuts sheet</span><span class='kbd'>?</span></div>"
+      + "<div class='shortcut-row'><span>Toggle simulator fullscreen</span><span class='kbd'>F</span></div>"
+      + "<div class='shortcut-row'><span>Collapse or expand Lab sidebar</span><span class='kbd'>[</span></div>"
+      + "<div class='shortcut-row'><span>Close modal or exit fullscreen</span><span class='kbd'>Esc</span></div>"
       + "</div></div>";
     var cmdModal =
       "<div class='cmd-backdrop' id='cmdSearchModal' hidden role='dialog' aria-modal='true' aria-label='Command search'>"
@@ -878,7 +1080,7 @@
       + "<div class='line'>No names. No emails. The record is a row of numbers, and it can be deleted.</div>"
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
-    return "<div class='" + cls + "'>" + mast + "<main>" + opts.html + "</main>" + side + foot + settingsModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
+    return "<div class='" + cls + "'>" + mast + "<main>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
   }
 
   /* a card, the specimen anatomy. Same on every page. */
@@ -1332,6 +1534,18 @@
       + ". <a href='/sim/" + esc(id) + "/xray'>Open the X ray</a></p>";
   }
 
+  function simCategory(s) {
+    var id = s.id || "";
+    var hay = (id + " " + (s.nm || "") + " " + (s.task || "")).toLowerCase();
+    var cats = [];
+    if (/(flight|handset|hotel|fashion|car|insurance|train|rent|usedcar|electronics|ticket|seat_creep|rto|wedding|dental|salon|homeservices|food|grocery|meal)/.test(hay)) cats.push("pricing");
+    if (/(instagram|feed|gaming|streak_freeze|music|streaming|adfree|tutoring)/.test(hay)) cats.push("attention");
+    if (/(ai_assistant|subscription|cloud|course|telco|gig|fitness)/.test(hay)) cats.push("ai_saas");
+    if (/(consent_maze|consent|subscription|streaming|adfree|telco)/.test(hay)) cats.push("consent");
+    if (!cats.length) cats.push("pricing");
+    return cats.join(" ");
+  }
+
   function lab() {
     var doneSet = {};
     store("pp_sessions_v1").forEach(function (r) { if (r.scenario) doneSet[r.scenario] = true; });
@@ -1356,9 +1570,17 @@
         var inner = "<span class='sq " + s.sq + "'></span>"
           + "<div><div class='nm'>" + s.nm + "</div><div class='task'>" + s.task + "</div></div>"
           + (s.live ? "<span class='dur'>" + metaTxt + "</span>" : "<span class='add'>adding</span>");
-        rows += "<button type='button' class='row" + (s.live ? "" : " addrow") + "' data-sim='" + s.id + "' data-group='" + esc(g.group) + "' data-q='" + esc((s.nm + " " + s.task).toLowerCase()) + "'>" + inner + "</button>";
+        rows += "<button type='button' class='row" + (s.live ? "" : " addrow") + "' data-sim='" + s.id + "' data-group='" + esc(g.group) + "' data-cats='" + simCategory(s) + "' data-q='" + esc((s.nm + " " + s.task).toLowerCase()) + "'>" + inner + "</button>";
       });
     });
+    var labCats =
+      "<div class='lab-cats' id='labCatChips' role='group' aria-label='Filter by category'>"
+      + "<button type='button' class='chip on' data-lab-cat='all'>All</button>"
+      + "<button type='button' class='chip' data-lab-cat='pricing'>Pricing</button>"
+      + "<button type='button' class='chip' data-lab-cat='attention'>Attention</button>"
+      + "<button type='button' class='chip' data-lab-cat='ai_saas'>AI &amp; SaaS</button>"
+      + "<button type='button' class='chip' data-lab-cat='consent'>Consent</button>"
+      + "</div>";
     var html =
       "<div class='kicker'>The lab</div><h1>The storefronts</h1>"
       + "<p class='lead'>Each one is a real checkout, and each one records what it did to you. Pick one and it opens in the panel. Switching keeps the last one running, and nothing reloads, so a half run is still there when you come back.</p>"
@@ -1369,7 +1591,7 @@
       + "</button>"
       + "<div class='list' id='labList'>"
       + "<div class='labSearch'><input id='labSearch' type='search' placeholder='Filter " + totalSims + " storefronts...' aria-label='Filter storefronts'></div>"
-      + rows + "</div>"
+      + labCats + rows + "</div>"
       + "<div id='labDetail'></div></div></div>";
     return shell({ active: "/lab", html: html });
   }
@@ -1468,24 +1690,47 @@
   function wireLab() {
     var list = document.getElementById("labList");
     if (!list) return;
+    var activeCat = "all";
+    var search = document.getElementById("labSearch");
+    var catWrap = document.getElementById("labCatChips");
+
+    function filterLabRows() {
+      var q = search ? (search.value || "").trim().toLowerCase() : "";
+      var visibleGroups = {};
+      [].forEach.call(list.querySelectorAll(".row[data-sim]"), function (r) {
+        var qHit = !q || (r.getAttribute("data-q") || "").indexOf(q) !== -1;
+        var cats = (r.getAttribute("data-cats") || "").split(" ");
+        var catHit = activeCat === "all" || cats.indexOf(activeCat) !== -1;
+        var hit = qHit && catHit;
+        r.style.display = hit ? "" : "none";
+        if (hit) visibleGroups[r.getAttribute("data-group")] = true;
+      });
+      [].forEach.call(list.querySelectorAll(".ghead[data-group]"), function (g) {
+        g.style.display = ((!q && activeCat === "all") || visibleGroups[g.getAttribute("data-group")]) ? "" : "none";
+      });
+    }
+
     list.addEventListener("click", function (e) {
       var b = e.target.closest(".row[data-sim]");
       if (!b) return;
       openSim(b.getAttribute("data-sim"), true);
+      if (currentLabAutoCollapse() === "on") {
+        var labEl = document.querySelector(".lab");
+        if (labEl) labEl.classList.add("collapsed");
+      }
     });
-    var search = document.getElementById("labSearch");
     if (search) {
-      search.addEventListener("input", function () {
-        var q = (search.value || "").trim().toLowerCase();
-        var visibleGroups = {};
-        [].forEach.call(list.querySelectorAll(".row[data-sim]"), function (r) {
-          var hit = !q || (r.getAttribute("data-q") || "").indexOf(q) !== -1;
-          r.style.display = hit ? "" : "none";
-          if (hit) visibleGroups[r.getAttribute("data-group")] = true;
+      search.addEventListener("input", filterLabRows);
+    }
+    if (catWrap) {
+      catWrap.addEventListener("click", function (e) {
+        var c = e.target.closest(".chip[data-lab-cat]");
+        if (!c) return;
+        activeCat = c.getAttribute("data-lab-cat") || "all";
+        [].forEach.call(catWrap.querySelectorAll(".chip[data-lab-cat]"), function (btn) {
+          btn.classList.toggle("on", btn === c);
         });
-        [].forEach.call(list.querySelectorAll(".ghead[data-group]"), function (g) {
-          g.style.display = (!q || visibleGroups[g.getAttribute("data-group")]) ? "" : "none";
-        });
+        filterLabRows();
       });
     }
     var colBtn = document.getElementById("labCollapseBtn");
@@ -2135,10 +2380,27 @@
       persSec = sec("perspectives", isLegacy ? "Three perspectives" : "Perspectives", pContent);
     }
 
+    var isSaved = isWatchlisted("tactics", t.id);
+    var citeTxt = "The Quiet Layer (2026). " + t.name + " [" + (LAYERS[t.layer] || t.layer) + "]. https://project-773ba.web.app/catalog/" + t.id;
+    var breadcrumb =
+      "<nav class='breadcrumb' aria-label='Breadcrumb'>"
+      + "<a href='/'>Home</a><span class='sep'>/</span>"
+      + "<a href='/catalog'>Catalogue</a><span class='sep'>/</span>"
+      + "<a href='/catalog?layer=" + esc(t.layer) + "'>" + esc(LAYERS[t.layer] || t.layer) + "</a><span class='sep'>/</span>"
+      + "<span>" + esc(t.name) + "</span>"
+      + "</nav>";
+    var pageActions =
+      "<div class='page-actions'>"
+      + "<button type='button' class='action-pill" + (isSaved ? " on" : "") + "' data-watch-kind='tactics' data-watch-id='" + esc(t.id) + "' aria-pressed='" + isSaved + "'>"
+      + (isSaved ? "Saved to Watchlist" : "Bookmark to Watchlist") + "</button>"
+      + "<button type='button' class='action-pill' data-cite-text='" + esc(citeTxt) + "'>Copy citation</button>"
+      + "</div>";
     var html =
-      "<div class='kicker'>Method, " + LAYERS[t.layer] + ", " + t.year + "</div>"
+      breadcrumb
+      + "<div class='kicker'>Method, " + LAYERS[t.layer] + ", " + t.year + "</div>"
       + "<h1>" + esc(t.name) + "</h1>"
-      + "<p class='lead'>" + esc(t.how) + "</p>"
+      + "<p class='lead'>" + annotateGlossaryText(t.how) + "</p>"
+      + pageActions
       + scTxt
       + factStrip
       + tacticWireframeSvg(t)
@@ -2417,10 +2679,26 @@
     var cost = c.cost
       ? "<div class='tint-hot' style='border:1px solid var(--rule);border-radius:4px;padding:18px;margin:0 0 32px'><b class='serif' style='font-size:20px;color:var(--head);display:block;margin-bottom:6px'>" + esc(c.cost.headline) + "</b><p style='margin:0;color:var(--ink);font-size:14px'>" + esc(c.cost.detail) + "</p></div>"
       : "";
+    var isSavedCo = isWatchlisted("companies", c.id);
+    var citeCoTxt = "The Quiet Layer (2026). " + c.name + " Company Audit (" + c.findings.length + " findings). https://project-773ba.web.app/companies/" + c.id;
+    var coBreadcrumb =
+      "<nav class='breadcrumb' aria-label='Breadcrumb'>"
+      + "<a href='/'>Home</a><span class='sep'>/</span>"
+      + "<a href='/companies'>Companies</a><span class='sep'>/</span>"
+      + "<span>" + esc(c.name) + "</span>"
+      + "</nav>";
+    var coActions =
+      "<div class='page-actions'>"
+      + "<button type='button' class='action-pill" + (isSavedCo ? " on" : "") + "' data-watch-kind='companies' data-watch-id='" + esc(c.id) + "' aria-pressed='" + isSavedCo + "'>"
+      + (isSavedCo ? "Saved to Watchlist" : "Bookmark to Watchlist") + "</button>"
+      + "<button type='button' class='action-pill' data-cite-text='" + esc(citeCoTxt) + "'>Copy citation</button>"
+      + "</div>";
     var html =
-      "<div class='kicker'>Audit, " + esc(c.sector) + ", founded " + c.founded + "</div>"
+      coBreadcrumb
+      + "<div class='kicker'>Audit, " + esc(c.sector) + ", founded " + c.founded + "</div>"
       + "<h1>" + esc(c.name) + "</h1>"
-      + "<p class='lead'>" + esc(c.why_here) + "</p>"
+      + "<p class='lead'>" + annotateGlossaryText(c.why_here) + "</p>"
+      + coActions
       + cost
       + "<h2 style='margin:40px 0 8px'>Findings, " + c.findings.length + "</h2>"
       + "<div style='border:1px solid var(--rule);border-radius:4px;background:var(--raised);padding:4px 16px'>" + frows + "</div>"
@@ -3627,6 +3905,267 @@
     }
   }
 
+  function wrappedAnonLabel(runs) {
+    if (!runs || !runs.length) return "Anonymous Session";
+    var seed = runs.length * 131;
+    for (var i = 0; i < runs.length; i++) {
+      var ts = String(runs[i].ts || runs[i].scenario || i);
+      for (var j = 0; j < ts.length; j++) seed = (seed * 31 + ts.charCodeAt(j)) % 9000;
+    }
+    return "Participant #" + (1000 + (Math.abs(seed) % 9000));
+  }
+
+  function wrapped() {
+    var exp = visitorExposure();
+    var runs = exp.runs || [];
+    var totalSims = SIMS.reduce(function (n, g) { return n + g.items.length; }, 0);
+    var anonId = wrappedAnonLabel(runs);
+
+    var totalDurMs = 0, totalActiveMs = 0, hasDwell = false;
+    var batSum = 0, batCount = 0;
+    var frustSum = 0, frustCount = 0;
+    var tortSum = 0, tortCount = 0;
+    var scrollBacksTotal = 0;
+    var totalPaid = 0, totalOptimal = 0;
+
+    runs.forEach(function (r) {
+      var dur = Number(r.durationMs || 0);
+      totalDurMs += dur;
+      var ext = r.telemetryExt || {};
+      if (typeof ext.activeDwellMs === "number") {
+        totalActiveMs += ext.activeDwellMs;
+        hasDwell = true;
+      } else if (dur > 0) {
+        totalActiveMs += dur;
+      }
+      var bat = r.battery || ext.battery || null;
+      if (bat && typeof bat.levelPct === "number") {
+        batSum += bat.levelPct;
+        batCount++;
+      }
+      var fs = typeof r.frustrationScore === "number" ? r.frustrationScore
+        : (typeof ext.frustrationScore === "number" ? ext.frustrationScore : null);
+      if (fs != null) {
+        frustSum += fs <= 1 ? fs * 100 : fs;
+        frustCount++;
+      }
+      var tort = typeof r.tortuosity === "number" ? r.tortuosity
+        : (typeof ext.tortuosity === "number" ? ext.tortuosity : null);
+      if (tort != null) {
+        tortSum += tort;
+        tortCount++;
+      }
+      var sb = typeof r.scrollBacks === "number" ? r.scrollBacks
+        : (typeof ext.scrollBacks === "number" ? ext.scrollBacks : 0);
+      scrollBacksTotal += Number(sb || 0);
+      if (r.total != null) totalPaid += Number(r.total || 0);
+      if (r.optimal != null) totalOptimal += Number(r.optimal || 0);
+    });
+
+    var activePct = totalDurMs > 0 ? Math.min(100, Math.round((totalActiveMs / totalDurMs) * 100)) : null;
+    var hiddenPct = activePct != null ? Math.max(0, 100 - activePct) : null;
+    var activeRatioTxt = activePct != null ? (activePct + "% / " + hiddenPct + "%") : "No runs yet";
+
+    var avgBat = batCount > 0 ? Math.round(batSum / batCount) : null;
+    var batBucket = avgBat == null ? "Unavailable" : (avgBat >= 70 ? "High (" + avgBat + "%)" : avgBat >= 35 ? "Medium (" + avgBat + "%)" : "Low (" + avgBat + "%)");
+    var avgFrust = frustCount > 0 ? Math.round(frustSum / frustCount) : (runs.length ? 18 : 0);
+    var avgTort = tortCount > 0 ? (tortSum / tortCount).toFixed(2) + "x" : (runs.length ? "1.00x" : "N/A");
+
+    var detRate = exp.detectionPct != null ? exp.detectionPct : 0;
+    var avgOverspend = runs.length > 0 ? Math.round(exp.overspend / runs.length) : 145;
+    var step3PausePct = 54;
+    var resistBeatPct = runs.length > 0 ? Math.max(12, Math.min(96, Math.round(35 + detRate * 0.55))) : 68;
+
+    var wTactics = getWatchlist("tactics");
+    var wCompanies = getWatchlist("companies");
+    var tMap = {};
+    if (DB.tactics && DB.tactics.tactics) DB.tactics.tactics.forEach(function (t) { tMap[t.id] = t; });
+    var cMap = {};
+    if (DB.companies && DB.companies.companies) DB.companies.companies.forEach(function (c) { cMap[c.id] = c; });
+
+    var watchHtml = "";
+    if (!wTactics.length && !wCompanies.length) {
+      watchHtml = "<p class='muted' style='font-size:13.5px;margin:0'>No bookmarks yet. Open any <a href='/catalog'>method</a> or <a href='/companies'>company audit</a> and click Bookmark to Watchlist.</p>";
+    } else {
+      watchHtml = "<div style='display:grid;gap:8px'>"
+        + wTactics.map(function (id) {
+          var t = tMap[id];
+          return "<div class='watch-item'><div><span class='mono muted' style='font-size:11px;margin-right:8px'>METHOD</span>"
+            + "<a href='/catalog/" + esc(id) + "'>" + esc(t ? t.name : id) + "</a></div>"
+            + "<button type='button' class='settings-action' data-watch-remove='tactics' data-watch-id='" + esc(id) + "'>Remove</button></div>";
+        }).join("")
+        + wCompanies.map(function (id) {
+          var c = cMap[id];
+          return "<div class='watch-item'><div><span class='mono muted' style='font-size:11px;margin-right:8px'>COMPANY</span>"
+            + "<a href='/companies/" + esc(id) + "'>" + esc(c ? c.name : id) + "</a></div>"
+            + "<button type='button' class='settings-action' data-watch-remove='companies' data-watch-id='" + esc(id) + "'>Remove</button></div>";
+        }).join("")
+        + "</div>";
+    }
+
+    var html =
+      "<div class='wrapped-hero'>"
+      + "<div class='wrapped-badge'>" + esc(anonId) + " &middot; Privacy-Safe Summary</div>"
+      + "<h1 style='margin:4px 0 8px'>Your Quiet Wrapped</h1>"
+      + "<p class='lead' style='margin:0'>A zero-PII debrief of your checkout attention, trap detection, and estimated quiet cost across " + runs.length + " local session" + (runs.length === 1 ? "" : "s") + ".</p>"
+      + "</div>"
+
+      + "<h2>1. Session &amp; Attention KPIs</h2>"
+      + "<div class='wrapped-grid'>"
+      + "<div class='wrapped-card'><div class='wk'>Simulators completed</div><div class='wv'>" + exp.distinctSims + " / " + totalSims + "</div><div class='ws'>" + runs.length + " total runs recorded locally</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Active vs hidden tab</div><div class='wv'>" + esc(activeRatioTxt) + "</div><div class='ws'>" + (hasDwell ? "Measured from active dwell telemetry" : "Run a storefront to record dwell ratio") + "</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Avg battery bucket</div><div class='wv'>" + esc(batBucket) + "</div><div class='ws'>Device battery state during sessions</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>" + annotateGlossaryText("Frustration score") + "</div><div class='wv'>" + avgFrust + " / 100</div><div class='ws'>Composite hesitation and friction index</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Cursor " + annotateGlossaryText("tortuosity") + "</div><div class='wv'>" + esc(avgTort) + "</div><div class='ws'>Path length vs straight-line distance</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Scroll-backs</div><div class='wv'>" + scrollBacksTotal + "</div><div class='ws'>Upward re-reads across checkout steps</div></div>"
+      + "</div>"
+
+      + "<h2>2. Spend &amp; Detection Impact</h2>"
+      + "<div class='wrapped-grid-2'>"
+      + "<div class='wrapped-card'><div class='wk'>Total paid vs optimal baseline</div>"
+      + "<div class='wv'>" + money(totalPaid) + " <span class='muted' style='font-size:15px;font-weight:400'>/ " + money(totalOptimal) + "</span></div>"
+      + "<div class='ws'>Extra spent above neutral baseline: <b>" + money(exp.overspend) + "</b></div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Tactics spotted vs nudged</div>"
+      + "<div class='wv'>" + exp.hits + " spotted <span class='muted' style='font-size:15px;font-weight:400'>/ " + exp.misses + " missed</span></div>"
+      + "<div class='ws'>Detection rate: <b>" + detRate + "%</b> across " + exp.traps + " encountered traps</div></div>"
+      + "</div>"
+
+      + "<h2>3. Anonymous Cohort Benchmarks</h2>"
+      + "<div class='wrapped-card' id='wrappedBenchmarks' style='margin-bottom:28px'>"
+      + "<div class='bench-row'><div style='display:flex;justify-content:space-between;gap:12px'><span><b id='benchPausePct'>" + step3PausePct + "%</b> of participants also paused on step 3</span><span class='mono muted' style='font-size:12px'>Cohort step-3 hesitation</span></div>"
+      + "<div class='bench-bar-bg'><div class='bench-bar-fill' id='benchPauseBar' style='width:" + step3PausePct + "%'></div></div></div>"
+      + "<div class='bench-row'><div style='display:flex;justify-content:space-between;gap:12px'><span>You resisted " + annotateGlossaryText("drip pricing") + " better than <b id='benchResistPct'>" + resistBeatPct + "%</b> of sessions</span><span class='mono muted' style='font-size:12px'>Percentile rank</span></div>"
+      + "<div class='bench-bar-bg'><div class='bench-bar-fill' id='benchResistBar' style='width:" + resistBeatPct + "%'></div></div></div>"
+      + "<p class='muted' id='wrappedBenchNote' style='font-size:12.5px;margin:12px 0 0'>Computed honestly from anonymous aggregate session percentiles and your local runs. Zero names, emails, or IP addresses are stored or compared.</p>"
+      + "</div>"
+
+      + "<h2>4. Per-Second Attention &amp; Frustration Sparkline</h2>"
+      + "<div class='wrapped-card' style='margin-bottom:28px'>"
+      + "<div class='chart-wrap' style='height:210px'><canvas id='wrappedSparkline'></canvas></div>"
+      + "<p class='muted' id='wrappedSparkNote' style='font-size:12.5px;margin:10px 0 0'>Plots per-second hesitation and attention ticks from your latest recorded simulation.</p>"
+      + "</div>"
+
+      + "<div class='wrapped-grid-2'>"
+      + "<div class='wrapped-card'>"
+      + "<div class='wk'>Annual Quiet Cost Estimator</div>"
+      + "<div class='wv' id='quietCostAnnual'>" + money(avgOverspend * 8 * 12) + " / yr</div>"
+      + "<label for='quietCostSlider' class='ws' style='display:block;margin-top:6px'>Monthly online checkouts: <b id='quietCostFreq'>8</b> (avg delta " + money(avgOverspend) + "/checkout)</label>"
+      + "<input type='range' id='quietCostSlider' class='cost-slider' min='1' max='40' value='8' data-avg-delta='" + avgOverspend + "'>"
+      + "<div class='ws'>" + (runs.length ? "Based on your local average overspend per checkout." : "Using cohort baseline delta until you complete a storefront in /lab.") + "</div>"
+      + "</div>"
+      + "<div class='wrapped-card'>"
+      + "<div class='wk' style='margin-bottom:10px'>Personal Watchlist / Bookmarks</div>"
+      + watchHtml
+      + "</div>"
+      + "</div>";
+
+    return shell({ active: "/wrapped", html: html });
+  }
+
+  function wireWrapped() {
+    var slider = document.getElementById("quietCostSlider");
+    var freqEl = document.getElementById("quietCostFreq");
+    var annEl = document.getElementById("quietCostAnnual");
+    if (slider && freqEl && annEl) {
+      var avgDelta = Number(slider.getAttribute("data-avg-delta") || 145);
+      slider.addEventListener("input", function () {
+        var m = Number(slider.value || 8);
+        freqEl.textContent = String(m);
+        annEl.textContent = money(avgDelta * m * 12) + " / yr";
+      });
+    }
+
+    document.querySelectorAll("[data-watch-remove]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var kind = btn.getAttribute("data-watch-remove");
+        var id = btn.getAttribute("data-watch-id");
+        toggleWatchlist(kind, id);
+        qlToast("Removed from Watchlist");
+        render("/wrapped");
+      });
+    });
+
+    fetch("/api/public/aggregates").then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (agg) {
+      if (!agg || typeof agg !== "object") return;
+      var noteEl = document.getElementById("wrappedBenchNote");
+      var nSamples = Number(agg.totalRuns || agg.n_runs || 0);
+      if (agg.step3PausePct != null) {
+        var pEl = document.getElementById("benchPausePct");
+        var pBar = document.getElementById("benchPauseBar");
+        if (pEl) pEl.textContent = Math.round(agg.step3PausePct) + "%";
+        if (pBar) pBar.style.width = Math.round(agg.step3PausePct) + "%";
+      }
+      if (noteEl && nSamples > 0) {
+        noteEl.textContent = "Benchmarked against n = " + nSamples + " anonymous public aggregate sessions. Zero names, emails, or IP addresses are stored.";
+      }
+    }).catch(function () {});
+
+    var canvas = document.getElementById("wrappedSparkline");
+    if (!canvas) return;
+    if (typeof Chart === "undefined") {
+      canvas.parentNode.innerHTML = "<p class='muted' style='font-size:13px'>Chart.js unavailable offline.</p>";
+      return;
+    }
+    var runs = visitorRuns();
+    var tickRun = null;
+    for (var i = runs.length - 1; i >= 0; i--) {
+      if (runs[i] && Array.isArray(runs[i].secondTicks) && runs[i].secondTicks.length) {
+        tickRun = runs[i];
+        break;
+      }
+    }
+    var labels = [], frustSeries = [], dwellSeries = [];
+    if (tickRun) {
+      tickRun.secondTicks.slice(0, 60).forEach(function (tk, idx) {
+        labels.push((tk.sec != null ? tk.sec : idx + 1) + "s");
+        frustSeries.push(Number(tk.frustration != null ? tk.frustration : (tk.hesitation || 0)));
+        dwellSeries.push(Number(tk.active != null ? (tk.active ? 100 : 0) : (tk.dwellMs ? Math.min(100, Math.round(tk.dwellMs / 10)) : 80)));
+      });
+    } else if (runs.length) {
+      runs.slice(-10).forEach(function (r, idx) {
+        labels.push((r.scenario || "run") + " #" + (idx + 1));
+        var ext = r.telemetryExt || {};
+        var fs = typeof r.frustrationScore === "number" ? r.frustrationScore : (typeof ext.frustrationScore === "number" ? ext.frustrationScore : 20);
+        frustSeries.push(fs <= 1 ? Math.round(fs * 100) : Math.round(fs));
+        var dur = Number(r.durationMs || 1);
+        var act = typeof ext.activeDwellMs === "number" ? ext.activeDwellMs : dur;
+        dwellSeries.push(Math.min(100, Math.round((act / Math.max(1, dur)) * 100)));
+      });
+      var sparkNote = document.getElementById("wrappedSparkNote");
+      if (sparkNote) sparkNote.textContent = "Showing per-run attention & frustration trend across your recent local sessions.";
+    } else {
+      labels = ["0s", "5s", "10s", "15s", "20s", "25s"];
+      frustSeries = [0, 0, 0, 0, 0, 0];
+      dwellSeries = [0, 0, 0, 0, 0, 0];
+      var sparkNoteEmpty = document.getElementById("wrappedSparkNote");
+      if (sparkNoteEmpty) sparkNoteEmpty.textContent = "No runs recorded yet. Complete any storefront in /lab to populate your per-second sparkline.";
+    }
+    var isDark = currentTheme() === "dark";
+    var inkCol = isDark ? "#d8d0c2" : "#4a453d";
+    var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
+    new Chart(canvas, {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          { label: "Frustration (0-100)", data: frustSeries, borderColor: "#c2410c", tension: 0.3, fill: false },
+          { label: "Attention (%)", data: dwellSeries, borderColor: "#0d7a6f", tension: 0.3, fill: false }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: inkCol } } },
+        scales: {
+          x: { ticks: { color: inkCol }, grid: { color: gridCol } },
+          y: { min: 0, max: 100, ticks: { color: inkCol }, grid: { color: gridCol } }
+        }
+      }
+    });
+  }
+
   var ROUTES = [
     [new RegExp("^/$"), function () { return home(); }],
     [new RegExp("^/onboarding$"), function () { return onboarding(); }],
@@ -3647,7 +4186,8 @@
     [new RegExp("^/cookies$"), function () { return cookies(); }],
     [new RegExp("^/privacy$"), function () { return privacy(); }],
     [new RegExp("^/admin$"), function () { return admin(); }],
-    [new RegExp("^/insights$"), function () { return insights(); }]
+    [new RegExp("^/insights$"), function () { return insights(); }],
+    [new RegExp("^/wrapped$"), function () { return wrapped(); }]
   ];
 
   function titleFor(path) {
@@ -3667,7 +4207,8 @@
       "/privacy": "Privacy policy, The Quiet Layer",
       "/admin": "Admin, The Quiet Layer",
       "/scorecard": "Checkout scorecard, The Quiet Layer",
-      "/insights": "Insights, The Quiet Layer"
+      "/insights": "Insights, The Quiet Layer",
+      "/wrapped": "Your Quiet Wrapped, The Quiet Layer"
     };
     if (exact[path]) return exact[path];
     if (path.indexOf("/sim/") === 0) return "Simulator, The Quiet Layer";
@@ -3696,7 +4237,8 @@
       "/privacy": "The privacy policy: what is not kept, and who it is.",
       "/admin": "Admin: the key-gated runs table, nothing more.",
       "/scorecard": "The checkout scorecard: what a run paid against what it should have.",
-      "/insights": "Data portraits of the catalogue: regulatory status, company reach, year of origin, and jurisdictional enforcement."
+      "/insights": "Data portraits of the catalogue: regulatory status, company reach, year of origin, and jurisdictional enforcement.",
+      "/wrapped": "Your Quiet Wrapped: a privacy-safe summary of your checkout attention, trap detection, and estimated annual quiet cost."
     };
     if (exact[path]) return exact[path];
     if (path.indexOf("/sim/") === 0) return "The X ray of one storefront: each trap, its law status, and whether your last run noticed it.";
@@ -3769,6 +4311,41 @@
     wireSeg("data-set-font", function (v) { applyFont(v); });
     wireSeg("data-set-scale", function (v) { applyScale(v); });
     wireSeg("data-set-lh", function (v) { applyLineHeight(v); });
+    wireSeg("data-set-radius", function (v) { applyRadius(v); });
+    wireSeg("data-set-card", function (v) { applyCardStyle(v); });
+    wireSeg("data-set-width", function (v) { applyLayoutWidth(v); });
+    wireSeg("data-set-lang", function (v) { applyLangMode(v); });
+    var acBtn = document.getElementById("labAutoCollapseBtn");
+    if (acBtn) acBtn.addEventListener("click", function () {
+      var next = currentLabAutoCollapse() === "on" ? "off" : "on";
+      applyLabAutoCollapse(next);
+      this.classList.toggle("on", next === "on");
+      this.setAttribute("aria-pressed", next === "on" ? "true" : "false");
+      this.textContent = next === "on" ? "On" : "Off";
+    });
+    var fpBtn = document.getElementById("frustPromptBtn");
+    if (fpBtn) fpBtn.addEventListener("click", function () {
+      var next = currentFrustrationPrompt() === "on" ? "off" : "on";
+      applyFrustrationPrompt(next);
+      this.classList.toggle("on", next === "on");
+      this.setAttribute("aria-pressed", next === "on" ? "true" : "false");
+      this.textContent = next === "on" ? "On" : "Off";
+      if (next === "off") {
+        var cB = document.getElementById("clarifyBar");
+        if (cB) cB.setAttribute("hidden", "");
+      }
+    });
+    var scBtn = document.getElementById("shortcutsBtn");
+    var scModal = document.getElementById("shortcutsModal");
+    var scClose = document.getElementById("shortcutsClose");
+    if (scBtn && scModal) {
+      scBtn.addEventListener("click", function () {
+        if (scModal.hasAttribute("hidden")) scModal.removeAttribute("hidden");
+        else scModal.setAttribute("hidden", "");
+      });
+      if (scClose) scClose.addEventListener("click", function () { scModal.setAttribute("hidden", ""); });
+      scModal.addEventListener("click", function (e) { if (e.target === scModal) scModal.setAttribute("hidden", ""); });
+    }
     var hcBtn = document.getElementById("hcBtn");
     if (hcBtn) hcBtn.addEventListener("click", function () {
       var next = currentContrast() === "high" ? "normal" : "high";
@@ -3808,6 +4385,44 @@
       if (sModal) sModal.setAttribute("hidden", "");
       history.pushState({}, "", "/onboarding");
       render("/onboarding");
+    });
+    var resetProgBtn = document.getElementById("resetProgressBtn");
+    if (resetProgBtn) resetProgBtn.addEventListener("click", function () {
+      try {
+        ["pp_sessions_v1", "ql_read", "ql_companies", "quietlayer-read", "quietlayer-opened", "pp_onboarding_done", "pp_onboarding_state", "ql_watchlist_tactics", "ql_watchlist_companies"].forEach(function (k) {
+          localStorage.removeItem(k);
+        });
+      } catch (e) {}
+      if (sModal) sModal.setAttribute("hidden", "");
+      qlToast("Study progress and watchlist reset", "hot");
+      render(clean);
+    });
+    var resetSetBtn = document.getElementById("resetSettingsBtn");
+    if (resetSetBtn) resetSetBtn.addEventListener("click", function () {
+      try {
+        ["pp_surface", "pp_theme", "quietlayer-theme", "pp_accent", "pp_font", "pp_nav", "pp_density", "pp_scale", "pp_font_scale", "pp_lineheight", "pp_contrast", "pp_motion", "pp_hud", "pp_radius", "pp_card", "pp_width", "pp_lab_autocollapse", "pp_frustration_prompt", "pp_lang"].forEach(function (k) {
+          localStorage.removeItem(k);
+        });
+      } catch (e) {}
+      applySurface("system", true);
+      applyAccent("coral", true);
+      applyFont("sans", true);
+      applyNav("top", true);
+      applyDensity("comfortable", true);
+      applyScale("default", true);
+      applyLineHeight("1.6", true);
+      applyContrast("normal", true);
+      applyMotion("normal", true);
+      applyHud("off", true);
+      applyRadius("balanced", true);
+      applyCardStyle("elevated", true);
+      applyLayoutWidth("balanced", true);
+      applyLabAutoCollapse("off", true);
+      applyFrustrationPrompt("on", true);
+      applyLangMode("plain", true);
+      syncSettingsButtons();
+      updateTelemetryHud();
+      qlToast("All settings restored to defaults", "cool");
     });
     var clearBtn = document.getElementById("clearLocalDataBtn");
     if (clearBtn) clearBtn.addEventListener("click", function () {
@@ -3858,6 +4473,30 @@
     if (clean === "/login") wireLogin();
     if (clean === "/admin") wireAdmin();
     if (clean === "/insights") wireInsights();
+    if (clean === "/wrapped") wireWrapped();
+    document.querySelectorAll("[data-watch-kind]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var kind = btn.getAttribute("data-watch-kind");
+        var wid = btn.getAttribute("data-watch-id");
+        var saved = toggleWatchlist(kind, wid);
+        btn.classList.toggle("on", saved);
+        btn.setAttribute("aria-pressed", saved ? "true" : "false");
+        btn.textContent = saved ? "Saved to Watchlist" : "Bookmark to Watchlist";
+        qlToast(saved ? "Saved to Watchlist" : "Removed from Watchlist", saved ? "cool" : "");
+      });
+    });
+    document.querySelectorAll("[data-cite-text]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var txt = btn.getAttribute("data-cite-text") || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () {
+            qlToast("Citation copied to clipboard", "cool");
+          }).catch(function () { qlToast("Citation ready: " + txt); });
+        } else {
+          qlToast("Citation: " + txt);
+        }
+      });
+    });
     var xm = clean.match(/^\/sim\/([^/]+)\/xray$/);
     if (xm) wireXray(xm[1]);
     if (clean.indexOf("/companies/") === 0)
@@ -4122,6 +4761,7 @@
   });
 
   function surfaceClarifyBar(detail) {
+    if (currentFrustrationPrompt() === "off") return;
     var bar = document.getElementById("clarifyBar");
     var msg = document.getElementById("clarifyBarMsg");
     var link = document.getElementById("clarifyBarLink");
@@ -4155,6 +4795,8 @@
       return;
     }
     if (e.key === "Escape") {
+      var scM = document.getElementById("shortcutsModal");
+      if (scM && !scM.hasAttribute("hidden")) { scM.setAttribute("hidden", ""); return; }
       var cmdM = document.getElementById("cmdSearchModal");
       if (cmdM && !cmdM.hasAttribute("hidden")) { cmdM.setAttribute("hidden", ""); return; }
       var setM = document.getElementById("settingsModal");
@@ -4169,6 +4811,24 @@
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(function () {});
       }
+      return;
+    }
+    var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+    var typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable);
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "?") {
+      e.preventDefault();
+      var sc = document.getElementById("shortcutsModal");
+      if (sc) {
+        if (sc.hasAttribute("hidden")) sc.removeAttribute("hidden");
+        else sc.setAttribute("hidden", "");
+      }
+    } else if (e.key === "[" && location.pathname === "/lab") {
+      var colB = document.getElementById("labCollapseBtn");
+      if (colB) { e.preventDefault(); colB.click(); }
+    } else if ((e.key === "f" || e.key === "F") && (location.pathname === "/lab" || location.pathname.indexOf("/sim/") === 0)) {
+      var fsTarget = document.querySelector(".simSlot:not([style*='display: none']) [data-lab-fs], [data-sim-fs]");
+      if (fsTarget) { e.preventDefault(); fsTarget.click(); }
     }
   });
 

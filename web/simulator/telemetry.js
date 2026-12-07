@@ -686,6 +686,7 @@ window.TelemetryCollector = (function () {
       }
 
       var y = updateScrollDepth();
+      var frustNow = computeFrustration();
       state.secondTicks.push({
         s: tickCount,
         scr: scrNow,
@@ -696,7 +697,8 @@ window.TelemetryCollector = (function () {
         batPct: state.battery.levelPct,
         chg: state.battery.charging,
         ptrPx: tickPtrPx,
-        idle: (now - lastActivityTs) > 2000
+        idle: (now - lastActivityTs) > 2000,
+        frust: frustNow.score
       });
       tickPtrPx = 0;
     }

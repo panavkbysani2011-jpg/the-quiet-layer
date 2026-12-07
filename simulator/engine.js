@@ -505,6 +505,7 @@ window.SimEngine = (function () {
         durationMs: since(), total: sc.paid,
         satisfaction: S.satisfaction, freeRecall: S.freeRecall, reported: S.reported,
         hits: sc.hits, misses: sc.misses, falseAlarms: sc.falseAlarms,
+        traps: sc.nPresent, detected: sc.hits,
         firstClickMsByScreen: times, events: S.events
       };
       rec.dwellMsByScreen = dwell;
@@ -515,6 +516,9 @@ window.SimEngine = (function () {
         ? Math.round(S.confidenceRating)
         : null;
       rec.regretFlag = (typeof S.regretFlag === "boolean") ? S.regretFlag : null;
+      rec.secondTicks = [];
+      rec.elementDwellMs = {};
+      rec.battery = null;
       rec.tortuosity = 0;
       rec.scrollBacks = 0;
       rec.exitIntents = 0;
@@ -542,6 +546,9 @@ window.SimEngine = (function () {
       }
       for (var k in sc) if (!(k in rec) && k !== "nPresent" && k !== "paid") rec[k] = sc[k];
       if (cfg.extraRecord) Object.assign(rec, cfg.extraRecord(S, sc));
+      if (!("optimal" in rec)) {
+        rec.optimal = (typeof cfg.optimal === "number") ? cfg.optimal : null;
+      }
       E.sessionRecord = function () { return sessionRecord(); };
       return rec;
     }
@@ -580,8 +587,12 @@ window.SimEngine = (function () {
         variant: S.condition,
         completed: 1,
         total: rec.total,
+        optimal: rec.optimal,
+        traps: rec.traps,
+        detected: rec.detected,
         satisfaction: rec.satisfaction,
         secondTicks: rec.secondTicks || [],
+        battery: rec.battery || null,
         clicks: S.events,
         telemetryExt: rec.telemetryExt || null,
         elementDwellMs: rec.elementDwellMs || {},
