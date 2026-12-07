@@ -485,7 +485,8 @@
         auth.getRedirectResult().then(function (res) {
           if (res && res.user) {
             setStoredAccount(res.user);
-            route();
+            flushSyncQueue();
+  route();
           }
         }).catch(function () {});
       }
@@ -1083,18 +1084,89 @@
     return "<div class='" + cls + "'>" + mast + "<main>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
   }
 
+  /* ---- Offline-resilient sync queue (ql_sync_queue) ---- */
+  var SYNC_QUEUE_KEY = "ql_sync_queue";
+  function getSyncQueue() {
+    try { return JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || "[]"); } catch (e) { return []; }
+  }
+  function saveSyncQueue(q) {
+    try { localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q.slice(-100))); } catch (e) {}
+  }
+  function getSyncStatus() {
+    var q = getSyncQueue();
+    if (q.length > 0) {
+      return { state: "pending", count: q.length, label: "Pending sync (" + q.length + ")" };
+    }
+    var acc = getStoredAccount();
+    if (hasFb() && acc && acc.email && navigator.onLine !== false) {
+      return { state: "synced", count: 0, label: "Synced to cloud" };
+    }
+    return { state: "local", count: 0, label: "Saved locally" };
+  }
+  function renderSyncBadge() {
+    var st = getSyncStatus();
+    return "<span class='sync-pill " + st.state + "' data-sync-pill='1'><span class='sync-dot'></span><span>" + esc(st.label) + "</span></span>";
+  }
+  function updateSyncStatusEls() {
+    var st = getSyncStatus();
+    document.querySelectorAll("[data-sync-pill]").forEach(function (el) {
+      el.className = "sync-pill " + st.state;
+      var sp = el.querySelector("span:last-child");
+      if (sp) sp.textContent = st.label;
+    });
+  }
+  function flushSyncQueue() {
+    var q = getSyncQueue();
+    if (!q.length || navigator.onLine === false) { updateSyncStatusEls(); return Promise.resolve(); }
+    if (!hasFb() || !_fw) { updateSyncStatusEls(); return Promise.resolve(); }
+    return fbAuth().then(function (auth) {
+      var u = auth && auth.currentUser;
+      if (!u) { updateSyncStatusEls(); return; }
+      var batch = q.slice(0, 10);
+      var col = _fw.collection("users").doc(u.uid).collection("sync_events");
+      return Promise.all(batch.map(function (item) {
+        return col.doc(String(item.id)).set({
+          type: item.type,
+          payload: item.payload || {},
+          ts: item.ts || Date.now()
+        }, { merge: true });
+      })).then(function () {
+        var remaining = getSyncQueue().slice(batch.length);
+        saveSyncQueue(remaining);
+        updateSyncStatusEls();
+      });
+    }).catch(function () { updateSyncStatusEls(); });
+  }
+  function enqueueSyncItem(type, payload) {
+    var q = getSyncQueue();
+    q.push({
+      id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      type: type || "session",
+      payload: payload || {},
+      ts: Date.now()
+    });
+    saveSyncQueue(q);
+    updateSyncStatusEls();
+    flushSyncQueue();
+  }
+  window.addEventListener("online", function () { flushSyncQueue(); });
+  window.addEventListener("offline", function () { updateSyncStatusEls(); });
+
+  var DONE_BADGE_HTML = "<span class='done-pill'><svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='20 6 9 17 4 12'/></svg>Done</span>";
+
   /* a card, the specimen anatomy. Same on every page. */
   function card(o) {
     var num = o.num != null && o.num !== "" ? "<span class='num'>" + o.num + "</span>" : "";
     var tint = o.tint ? " style='background:var(--tint-" + o.tint + ")'" : "";
     var sq = o.sq ? "<span class='sq " + o.sq + "'></span>" : "";
+    var doneBadge = o.done ? DONE_BADGE_HTML : "";
     var corner = o.corner ? "<span class='cbadge'>" + o.corner + "</span>" : "";
-    var cls = "card hoverable" + (o.corner ? " has-corner" : "");
+    var cls = "card hoverable" + (o.corner ? " has-corner" : "") + (o.done ? " is-done" : "");
     var wrap = o.href ? "<a class='" + cls + "' href='" + o.href + "'" + tint + ">" : "<article class='" + cls + "'" + tint + ">";
     var end = o.href ? "</a>" : "</article>";
     var inner =
       "<div class='top'><span class='grp'>" + (o.grp || "") + "</span>"
-      + "<span style='display:flex;align-items:center;gap:8px'>" + sq + num + "</span></div>"
+      + "<span style='display:flex;align-items:center;gap:8px'>" + doneBadge + sq + num + "</span></div>"
       + "<div class='nm " + (o.serif ? "serif" : "") + "'>" + o.nm + "</div>"
       + "<p class='ln'>" + (o.ln || "") + "</p>" + corner;
     return wrap + inner + end;
@@ -1202,7 +1274,8 @@
         if (msg) msg.textContent = "Opening Google sign-in...";
         signInWithGoogle().then(function () {
           try { localStorage.setItem("pp_onboarding_done", "1"); } catch (e) {}
-          route();
+          flushSyncQueue();
+  route();
         }).catch(function (err) {
           gBtn.disabled = false;
           if (msg) msg.textContent = (err && err.message) ? err.message : "Google sign-in unavailable. Try /login.";
@@ -1216,7 +1289,8 @@
         if (hasFb()) {
           fbAuth().then(function (a) { return a.signOut(); }).catch(function () {});
         }
-        route();
+        flushSyncQueue();
+  route();
       });
     }
   }
@@ -1311,9 +1385,12 @@
         + "<button type='button' class='ob-choice" + (st.habit === "subs" ? " on" : "") + "' data-ob-habit='subs'><strong>Subscriptions</strong><span>Trials, renewals, cancellations</span></button>"
         + "<button type='button' class='ob-choice" + (st.habit === "retail" ? " on" : "") + "' data-ob-habit='retail'><strong>Retail &amp; Delivery</strong><span>Phones, food, flash sales</span></button>"
         + "</div>"
+        + "<div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap'>"
         + "<div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap'>"
         + "<button type='button' class='btn-primary' id='obStartBtn'>Begin 3-task sequence</button>"
         + "<button type='button' class='btn-ghost' id='obReshuffleBtn'>Randomise tasks</button>"
+        + "</div>"
+        + "<span class='muted' style='font-size:12.5px'>Select consent + both options above to begin</span>"
         + "</div></div>";
     } else if (step === 2) {
       var idx = Math.min(2, Math.max(0, st.taskIdx || 0));
@@ -1383,7 +1460,7 @@
 
     var html =
       "<div class='ob-wrap'>"
-      + "<div class='kicker'>Guided Onboarding</div>"
+      + "<div class='kicker'>Guided Onboarding &middot; Step " + step + " of 3 &middot; ~2 min total</div>"
       + "<h1>Randomised 3-Task Calibration</h1>"
       + "<p class='lead'>Measure how much persuasion you notice before seeing the catalogue.</p>"
       + stepper
@@ -1566,15 +1643,19 @@
     SIMS.forEach(function (g) {
       rows += "<div class='ghead' data-group='" + esc(g.group) + "'><span class='sq " + (g.group === "Study" ? "cool" : "paper") + "'></span>" + g.group + "</div>";
       g.items.forEach(function (s) {
-        var metaTxt = s.live ? (doneSet[s.id] ? s.dur + " &middot; done" : s.dur) : "adding";
+        var isDone = !!doneSet[s.id];
+        var rightMeta = s.live
+          ? (isDone ? DONE_BADGE_HTML + "<span class='dur'>" + s.dur + "</span>" : "<span class='dur'>" + s.dur + "</span>")
+          : "<span class='add'>adding</span>";
         var inner = "<span class='sq " + s.sq + "'></span>"
           + "<div><div class='nm'>" + s.nm + "</div><div class='task'>" + s.task + "</div></div>"
-          + (s.live ? "<span class='dur'>" + metaTxt + "</span>" : "<span class='add'>adding</span>");
-        rows += "<button type='button' class='row" + (s.live ? "" : " addrow") + "' data-sim='" + s.id + "' data-group='" + esc(g.group) + "' data-cats='" + simCategory(s) + "' data-q='" + esc((s.nm + " " + s.task).toLowerCase()) + "'>" + inner + "</button>";
+          + "<span class='row-meta'>" + rightMeta + "</span>";
+        rows += "<button type='button' class='row" + (s.live ? "" : " addrow") + (isDone ? " is-done" : "") + "' data-sim='" + s.id + "' data-group='" + esc(g.group) + "' data-cats='" + simCategory(s) + "' data-q='" + esc((s.nm + " " + s.task).toLowerCase()) + "'>" + inner + "</button>";
       });
     });
     var labCats =
-      "<div class='lab-cats' id='labCatChips' role='group' aria-label='Filter by category'>"
+      "<div class='lab-progress-bar'><span class='mono' id='labDoneCount'>" + exp.distinctSims + " / " + totalSims + " completed</span></div>"
+      + "<div class='lab-cats' id='labCatChips' role='group' aria-label='Filter by category'>"
       + "<button type='button' class='chip on' data-lab-cat='all'>All</button>"
       + "<button type='button' class='chip' data-lab-cat='pricing'>Pricing</button>"
       + "<button type='button' class='chip' data-lab-cat='attention'>Attention</button>"
@@ -1626,7 +1707,8 @@
     var scr = "<div class='simScr'>" + screens.map(function (s, i) {
         return "<span class='mono'>" + String(i + 1).padStart(2, "0") + "</span>" + s;
       }).join("") + "</div>";
-    return "<div class='kicker'>Simulator, " + (live ? "running" : "adding") + ", " + SIM_BRANDS[id] + "</div>"
+    var isDoneSim = store("pp_sessions_v1").some(function (r) { return r && r.scenario === id; });
+    return "<div class='kicker'>Simulator, " + (live ? "running" : "adding") + ", " + SIM_BRANDS[id] + (isDoneSim ? " " + DONE_BADGE_HTML : "") + "</div>"
       + "<h2>" + esc(meta.nm) + "</h2>"
       + "<p class='lead'>" + esc(meta.task) + ".</p>"
       + simLastRunNote(id)
@@ -2039,6 +2121,9 @@
       return shell({ active: "/catalog", html: "<div class='kicker'>Catalogue</div><h1>Methods</h1><p class='lead'>Loading the catalogue.</p>" });
     }
     var ts = DB.tactics.tactics;
+    var readSet = {};
+    store("quietlayer-read").forEach(function (id) { readSet[id] = true; });
+    var readCount = ts.filter(function (t) { return readSet[t.id]; }).length;
     /* the card. The specimen, the same anatomy as the home entry
        cards: the layer and year are the group, the name, the how line
        in its own words, the square and the India status at the foot.
@@ -2048,9 +2133,10 @@
       var st = t.law.india.status;
       var sq = st === "banned" ? "hot" : st === "restricted" ? "amber" : st === "legal" ? "cool" : "muted";
       var col = st === "banned" ? "var(--hot)" : st === "restricted" ? "var(--amber)" : st === "legal" ? "var(--cool)" : "var(--muted)";
-      return "<a class='card hoverable mcard' href='/catalog/" + t.id + "' data-status='" + esc(st) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
+      var isDone = !!readSet[t.id];
+      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-status='" + esc(st) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
         + "<div class='top'><span class='grp'>" + LAYERS[t.layer] + ", " + t.year + "</span>"
-        + "<span class='mono' style='font-size:13px;color:var(--muted)'>" + String(i + 1).padStart(3, "0") + "</span></div>"
+        + "<span style='display:flex;align-items:center;gap:6px'>" + (isDone ? DONE_BADGE_HTML : "") + "<span class='mono' style='font-size:13px;color:var(--muted)'>" + String(i + 1).padStart(3, "0") + "</span></span></div>"
         + "<div class='nm'>" + esc(t.name) + "</div>"
         + "<p class='ln'>" + esc(t.how) + "</p>"
         + "<div class='cfoot'><span class='sq " + sq + "'></span>"
@@ -2090,7 +2176,7 @@
       { items: LAYER_ORDER.map(function (l) { return { txt: LAYERS[l] + " (" + layerCount(l) + ")", href: "/catalog#" + l }; }) }
     ];
     var html =
-      "<div class='kicker'>Catalogue</div><h1>How spending is engineered</h1>"
+      "<div class='kicker'>Catalogue &middot; <span class='mono'>" + readCount + " / " + ts.length + " explored</span></div><h1>How spending is engineered</h1>"
       + "<p class='lead'>" + ts.length + " methods. Each carries four values, and the fourth, visibility, has never been measured for any of them, by anyone. That null is the project.</p>"
       + chips
       + statusChips
@@ -2468,6 +2554,9 @@
     if (!DB.companies) {
       return shell({ active: "/companies", html: "<div class='kicker'>Audits</div><h1>Companies</h1><p class='lead'>Loading.</p>" });
     }
+    var openedSet = {};
+    store("quietlayer-opened").forEach(function (id) { openedSet[id] = true; });
+    var openedCount = DB.companies.companies.filter(function (c) { return openedSet[c.id]; }).length;
     var byMacro = {};
     DB.companies.companies.forEach(function (c) {
       var ms = c.macro_sector || "E-Commerce & Retail";
@@ -2483,7 +2572,8 @@
             href: "/companies/" + c.id,
             grp: c.sector, serif: true, nm: c.name,
             ln: c.findings.length + " findings, " + co + " in court. Founded " + c.founded + ".",
-            corner: companyCorner(c)
+            corner: companyCorner(c),
+            done: !!openedSet[c.id]
           })
           + "</div>";
       }).join("");
@@ -2516,7 +2606,7 @@
       + "<div id='cmpOut'></div>"
       + "</div>";
     var html =
-      "<div class='kicker'>Company audits</div><h1>What the stack looks like from outside</h1>"
+      "<div class='kicker'>Company audits &middot; <span class='mono'>" + openedCount + " / " + DB.companies.companies.length + " opened</span></div><h1>What the stack looks like from outside</h1>"
       + "<p class='lead'>" + DB.companies.companies.length + " companies, " + nf + " findings across 12 macro sectors. Evidence is graded, and the weak ones are labelled rather than mixed in.</p>"
       + sectorChips
       + "<div class='mfilter' style='margin:16px 0'>"
@@ -3060,10 +3150,10 @@
         var head = cs.getPropertyValue("--head").trim() || "#1a1815";
         var plotEl = window.Plot.plot({
           padding: 0.08,
-          marginLeft: 56,
+          marginLeft: window.innerWidth < 520 ? 48 : 56,
           marginBottom: 42,
           height: 250,
-          width: 440,
+          width: Math.max(300, Math.min(520, pHeat.clientWidth || 440)),
           x: { domain: LAYER_ORDER.map(function (l) { return layerLabels[l]; }), label: null },
           y: { domain: jurs.map(function (j) { return j.label; }), label: null },
           color: { scheme: "oranges", zero: true },
@@ -3435,8 +3525,10 @@
     var runs = store("pp_sessions_v1").slice(-12).reverse();
     var rows = runs.length
       ? runs.map(function (r) {
+        var b = r.battery || (r.telemetryExt && r.telemetryExt.battery) || null;
+        var batTxt = b && typeof b.levelPct === "number" ? " / bat " + Math.round(b.levelPct) + "%" : "";
         return "<div class='row'><div class='cap'>" + esc(r.scenario || "run") + ", " + esc(r.condition || "tactics") + " arm</div>"
-        + "<div class='v'>" + money(r.total) + " / sat " + (r.satisfaction != null ? r.satisfaction : "n/a") + "</div></div>";
+        + "<div class='v'>" + money(r.total) + " / sat " + (r.satisfaction != null ? r.satisfaction : "n/a") + batTxt + "</div></div>";
       }).join("")
       : "<div class='row'><div class='cap'>No runs recorded on this device.</div><div class='v'>0</div></div>";
     var fb = hasFb();
@@ -3448,7 +3540,8 @@
         + "<button class='btn ghost' id='admWipe' type='button'>Delete a run by code</button>"
       : "";
     var html =
-      "<div class='kicker'>Admin, key gated, not linked anywhere on the site</div><h1>The runs</h1>"
+      "<div class='kicker'>Admin, key gated, not linked anywhere on the site</div>"
+      + "<div style='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap'><h1>The runs</h1>" + renderSyncBadge() + "</div>"
       + "<p class='lead'>The table is six fields only: id, sim, variant, completed, total, satisfaction. Anything else is removed. The list is the contract.</p>"
       + "<div class='ledger'>" + rows + "</div>"
       + live
@@ -3798,7 +3891,7 @@
         + "<div class='chart-card'><h3>Methods by layer</h3><div class='chart-wrap'><canvas id='chLayerBar'></canvas></div></div>"
         + "<div class='chart-card'><h3>Regulatory status</h3><div class='chart-wrap'><canvas id='chRegDonut'></canvas></div></div>"
         + "<div class='chart-card'><h3>Top audited companies</h3><div class='chart-wrap'><canvas id='chTopCo'></canvas></div></div>"
-        + "<div class='chart-card'><h3>Session telemetry (hesitation &amp; battery)</h3><div class='chart-wrap'><canvas id='chTelemetry'></canvas></div></div>"
+        + "<div class='chart-card'><h3>Session telemetry (decision speed &amp; hesitation)</h3><div class='chart-wrap'><canvas id='chTelemetry'></canvas></div></div>"
         + "</div>"
         + "<div class='chart-card' style='margin-top:16px'><h3>Tactic timeline &amp; layer heat map (Observable Plot)</h3><div id='plotScatter' class='plot-wrap'></div></div>";
 
@@ -3846,33 +3939,36 @@
 
         var runs = store("pp_sessions_v1") || [];
         var labels = runs.length ? runs.slice(-8).map(function (r, i) { return (r.scenario || "run") + " #" + (i + 1); }) : ["No local runs"];
-        /* The record shape is the engine's, so the fields are the engine's,
-           and a read of a field the record does not carry is a read of
-           nothing. Hesitation is the idle share of the session, the total
-           minus the active dwell, and the battery is the level the record
-           carries, or a gap when it does not, so the chart is the data,
-           and not a default the data was not. */
+        /* Hesitation is the idle share of the session (total minus active dwell).
+           Both decision time and hesitation are plotted in seconds so they share a clean scale. */
         var last8 = runs.slice(-8);
-        var hes = last8.length ? last8.map(function (r) {
+        var durSec = last8.length ? last8.map(function (r) {
+          var d = Number(r.durationMs || 0);
+          return d > 0 ? Math.round((d / 1000) * 10) / 10 : 0;
+        }) : [0];
+        var hesSec = last8.length ? last8.map(function (r) {
           var d = Number(r.durationMs || 0);
           var act = r.telemetryExt && typeof r.telemetryExt.activeDwellMs === "number" ? r.telemetryExt.activeDwellMs : null;
-          return act != null ? Math.max(0, Math.round(d - act)) : 0;
+          return act != null ? Math.round((Math.max(0, d - act) / 1000) * 10) / 10 : 0;
         }) : [0];
-        var bat = last8.length ? last8.map(function (r) {
-          var b = r.battery || (r.telemetryExt && r.telemetryExt.battery) || null;
-          var pct = b && typeof b.levelPct === "number" ? b.levelPct : null;
-          return pct;
-        }) : [null];
         new Chart(document.getElementById("chTelemetry"), {
           type: "line",
           data: {
             labels: labels,
             datasets: [
-              { label: "Hesitation (ms)", data: hes, borderColor: "#c2410c", tension: 0.25 },
-              { label: "Battery (%)", data: bat, borderColor: "#0d7a6f", tension: 0.25 }
+              { label: "Decision time (s)", data: durSec, borderColor: "#0d7a6f", backgroundColor: "rgba(13,122,111,0.12)", tension: 0.25, fill: true },
+              { label: "Hesitation (s)", data: hesSec, borderColor: "#c2410c", tension: 0.25 }
             ]
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: inkCol } } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: inkCol } } },
+            scales: {
+              x: { ticks: { color: inkCol }, grid: { color: gridCol } },
+              y: { beginAtZero: true, ticks: { color: inkCol }, grid: { color: gridCol }, title: { display: true, text: "Seconds", color: inkCol } }
+            }
+          }
         });
       } else {
         chartsHost.querySelectorAll(".chart-wrap").forEach(function (w) {
@@ -3888,7 +3984,8 @@
           });
           var svg = Plot.plot({
             height: 260,
-            marginLeft: 130,
+            width: Math.max(300, plotEl.clientWidth || 640),
+            marginLeft: window.innerWidth < 520 ? 90 : 130,
             style: { background: "transparent", color: inkCol },
             x: { label: "Year introduced", grid: true },
             y: { label: null },
@@ -3922,7 +4019,6 @@
     var anonId = wrappedAnonLabel(runs);
 
     var totalDurMs = 0, totalActiveMs = 0, hasDwell = false;
-    var batSum = 0, batCount = 0;
     var frustSum = 0, frustCount = 0;
     var tortSum = 0, tortCount = 0;
     var scrollBacksTotal = 0;
@@ -3937,11 +4033,6 @@
         hasDwell = true;
       } else if (dur > 0) {
         totalActiveMs += dur;
-      }
-      var bat = r.battery || ext.battery || null;
-      if (bat && typeof bat.levelPct === "number") {
-        batSum += bat.levelPct;
-        batCount++;
       }
       var fs = typeof r.frustrationScore === "number" ? r.frustrationScore
         : (typeof ext.frustrationScore === "number" ? ext.frustrationScore : null);
@@ -3966,8 +4057,7 @@
     var hiddenPct = activePct != null ? Math.max(0, 100 - activePct) : null;
     var activeRatioTxt = activePct != null ? (activePct + "% / " + hiddenPct + "%") : "No runs yet";
 
-    var avgBat = batCount > 0 ? Math.round(batSum / batCount) : null;
-    var batBucket = avgBat == null ? "Unavailable" : (avgBat >= 70 ? "High (" + avgBat + "%)" : avgBat >= 35 ? "Medium (" + avgBat + "%)" : "Low (" + avgBat + "%)");
+    var avgSpeedTxt = runs.length > 0 && totalDurMs > 0 ? ((totalDurMs / runs.length / 1000).toFixed(1) + "s") : "No runs yet";
     var avgFrust = frustCount > 0 ? Math.round(frustSum / frustCount) : (runs.length ? 18 : 0);
     var avgTort = tortCount > 0 ? (tortSum / tortCount).toFixed(2) + "x" : (runs.length ? "1.00x" : "N/A");
 
@@ -4005,7 +4095,10 @@
 
     var html =
       "<div class='wrapped-hero'>"
-      + "<div class='wrapped-badge'>" + esc(anonId) + " &middot; Privacy-Safe Summary</div>"
+      + "<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px'>"
+      + "<div class='wrapped-badge' style='margin-bottom:0'>" + esc(anonId) + " &middot; Privacy-Safe Summary</div>"
+      + renderSyncBadge()
+      + "</div>"
       + "<h1 style='margin:4px 0 8px'>Your Quiet Wrapped</h1>"
       + "<p class='lead' style='margin:0'>A zero-PII debrief of your checkout attention, trap detection, and estimated quiet cost across " + runs.length + " local session" + (runs.length === 1 ? "" : "s") + ".</p>"
       + "</div>"
@@ -4014,7 +4107,7 @@
       + "<div class='wrapped-grid'>"
       + "<div class='wrapped-card'><div class='wk'>Simulators completed</div><div class='wv'>" + exp.distinctSims + " / " + totalSims + "</div><div class='ws'>" + runs.length + " total runs recorded locally</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Active vs hidden tab</div><div class='wv'>" + esc(activeRatioTxt) + "</div><div class='ws'>" + (hasDwell ? "Measured from active dwell telemetry" : "Run a storefront to record dwell ratio") + "</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>Avg battery bucket</div><div class='wv'>" + esc(batBucket) + "</div><div class='ws'>Device battery state during sessions</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Avg decision speed</div><div class='wv'>" + esc(avgSpeedTxt) + "</div><div class='ws'>Mean checkout completion time</div></div>"
       + "<div class='wrapped-card'><div class='wk'>" + annotateGlossaryText("Frustration score") + "</div><div class='wv'>" + avgFrust + " / 100</div><div class='ws'>Composite hesitation and friction index</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Cursor " + annotateGlossaryText("tortuosity") + "</div><div class='wv'>" + esc(avgTort) + "</div><div class='ws'>Path length vs straight-line distance</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Scroll-backs</div><div class='wv'>" + scrollBacksTotal + "</div><div class='ws'>Upward re-reads across checkout steps</div></div>"
@@ -4039,10 +4132,18 @@
       + "<p class='muted' id='wrappedBenchNote' style='font-size:12.5px;margin:12px 0 0'>Computed honestly from anonymous aggregate session percentiles and your local runs. Zero names, emails, or IP addresses are stored or compared.</p>"
       + "</div>"
 
-      + "<h2>4. Per-Second Attention &amp; Frustration Sparkline</h2>"
-      + "<div class='wrapped-card' style='margin-bottom:28px'>"
+      + "<h2>4. Attention, Frustration &amp; Detection Charts</h2>"
+      + "<div class='wrapped-grid-2'>"
+      + "<div class='wrapped-card'>"
+      + "<div class='wk' style='margin-bottom:8px'>Per-Second Attention &amp; Frustration</div>"
       + "<div class='chart-wrap' style='height:210px'><canvas id='wrappedSparkline'></canvas></div>"
       + "<p class='muted' id='wrappedSparkNote' style='font-size:12.5px;margin:10px 0 0'>Plots per-second hesitation and attention ticks from your latest recorded simulation.</p>"
+      + "</div>"
+      + "<div class='wrapped-card'>"
+      + "<div class='wk' style='margin-bottom:8px'>Tactics Spotted vs. Missed</div>"
+      + "<div class='chart-wrap' style='height:210px'><canvas id='wrappedDetectionChart'></canvas></div>"
+      + "<p class='muted' id='wrappedDetNote' style='font-size:12.5px;margin:10px 0 0'>Compares noticed persuasive traps against missed nudges across your runs.</p>"
+      + "</div>"
       + "</div>"
 
       + "<div class='wrapped-grid-2'>"
@@ -4160,10 +4261,41 @@
         plugins: { legend: { labels: { color: inkCol } } },
         scales: {
           x: { ticks: { color: inkCol }, grid: { color: gridCol } },
-          y: { min: 0, max: 100, ticks: { color: inkCol }, grid: { color: gridCol } }
+          y: { beginAtZero: true, max: 100, ticks: { color: inkCol }, grid: { color: gridCol } }
         }
       }
     });
+
+    var detCanvas = document.getElementById("wrappedDetectionChart");
+    if (detCanvas) {
+      var tacRuns = runs.filter(function (r) { return r && (Number(r.hits || 0) + Number(r.misses || 0)) > 0; }).slice(-6);
+      var detLabels = tacRuns.length ? tacRuns.map(function (r, idx) { return (r.scenario || "run") + " #" + (idx + 1); }) : ["No persuasive runs"];
+      var hitsData = tacRuns.length ? tacRuns.map(function (r) { return Number(r.hits || 0); }) : [0];
+      var missData = tacRuns.length ? tacRuns.map(function (r) { return Number(r.misses || 0); }) : [0];
+      if (!tacRuns.length) {
+        var detNote = document.getElementById("wrappedDetNote");
+        if (detNote) detNote.textContent = "Complete a Persuasive arm in /lab to compare tactics spotted vs. missed.";
+      }
+      new Chart(detCanvas, {
+        type: "bar",
+        data: {
+          labels: detLabels,
+          datasets: [
+            { label: "Spotted", data: hitsData, backgroundColor: "#0d7a6f", borderRadius: 3 },
+            { label: "Missed", data: missData, backgroundColor: "#c2410c", borderRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: inkCol } } },
+          scales: {
+            x: { stacked: true, ticks: { color: inkCol }, grid: { color: gridCol } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: inkCol, precision: 0 }, grid: { color: gridCol } }
+          }
+        }
+      });
+    }
   }
 
   var ROUTES = [
@@ -4389,7 +4521,7 @@
     var resetProgBtn = document.getElementById("resetProgressBtn");
     if (resetProgBtn) resetProgBtn.addEventListener("click", function () {
       try {
-        ["pp_sessions_v1", "ql_read", "ql_companies", "quietlayer-read", "quietlayer-opened", "pp_onboarding_done", "pp_onboarding_state", "ql_watchlist_tactics", "ql_watchlist_companies"].forEach(function (k) {
+        ["pp_sessions_v1", "ql_read", "ql_companies", "quietlayer-read", "quietlayer-opened", "pp_onboarding_done", "pp_onboarding_state", "ql_watchlist_tactics", "ql_watchlist_companies", "ql_sync_queue"].forEach(function (k) {
           localStorage.removeItem(k);
         });
       } catch (e) {}
@@ -4433,6 +4565,7 @@
         localStorage.removeItem("pp_onboarding_state");
         localStorage.removeItem("ql_read");
         localStorage.removeItem("ql_companies");
+        localStorage.removeItem("ql_sync_queue");
       } catch (e) {}
       if (sModal) sModal.setAttribute("hidden", "");
       qlToast("Local device data cleared", "hot");
@@ -4840,6 +4973,26 @@
   window.addEventListener("message", function (e) {
     var d = e && e.data;
     if (!d || typeof d !== "object") return;
+    if (d.type === "pp_complete" || d.type === "pp_session_saved" || d.type === "pp_run") {
+      var simId = d.scenario || d.sim || "";
+      enqueueSyncItem("session", { scenario: simId, condition: d.condition || "tactics", total: d.total });
+      if (simId && location.pathname === "/lab") {
+        var rowEl = document.querySelector("#labList .row[data-sim='" + simId + "']");
+        if (rowEl && !rowEl.classList.contains("is-done")) {
+          rowEl.classList.add("is-done");
+          var rm = rowEl.querySelector(".row-meta");
+          if (rm && !rm.querySelector(".done-pill")) rm.insertAdjacentHTML("afterbegin", DONE_BADGE_HTML);
+        }
+        var cntEl = document.getElementById("labDoneCount");
+        if (cntEl) {
+          var doneSetNow = {};
+          store("pp_sessions_v1").forEach(function (r) { if (r && r.scenario) doneSetNow[r.scenario] = true; });
+          if (simId) doneSetNow[simId] = true;
+          var totNow = SIMS.reduce(function (n, g) { return n + g.items.length; }, 0);
+          cntEl.textContent = Object.keys(doneSetNow).length + " / " + totNow + " completed";
+        }
+      }
+    }
     if (d.type === "pp_telemetry") {
       if (d.scenario || d.sim) _hudState.sim = d.scenario || d.sim;
       if (typeof d.frustration === "number") _hudState.frustration = d.frustration;
@@ -4862,5 +5015,6 @@
     });
   }
 
+  flushSyncQueue();
   route();
 })();
