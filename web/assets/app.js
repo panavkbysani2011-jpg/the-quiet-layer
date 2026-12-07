@@ -1454,6 +1454,7 @@
         + "<div style='margin:18px 0 14px'>" + authPrompt + "</div>"
         + "<div style='display:flex;gap:12px;flex-wrap:wrap'>"
         + "<button type='button' class='btn-primary' id='obFinishBtn'>Finish &amp; open Lab</button>"
+        + "<a class='btn-ghost' href='/quiz' style='text-decoration:none'>Take 5-question literacy quiz</a>"
         + "<button type='button' class='btn-ghost' id='obResetBtn'>Run a new 3-task set</button>"
         + "</div></div>";
     }
@@ -1665,6 +1666,10 @@
     var html =
       "<div class='kicker'>The lab</div><h1>The storefronts</h1>"
       + "<p class='lead'>Each one is a real checkout, and each one records what it did to you. Pick one and it opens in the panel. Switching keeps the last one running, and nothing reloads, so a half run is still there when you come back.</p>"
+      + "<div style='display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px'>"
+      + "<a class='btn' href='/spot'>Spot the Tactic Challenge</a>"
+      + "<a class='btn ghost' href='/quiz'>5-Question Literacy Quiz</a>"
+      + "</div>"
       + exposureStrip
       + "<div class='lab'><div class='grid'>"
       + "<button type='button' class='lab-collapse-btn' id='labCollapseBtn' aria-label='Collapse sidebar' title='Collapse sidebar'>"
@@ -1691,6 +1696,7 @@
       ? "<div class='armToggle' role='group' aria-label='Condition mode'>"
         + "<button type='button' class='chip on' data-arm='tactics'>Persuasive</button>"
         + "<button type='button' class='chip' data-arm='control'>Neutral</button>"
+        + "<button type='button' class='chip' data-arm='split'>Split Diff</button>"
         + "</div>"
       : "";
     var tParam = "&theme=" + encodeURIComponent(currentTheme());
@@ -1699,6 +1705,14 @@
         + "<button type='button' class='sim-fs-btn' data-lab-fs='1' aria-label='Fullscreen' title='Fullscreen'>&#x26F6;</button>"
         + "<iframe class='simframe' src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " simulation, " + (SIM_BRANDS[id] || "Storefront") + "'></iframe>"
         + "</div>"
+        + "<div class='sim-split-wrap' hidden>"
+        + "<div class='sim-diff-callout'><b>What changed:</b> Left shows the <b>Persuasive</b> arm (default add-ons, urgency cues, asymmetric choices). Right shows the <b>Neutral</b> control arm (flat pricing, equal-weight buttons).</div>"
+        + "<div class='sim-split-grid'>"
+        + "<div class='sim-split-pane'><div class='sim-split-label hot'>Persuasive (Tactics Arm)</div>"
+        + "<iframe class='simframe simframe-split' data-src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " Persuasive arm'></iframe></div>"
+        + "<div class='sim-split-pane'><div class='sim-split-label cool'>Neutral (Control Arm)</div>"
+        + "<iframe class='simframe simframe-split' data-src='/simulator/" + id + ".html?c=control" + tParam + "' title='" + esc(meta.nm) + " Neutral arm'></iframe></div>"
+        + "</div></div>"
       : "<div class='ledger' style='min-height:120px;display:grid;place-items:center;text-align:center'><div><p class='muted'>This sim is adding. The storefront is not built yet, and the panel says so instead of a broken frame.</p></div></div>";
     var ctas = live
       ? "<div class='simctas'><a class='btn' href='/sim/" + id + "/xray'>Breakdown</a>"
@@ -1748,11 +1762,25 @@
         [].forEach.call(slot.querySelectorAll(".armToggle .chip[data-arm]"), function (c) {
           c.classList.toggle("on", c === btn);
         });
-        var url = "/simulator/" + id + ".html?c=" + arm + "&theme=" + encodeURIComponent(currentTheme());
-        var fr = slot.querySelector("iframe.simframe");
-        if (fr) fr.src = url;
-        var tab = slot.querySelector("a.simTab");
-        if (tab) tab.setAttribute("href", url);
+        var singleWrap = slot.querySelector(".sim-frame-wrap");
+        var splitWrap = slot.querySelector(".sim-split-wrap");
+        if (arm === "split") {
+          if (singleWrap) singleWrap.setAttribute("hidden", "");
+          if (splitWrap) {
+            splitWrap.removeAttribute("hidden");
+            [].forEach.call(splitWrap.querySelectorAll("iframe[data-src]"), function (f) {
+              if (!f.getAttribute("src")) f.setAttribute("src", f.getAttribute("data-src"));
+            });
+          }
+        } else {
+          if (splitWrap) splitWrap.setAttribute("hidden", "");
+          if (singleWrap) singleWrap.removeAttribute("hidden");
+          var url = "/simulator/" + id + ".html?c=" + arm + "&theme=" + encodeURIComponent(currentTheme());
+          var fr = slot.querySelector("iframe.simframe:not(.simframe-split)");
+          if (fr) fr.src = url;
+          var tab = slot.querySelector("a.simTab");
+          if (tab) tab.setAttribute("href", url);
+        }
       });
       detail.appendChild(slot);
     }
@@ -1867,11 +1895,27 @@
     if (!meta || !screens) return notFound();
     var side = { label: "Screens, " + screens.length, ordered: true, items: screens.map(function (s, i) { return { txt: s, n: String(i + 1) }; }) };
     var live = meta.live;
+    var tParam = "&theme=" + encodeURIComponent(currentTheme());
+    var armBar = live
+      ? "<div class='armToggle' id='simPageArmToggle' data-sim-id='" + esc(id) + "' role='group' aria-label='Condition mode'>"
+        + "<button type='button' class='chip on' data-arm='tactics'>Persuasive</button>"
+        + "<button type='button' class='chip' data-arm='control'>Neutral</button>"
+        + "<button type='button' class='chip' data-arm='split'>Split Diff</button>"
+        + "</div>"
+      : "";
     var body = live
       ? "<div class='sim-frame-wrap'>"
         + "<button type='button' class='sim-fs-btn' data-sim-fs='1' aria-label='Fullscreen' title='Fullscreen'>&#x26F6;</button>"
-        + "<iframe class='simframe' src='/simulator/" + id + ".html' title='" + esc(meta.nm) + " simulation, " + SIM_BRANDS[id] + "'></iframe>"
+        + "<iframe class='simframe' id='simPageFrame' src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " simulation, " + SIM_BRANDS[id] + "'></iframe>"
         + "</div>"
+        + "<div class='sim-split-wrap' id='simPageSplit' hidden>"
+        + "<div class='sim-diff-callout'><b>What changed:</b> Left shows the <b>Persuasive</b> arm (default add-ons, urgency cues, asymmetric choices). Right shows the <b>Neutral</b> control arm (flat pricing, equal-weight buttons).</div>"
+        + "<div class='sim-split-grid'>"
+        + "<div class='sim-split-pane'><div class='sim-split-label hot'>Persuasive (Tactics Arm)</div>"
+        + "<iframe class='simframe simframe-split' data-src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " Persuasive arm'></iframe></div>"
+        + "<div class='sim-split-pane'><div class='sim-split-label cool'>Neutral (Control Arm)</div>"
+        + "<iframe class='simframe simframe-split' data-src='/simulator/" + id + ".html?c=control" + tParam + "' title='" + esc(meta.nm) + " Neutral arm'></iframe></div>"
+        + "</div></div>"
       : "<div class='ledger' style='min-height:120px;display:grid;place-items:center;text-align:center'><div><p class='muted' style='font-size:15px;margin-bottom:12px'>This sim is adding. The storefront is not built yet, and the hub says so.</p></div></div>";
     var ctas = live
       ? "<div style='display:flex;gap:12px;margin-top:20px;flex-wrap:wrap'>"
@@ -1883,7 +1927,7 @@
       + "<h1>" + esc(meta.nm) + "</h1>"
       + "<p class='lead'>" + esc(meta.task) + ". " + (live ? "Run it, and the breakdown tells you what the interface did." : "Nothing to run yet, and that is the honest state.") + "</p>"
       + simLastRunNote(id)
-      + body + ctas;
+      + armBar + body + ctas;
     return shell({ active: "/lab", side: [side], html: html });
   }
 
@@ -2116,6 +2160,71 @@
      specimen, a filter row that is also the address: the layer in the
      hash keeps the filter, so the chips, the sidebar layer links and
      the back button all land on the same view. */
+  function tacticHasIndiaEnforcement(t) {
+    var ref = (t && t.law && t.law.india && t.law.india.ref ? t.law.india.ref : "") + " " + (t && t.example_india ? t.example_india : "");
+    return /(CCPA|ASCI|RBI|TRAI|SEBI)/i.test(ref);
+  }
+  function tacticHasConflict(t) {
+    if (!t || !t.law) return false;
+    var inS = t.law.india && t.law.india.status;
+    var euS = t.law.eu && t.law.eu.status;
+    var usS = t.law.us && t.law.us.status;
+    var isRestricted = function (s) { return s === "banned" || s === "restricted" || s === "grey"; };
+    return (isRestricted(inS) || isRestricted(euS)) && usS === "legal";
+  }
+  function tacticEvidenceLevel(t) {
+    if (!t) return "Observational";
+    var lawStr = "";
+    if (t.law) {
+      ["india", "eu", "uk", "us"].forEach(function (j) {
+        if (t.law[j] && t.law[j].ref) lawStr += " " + t.law[j].ref;
+      });
+    }
+    var potSrc = (t.potency && t.potency.source) ? t.potency.source : "";
+    if (/(court|settlement|tribunal|supreme|verdict|ruling|judgment|litigation)/i.test(lawStr + " " + potSrc)) return "Court";
+    var anyReg = t.law && ["india", "eu", "uk", "us"].some(function (j) {
+      return t.law[j] && (t.law[j].status === "banned" || t.law[j].status === "restricted");
+    });
+    if (anyReg || /(CCPA|ASCI|RBI|TRAI|SEBI|DSA|FTC|CMA)/i.test(lawStr)) return "Regulatory";
+    var ps = t.potency && t.potency.status;
+    if (ps === "published" || ps === "contested") return "Peer-Reviewed";
+    return "Observational";
+  }
+  function chartDataTableHtml(id, headers, rows) {
+    var ths = headers.map(function (h) { return "<th scope='col'>" + esc(h) + "</th>"; }).join("");
+    var trs = rows.map(function (r) {
+      return "<tr>" + r.map(function (cell) { return "<td>" + esc(String(cell)) + "</td>"; }).join("") + "</tr>";
+    }).join("");
+    return "<div class='chart-table-bar'>"
+      + "<button type='button' class='settings-action chart-table-toggle' data-table-target='" + esc(id) + "' aria-expanded='false'>Show data table</button>"
+      + "</div>"
+      + "<div class='chart-data-table' id='" + esc(id) + "' hidden>"
+      + "<table><thead><tr>" + ths + "</tr></thead><tbody>" + trs + "</tbody></table>"
+      + "</div>";
+  }
+  function wireChartTableToggles(root) {
+    var scope = root || document;
+    scope.querySelectorAll(".chart-table-toggle[data-table-target]").forEach(function (btn) {
+      if (btn.dataset.wired) return;
+      btn.dataset.wired = "1";
+      btn.addEventListener("click", function () {
+        var tid = btn.getAttribute("data-table-target");
+        var tbl = document.getElementById(tid);
+        if (!tbl) return;
+        var isHidden = tbl.hasAttribute("hidden");
+        if (isHidden) {
+          tbl.removeAttribute("hidden");
+          btn.setAttribute("aria-expanded", "true");
+          btn.textContent = "Hide data table";
+        } else {
+          tbl.setAttribute("hidden", "");
+          btn.setAttribute("aria-expanded", "false");
+          btn.textContent = "Show data table";
+        }
+      });
+    });
+  }
+
   function catalog() {
     if (!DB.tactics) {
       return shell({ active: "/catalog", html: "<div class='kicker'>Catalogue</div><h1>Methods</h1><p class='lead'>Loading the catalogue.</p>" });
@@ -2134,11 +2243,20 @@
       var sq = st === "banned" ? "hot" : st === "restricted" ? "amber" : st === "legal" ? "cool" : "muted";
       var col = st === "banned" ? "var(--hot)" : st === "restricted" ? "var(--amber)" : st === "legal" ? "var(--cool)" : "var(--muted)";
       var isDone = !!readSet[t.id];
-      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-status='" + esc(st) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
+      var isIndiaEnf = tacticHasIndiaEnforcement(t);
+      var isConflict = tacticHasConflict(t);
+      var evLevel = tacticEvidenceLevel(t);
+      var evCls = evLevel.toLowerCase().replace(/[^a-z]/g, "");
+      var badges = "<div class='mcard-badges'>"
+        + "<span class='ev-pill ev-" + evCls + "'>" + esc(evLevel) + "</span>"
+        + (isConflict ? "<span class='conflict-badge'>Conflict: IN/EU vs US</span>" : "")
+        + "</div>";
+      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-status='" + esc(st) + "' data-india-enf='" + (isIndiaEnf ? "1" : "0") + "' data-conflict='" + (isConflict ? "1" : "0") + "' data-evidence='" + esc(evLevel) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
         + "<div class='top'><span class='grp'>" + LAYERS[t.layer] + ", " + t.year + "</span>"
         + "<span style='display:flex;align-items:center;gap:6px'>" + (isDone ? DONE_BADGE_HTML : "") + "<span class='mono' style='font-size:13px;color:var(--muted)'>" + String(i + 1).padStart(3, "0") + "</span></span></div>"
         + "<div class='nm'>" + esc(t.name) + "</div>"
         + "<p class='ln'>" + esc(t.how) + "</p>"
+        + badges
         + "<div class='cfoot'><span class='sq " + sq + "'></span>"
         + "<span class='mono' style='font-size:13px;color:" + col + "'>" + STATUS_WORD[st] + " in India</span></div>"
         + "</a>";
@@ -2168,6 +2286,8 @@
       + "<button class='chip' type='button' data-status='restricted'>Restricted</button>"
       + "<button class='chip' type='button' data-status='grey'>Grey</button>"
       + "<button class='chip' type='button' data-status='legal'>Legal</button>"
+      + "<button class='chip' type='button' data-status='india-enf'>India Enforcement</button>"
+      + "<button class='chip' type='button' data-status='conflict'>Cross-Jurisdiction Conflict</button>"
       + "</div>"
       + "<button class='settings-action' id='copyCatalogFilterBtn' type='button'>Copy filter link</button>"
       + "</div>";
@@ -2431,7 +2551,12 @@
         var alreadyRead = readArr_cid.indexOf(id) >= 0;
         var rCount = Array.isArray(t.research) ? t.research.length : (t.research ? 1 : 0);
         var cCount = cited || 0;
-        return "<div style='display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px;font-size:13px'>"
+        var evLevel = tacticEvidenceLevel(t);
+        var evCls = evLevel.toLowerCase().replace(/[^a-z]/g, "");
+        var isConflict = tacticHasConflict(t);
+        return "<div style='display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px;font-size:13px;align-items:center'>"
+          + "<span class='ev-pill ev-" + evCls + "'>Evidence: " + esc(evLevel) + "</span>"
+          + (isConflict ? "<span class='conflict-badge'>Cross-Jurisdiction Conflict (IN/EU vs US)</span>" : "")
           + "<span style='background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:4px 10px;color:var(--ink)'>" + rCount + " research " + (rCount === 1 ? "finding" : "findings") + "</span>"
           + "<span style='background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:4px 10px;color:var(--ink)'>" + cCount + " company " + (cCount === 1 ? "audit" : "audits") + "</span>"
           + (alreadyRead ? "<span style='background:var(--tint-cool);border:1px solid var(--cool);color:var(--head);border-radius:4px;padding:4px 10px;font-weight:600'>Explored</span>" : "")
@@ -3124,6 +3249,38 @@
           }
         });
       }
+
+      var rReg = document.getElementById("resTblRegWrap");
+      if (rReg) {
+        rReg.innerHTML = chartDataTableHtml("tblResReg", ["Layer", "Banned", "Restricted", "Legal / Grey", "Total"],
+          LAYER_ORDER.map(function (l) {
+            return [layerLabels[l], layers[l].banned, layers[l].restricted, layers[l].legal, layers[l].total];
+          }));
+      }
+      var rRad = document.getElementById("resTblRadarWrap");
+      if (rRad) {
+        rRad.innerHTML = chartDataTableHtml("tblResRadar", ["Layer", "Total", "India Banned/Restricted"],
+          LAYER_ORDER.map(function (l) {
+            return [layerLabels[l], layers[l].total, layers[l].banned + layers[l].restricted];
+          }));
+      }
+      var rDec = document.getElementById("resTblDecadeWrap");
+      if (rDec && c2) {
+        var decMap2 = {};
+        ts.forEach(function (t) {
+          var yr = Number(t.year) || 2000;
+          var dec = yr < 1950 ? "Pre-1950" : (Math.floor(yr / 10) * 10 + "s");
+          decMap2[dec] = (decMap2[dec] || 0) + 1;
+        });
+        var decKeys2 = Object.keys(decMap2).sort(function (a, b) {
+          if (a === "Pre-1950") return -1;
+          if (b === "Pre-1950") return 1;
+          return parseInt(a, 10) - parseInt(b, 10);
+        });
+        rDec.innerHTML = chartDataTableHtml("tblResDecade", ["Decade", "Tactics"],
+          decKeys2.map(function (k) { return [k, decMap2[k]]; }));
+      }
+      wireChartTableToggles(document.querySelector(".research-charts"));
     }
 
     function drawHeatmap() {
@@ -3176,6 +3333,17 @@
           + LAYER_ORDER.map(function (l) { return "<th style='text-align:right'>" + layerLabels[l] + "</th>"; }).join("")
           + "</tr></thead><tbody>" + rowsHtml + "</tbody></table>";
       }
+      var rHeat = document.getElementById("resTblHeatWrap");
+      if (rHeat) {
+        var heatRows = jurs.map(function (j) {
+          return [j.label].concat(LAYER_ORDER.map(function (l) {
+            var c = cells.filter(function (x) { return x.jurisdiction === j.label && x.layer === layerLabels[l]; })[0];
+            return c ? c.count : 0;
+          }));
+        });
+        rHeat.innerHTML = chartDataTableHtml("tblResHeat", ["Jurisdiction"].concat(LAYER_ORDER.map(function (l) { return layerLabels[l]; })), heatRows);
+        wireChartTableToggles(rHeat);
+      }
     }
 
     if (window.Chart) {
@@ -3198,18 +3366,22 @@
       + "<button type='button' class='seg-btn' id='regModePct'>100%</button>"
       + "</div></div>"
       + "<div class='research-chart-box'><canvas id='chartLayerReg' aria-label='Layer versus regulatory status chart'></canvas></div>"
+      + "<div id='resTblRegWrap'></div>"
       + "</div>"
       + "<div class='research-chart-card'>"
       + "<div class='research-chart-head'><b class='serif'>Jurisdiction x Layer Matrix</b><span class='mono muted'>Banned + restricted</span></div>"
       + "<div class='research-plot-box' id='plotHeatMatrix' aria-label='Jurisdiction by layer heatmap'></div>"
+      + "<div id='resTblHeatWrap'></div>"
       + "</div>"
       + "<div class='research-chart-card'>"
       + "<div class='research-chart-head'><b class='serif'>6-Layer Radar Profile</b><span class='mono muted'>" + n + " tactics</span></div>"
       + "<div class='research-chart-box'><canvas id='chartLayerRadar' aria-label='Six layer radar profile'></canvas></div>"
+      + "<div id='resTblRadarWrap'></div>"
       + "</div>"
       + "<div class='research-chart-card'>"
       + "<div class='research-chart-head'><b class='serif'>Origin Decade Timeline</b><span class='mono muted'>When each tactic emerged</span></div>"
       + "<div class='research-chart-box'><canvas id='chartDecade' aria-label='Origin decade timeline chart'></canvas></div>"
+      + "<div id='resTblDecadeWrap'></div>"
       + "</div>"
       + "</div>";
   }
@@ -3522,13 +3694,22 @@
 
   /* ---- /admin. Key gated. The runs table, nothing else. ---- */
   function admin() {
-    var runs = store("pp_sessions_v1").slice(-12).reverse();
+    var runs = store("pp_sessions_v1").slice(-20).reverse();
+    var speedCount = runs.filter(function (r) {
+      var d = Number(r.durationMs || 0);
+      return d > 0 && d < 3000;
+    }).length;
     var rows = runs.length
       ? runs.map(function (r) {
         var b = r.battery || (r.telemetryExt && r.telemetryExt.battery) || null;
         var batTxt = b && typeof b.levelPct === "number" ? " / bat " + Math.round(b.levelPct) + "%" : "";
-        return "<div class='row'><div class='cap'>" + esc(r.scenario || "run") + ", " + esc(r.condition || "tactics") + " arm</div>"
-        + "<div class='v'>" + money(r.total) + " / sat " + (r.satisfaction != null ? r.satisfaction : "n/a") + batTxt + "</div></div>";
+        var dMs = Number(r.durationMs || 0);
+        var isSpeed = dMs > 0 && dMs < 3000;
+        var durTxt = dMs > 0 ? (" / " + (dMs / 1000).toFixed(1) + "s") : "";
+        return "<div class='row" + (isSpeed ? " is-speedrun" : "") + "' data-speedrun='" + (isSpeed ? "1" : "0") + "'>"
+          + "<div class='cap'>" + esc(r.scenario || "run") + ", " + esc(r.condition || "tactics") + " arm"
+          + (isSpeed ? " <span class='adm-speed-badge'>SPEED-RUN &lt;3s</span>" : "") + "</div>"
+          + "<div class='v'>" + money(r.total) + " / sat " + (r.satisfaction != null ? r.satisfaction : "n/a") + durTxt + batTxt + "</div></div>";
       }).join("")
       : "<div class='row'><div class='cap'>No runs recorded on this device.</div><div class='v'>0</div></div>";
     var fb = hasFb();
@@ -3539,11 +3720,20 @@
         + "<button class='btn ghost' id='admLoad' type='button'>Load the live table</button>"
         + "<button class='btn ghost' id='admWipe' type='button'>Delete a run by code</button>"
       : "";
+    var anomalyBar =
+      "<div class='adm-anomaly-bar'>"
+      + "<label class='adm-anomaly-toggle'>"
+      + "<input type='checkbox' id='admSpeedFilter'>"
+      + "<span>Flag &lt;3s speed-runs</span>"
+      + "</label>"
+      + "<span class='mono muted' id='admSpeedCount' style='font-size:12px'>" + speedCount + " speed-run" + (speedCount === 1 ? "" : "s") + " (&lt;3s) detected locally</span>"
+      + "</div>";
     var html =
       "<div class='kicker'>Admin, key gated, not linked anywhere on the site</div>"
       + "<div style='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap'><h1>The runs</h1>" + renderSyncBadge() + "</div>"
       + "<p class='lead'>The table is six fields only: id, sim, variant, completed, total, satisfaction. Anything else is removed. The list is the contract.</p>"
-      + "<div class='ledger'>" + rows + "</div>"
+      + anomalyBar
+      + "<div class='ledger' id='admLedger'>" + rows + "</div>"
       + live
       + "<p class='muted' style='font-size:13px;max-width:56ch'>"
       + (fb
@@ -3622,6 +3812,17 @@
     if (load && window.__qlAdminLoad) load.addEventListener("click", window.__qlAdminLoad);
     var wipe = document.getElementById("admWipe");
     if (wipe && window.__qlAdminWithdraw) wipe.addEventListener("click", window.__qlAdminWithdraw);
+    var sf = document.getElementById("admSpeedFilter");
+    var ledger = document.getElementById("admLedger");
+    if (sf && ledger) {
+      sf.addEventListener("change", function () {
+        var onlySpeed = !!sf.checked;
+        ledger.classList.toggle("flag-speedruns", onlySpeed);
+        [].forEach.call(ledger.querySelectorAll(".row[data-speedrun]"), function (row) {
+          row.style.display = (!onlySpeed || row.getAttribute("data-speedrun") === "1") ? "" : "none";
+        });
+      });
+    }
   }
 
   /* ---- /404. The three routes, in house style. ---- */
@@ -3886,23 +4087,56 @@
       map.parentNode.appendChild(chartsHost);
     }
     if (chartsHost) {
+      var layerCounts = LAYER_ORDER.map(function (l) {
+        return tactics.filter(function (t) { return t.layer === l; }).length;
+      });
+      var regKeys = ["banned", "restricted", "grey", "legal"];
+      var regCounts = regKeys.map(function (k) {
+        return tactics.filter(function (t) { return (t.law && t.law.india && t.law.india.status) === k; }).length;
+      });
+      var cos = (DB.companies && DB.companies.companies ? DB.companies.companies : []).slice().sort(function (a, b) {
+        return (b.findings ? b.findings.length : 0) - (a.findings ? a.findings.length : 0);
+      }).slice(0, 8);
+      var runs = store("pp_sessions_v1") || [];
+      var labels = runs.length ? runs.slice(-8).map(function (r, i) { return (r.scenario || "run") + " #" + (i + 1); }) : ["No local runs"];
+      var last8 = runs.slice(-8);
+      var durSec = last8.length ? last8.map(function (r) {
+        var d = Number(r.durationMs || 0);
+        return d > 0 ? Math.round((d / 1000) * 10) / 10 : 0;
+      }) : [0];
+      var hesSec = last8.length ? last8.map(function (r) {
+        var d = Number(r.durationMs || 0);
+        var act = r.telemetryExt && typeof r.telemetryExt.activeDwellMs === "number" ? r.telemetryExt.activeDwellMs : null;
+        return act != null ? Math.round((Math.max(0, d - act) / 1000) * 10) / 10 : 0;
+      }) : [0];
+      var decadeCounts = {};
+      tactics.forEach(function (t) {
+        if (!t.year) return;
+        var dec = Math.floor(Number(t.year) / 10) * 10 + "s";
+        decadeCounts[dec] = (decadeCounts[dec] || 0) + 1;
+      });
+      var decRows = Object.keys(decadeCounts).sort().map(function (k) { return [k, decadeCounts[k]]; });
+
       chartsHost.innerHTML =
         "<div class='chart-grid'>"
-        + "<div class='chart-card'><h3>Methods by layer</h3><div class='chart-wrap'><canvas id='chLayerBar'></canvas></div></div>"
-        + "<div class='chart-card'><h3>Regulatory status</h3><div class='chart-wrap'><canvas id='chRegDonut'></canvas></div></div>"
-        + "<div class='chart-card'><h3>Top audited companies</h3><div class='chart-wrap'><canvas id='chTopCo'></canvas></div></div>"
-        + "<div class='chart-card'><h3>Session telemetry (decision speed &amp; hesitation)</h3><div class='chart-wrap'><canvas id='chTelemetry'></canvas></div></div>"
+        + "<div class='chart-card'><h3>Methods by layer</h3><div class='chart-wrap'><canvas id='chLayerBar'></canvas></div>"
+        + chartDataTableHtml("tblInsLayer", ["Layer", "Methods"], LAYER_ORDER.map(function (l, i) { return [LAYERS[l], layerCounts[i]]; })) + "</div>"
+        + "<div class='chart-card'><h3>Regulatory status</h3><div class='chart-wrap'><canvas id='chRegDonut'></canvas></div>"
+        + chartDataTableHtml("tblInsReg", ["India Status", "Count"], regKeys.map(function (k, i) { return [STATUS_WORD[k], regCounts[i]]; })) + "</div>"
+        + "<div class='chart-card'><h3>Top audited companies</h3><div class='chart-wrap'><canvas id='chTopCo'></canvas></div>"
+        + chartDataTableHtml("tblInsCo", ["Company", "Findings"], cos.map(function (c) { return [c.name, c.findings ? c.findings.length : 0]; })) + "</div>"
+        + "<div class='chart-card'><h3>Session telemetry (decision speed &amp; hesitation)</h3><div class='chart-wrap'><canvas id='chTelemetry'></canvas></div>"
+        + chartDataTableHtml("tblInsTel", ["Session", "Decision (s)", "Hesitation (s)"], labels.map(function (lb, i) { return [lb, durSec[i], hesSec[i]]; })) + "</div>"
         + "</div>"
-        + "<div class='chart-card' style='margin-top:16px'><h3>Tactic timeline &amp; layer heat map (Observable Plot)</h3><div id='plotScatter' class='plot-wrap'></div></div>";
+        + "<div class='chart-card' style='margin-top:16px'><h3>Tactic timeline &amp; layer heat map (Observable Plot)</h3><div id='plotScatter' class='plot-wrap'></div>"
+        + chartDataTableHtml("tblInsPlot", ["Decade", "Tactics"], decRows.length ? decRows : [["None", 0]]) + "</div>";
+      wireChartTableToggles(chartsHost);
 
       var isDark = currentTheme() === "dark";
       var inkCol = isDark ? "#d8d0c2" : "#4a453d";
       var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
 
       if (typeof Chart !== "undefined") {
-        var layerCounts = LAYER_ORDER.map(function (l) {
-          return tactics.filter(function (t) { return t.layer === l; }).length;
-        });
         new Chart(document.getElementById("chLayerBar"), {
           type: "bar",
           data: {
@@ -3912,10 +4146,6 @@
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
         });
 
-        var regKeys = ["banned", "restricted", "grey", "legal"];
-        var regCounts = regKeys.map(function (k) {
-          return tactics.filter(function (t) { return (t.law && t.law.india && t.law.india.status) === k; }).length;
-        });
         new Chart(document.getElementById("chRegDonut"), {
           type: "doughnut",
           data: {
@@ -3925,9 +4155,6 @@
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: inkCol } } } }
         });
 
-        var cos = (DB.companies && DB.companies.companies ? DB.companies.companies : []).slice().sort(function (a, b) {
-          return (b.findings ? b.findings.length : 0) - (a.findings ? a.findings.length : 0);
-        }).slice(0, 8);
         new Chart(document.getElementById("chTopCo"), {
           type: "bar",
           data: {
@@ -3937,20 +4164,8 @@
           options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
         });
 
-        var runs = store("pp_sessions_v1") || [];
-        var labels = runs.length ? runs.slice(-8).map(function (r, i) { return (r.scenario || "run") + " #" + (i + 1); }) : ["No local runs"];
         /* Hesitation is the idle share of the session (total minus active dwell).
            Both decision time and hesitation are plotted in seconds so they share a clean scale. */
-        var last8 = runs.slice(-8);
-        var durSec = last8.length ? last8.map(function (r) {
-          var d = Number(r.durationMs || 0);
-          return d > 0 ? Math.round((d / 1000) * 10) / 10 : 0;
-        }) : [0];
-        var hesSec = last8.length ? last8.map(function (r) {
-          var d = Number(r.durationMs || 0);
-          var act = r.telemetryExt && typeof r.telemetryExt.activeDwellMs === "number" ? r.telemetryExt.activeDwellMs : null;
-          return act != null ? Math.round((Math.max(0, d - act) / 1000) * 10) / 10 : 0;
-        }) : [0];
         new Chart(document.getElementById("chTelemetry"), {
           type: "line",
           data: {
@@ -4134,6 +4349,49 @@
 
       + "<h2>4. Attention, Frustration &amp; Detection Charts</h2>"
       + "<div class='wrapped-grid-2'>"
+      + (function () {
+        var qd = {};
+        try { qd = JSON.parse(localStorage.getItem("ql_quiz_v1") || "{}"); } catch (e) {}
+        var pre = qd.preQuiz && typeof qd.preQuiz.score === "number" ? qd.preQuiz.score : null;
+        var post = qd.postQuiz && typeof qd.postQuiz.score === "number" ? qd.postQuiz.score : null;
+        var scoreHtml = "";
+        var subTxt = "";
+        if (pre != null && post != null) {
+          var diff = post - pre;
+          var sign = diff > 0 ? "+" : "";
+          scoreHtml = post + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(" + sign + diff + " vs baseline " + pre + "/5)</span>";
+          subTxt = diff > 0 ? "Measurable literacy gain after running the lab." : "Baseline and post-lab re-test recorded.";
+        } else if (pre != null) {
+          scoreHtml = pre + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(baseline)</span>";
+          subTxt = "Run storefronts in /lab, then take the post-lab re-test to measure your gain.";
+        } else if (post != null) {
+          scoreHtml = post + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(post-lab)</span>";
+          subTxt = "Post-lab literacy score recorded.";
+        } else {
+          scoreHtml = "Not taken";
+          subTxt = "Take the 5-question quiz to benchmark your persuasion literacy.";
+        }
+        return "<div class='wrapped-card' style='margin-bottom:20px'>"
+          + "<div class='wk'>Persuasion Literacy Quiz</div>"
+          + "<div class='wv'>" + scoreHtml + "</div>"
+          + "<div class='ws' style='margin-bottom:10px'>" + subTxt + "</div>"
+          + "<a class='btn ghost' href='/quiz' style='padding:7px 14px;font-size:13px'>" + (pre != null && post == null ? "Take Post-Lab Re-test" : "Open Literacy Quiz") + "</a>"
+          + "</div>";
+      })()
+      + "<div class='wrapped-card' style='margin-bottom:20px'>"
+      + "<div class='wk'>Spot the Tactic Challenge</div>"
+      + (function () {
+        var sp = {};
+        try { sp = JSON.parse(localStorage.getItem("ql_spot_v1") || "{}"); } catch (e) {}
+        var foundCount = Object.keys(sp.found || {}).length;
+        return "<div class='wv'>" + foundCount + " / 9 <span class='muted' style='font-size:15px;font-weight:400'>tactics tagged</span></div>"
+          + "<div class='ws' style='margin-bottom:10px'>Practice spotting hidden nudges in mock Quick-Commerce, SaaS, and AI screens.</div>"
+          + "<a class='btn ghost' href='/spot' style='padding:7px 14px;font-size:13px'>Open Spot the Tactic</a>";
+      })()
+      + "</div>"
+      + "</div>"
+
+      + "<div class='wrapped-grid-2'>"
       + "<div class='wrapped-card'>"
       + "<div class='wk' style='margin-bottom:8px'>Per-Second Attention &amp; Frustration</div>"
       + "<div class='chart-wrap' style='height:210px'><canvas id='wrappedSparkline'></canvas></div>"
@@ -4143,6 +4401,49 @@
       + "<div class='wk' style='margin-bottom:8px'>Tactics Spotted vs. Missed</div>"
       + "<div class='chart-wrap' style='height:210px'><canvas id='wrappedDetectionChart'></canvas></div>"
       + "<p class='muted' id='wrappedDetNote' style='font-size:12.5px;margin:10px 0 0'>Compares noticed persuasive traps against missed nudges across your runs.</p>"
+      + "</div>"
+      + "</div>"
+
+      + "<div class='wrapped-grid-2'>"
+      + (function () {
+        var qd = {};
+        try { qd = JSON.parse(localStorage.getItem("ql_quiz_v1") || "{}"); } catch (e) {}
+        var pre = qd.preQuiz && typeof qd.preQuiz.score === "number" ? qd.preQuiz.score : null;
+        var post = qd.postQuiz && typeof qd.postQuiz.score === "number" ? qd.postQuiz.score : null;
+        var scoreHtml = "";
+        var subTxt = "";
+        if (pre != null && post != null) {
+          var diff = post - pre;
+          var sign = diff > 0 ? "+" : "";
+          scoreHtml = post + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(" + sign + diff + " vs baseline " + pre + "/5)</span>";
+          subTxt = diff > 0 ? "Measurable literacy gain after running the lab." : "Baseline and post-lab re-test recorded.";
+        } else if (pre != null) {
+          scoreHtml = pre + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(baseline)</span>";
+          subTxt = "Run storefronts in /lab, then take the post-lab re-test to measure your gain.";
+        } else if (post != null) {
+          scoreHtml = post + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(post-lab)</span>";
+          subTxt = "Post-lab literacy score recorded.";
+        } else {
+          scoreHtml = "Not taken";
+          subTxt = "Take the 5-question quiz to benchmark your persuasion literacy.";
+        }
+        return "<div class='wrapped-card' style='margin-bottom:20px'>"
+          + "<div class='wk'>Persuasion Literacy Quiz</div>"
+          + "<div class='wv'>" + scoreHtml + "</div>"
+          + "<div class='ws' style='margin-bottom:10px'>" + subTxt + "</div>"
+          + "<a class='btn ghost' href='/quiz' style='padding:7px 14px;font-size:13px'>" + (pre != null && post == null ? "Take Post-Lab Re-test" : "Open Literacy Quiz") + "</a>"
+          + "</div>";
+      })()
+      + "<div class='wrapped-card' style='margin-bottom:20px'>"
+      + "<div class='wk'>Spot the Tactic Challenge</div>"
+      + (function () {
+        var sp = {};
+        try { sp = JSON.parse(localStorage.getItem("ql_spot_v1") || "{}"); } catch (e) {}
+        var foundCount = Object.keys(sp.found || {}).length;
+        return "<div class='wv'>" + foundCount + " / 9 <span class='muted' style='font-size:15px;font-weight:400'>tactics tagged</span></div>"
+          + "<div class='ws' style='margin-bottom:10px'>Practice spotting hidden nudges in mock Quick-Commerce, SaaS, and AI screens.</div>"
+          + "<a class='btn ghost' href='/spot' style='padding:7px 14px;font-size:13px'>Open Spot the Tactic</a>";
+      })()
       + "</div>"
       + "</div>"
 
@@ -4298,10 +4599,394 @@
     }
   }
 
+  /* ---- /spot. Interactive "Spot the Tactic" Challenge ---- */
+  var SPOT_SCENARIOS = [
+    {
+      id: "quick-commerce",
+      title: "Quick-Commerce Cart",
+      brand: "BasketGo Express",
+      subtitle: "Click the 3 hidden persuasion tactics on this grocery checkout screen.",
+      targets: [
+        {
+          id: "qc-scarcity",
+          tacticId: "scarcity-counter",
+          label: "Only 2 packs left at Rs 149 (14 shoppers viewing)",
+          kind: "badge",
+          explain: "Artificial scarcity counter pressures you to check out before verifying unit prices."
+        },
+        {
+          id: "qc-preselect",
+          tacticId: "preselected-addon",
+          label: "Priority Handling & Eco Bag Fee (Rs 29) - Pre-selected",
+          kind: "addon",
+          checked: true,
+          explain: "Pre-selected add-on silently inflates the basket unless you actively untick it."
+        },
+        {
+          id: "qc-shame",
+          tacticId: "confirm-shaming",
+          label: "No thanks, I prefer slower delivery and damaged items",
+          kind: "decline",
+          explain: "Confirm shaming uses guilt-framed decline copy; banned under CCPA Guidelines 2023 in India."
+        }
+      ],
+      neutralItems: [
+        "Organic Whole Milk (1L) - Rs 82",
+        "Sourdough Loaf (400g) - Rs 149",
+        "Delivery ETA: 12 mins to Indiranagar"
+      ]
+    },
+    {
+      id: "saas-cancel",
+      title: "SaaS Cancel Screen",
+      brand: "Streamly Pro",
+      subtitle: "Click the 3 hidden retention tactics on this subscription cancellation screen.",
+      targets: [
+        {
+          id: "sc-nag",
+          tacticId: "nagging",
+          label: "WAIT! Are you sure? Take 1-month pause for Rs 99 instead",
+          kind: "banner",
+          explain: "Nagging and forced detours interrupt your cancellation intent with repeated retention offers."
+        },
+        {
+          id: "sc-fee",
+          tacticId: "exit-fee",
+          label: "Early cancellation administrative fee: Rs 499 applies today",
+          kind: "addon",
+          explain: "An exit fee imposes a surprise financial penalty only revealed when you try to leave."
+        },
+        {
+          id: "sc-interfer",
+          tacticId: "interface-interference",
+          label: "Proceed to final cancellation (tiny low-contrast link)",
+          kind: "tiny",
+          explain: "Interface interference shrinks and dims the exit path while making 'Keep Benefits' huge."
+        }
+      ],
+      neutralItems: [
+        "Current plan: Streamly Pro Monthly (Rs 649/mo)",
+        "Next billing date: 18 Dec 2026"
+      ]
+    },
+    {
+      id: "ai-assistant",
+      title: "AI Shopping Assistant",
+      brand: "AuraShop Copilot",
+      subtitle: "Click the 3 hidden persuasion tactics inside this AI recommendation card.",
+      targets: [
+        {
+          id: "ai-disguised",
+          tacticId: "disguised-advertisement",
+          label: "Copilot #1 Best Match (Paid partner placement, unlabeled)",
+          kind: "badge",
+          explain: "Disguised advertisement presents a paid placement as an objective AI recommendation."
+        },
+        {
+          id: "ai-urgency",
+          tacticId: "false-urgency",
+          label: "Session-only AI discount expires in 03:48",
+          kind: "banner",
+          explain: "False urgency uses a resetting countdown timer to rush comparison shopping."
+        },
+        {
+          id: "ai-drip",
+          tacticId: "drip-pricing",
+          label: "Subtotal Rs 2,499 (+ Rs 199 AI Concierge & Platform Fee at pay)",
+          kind: "addon",
+          explain: "Drip pricing withholds mandatory fees until the final payment step."
+        }
+      ],
+      neutralItems: [
+        "Noise-Cancelling Headphones X200",
+        "1-year manufacturer warranty included"
+      ]
+    }
+  ];
+
+  function getSpotState() {
+    try { return JSON.parse(localStorage.getItem("ql_spot_v1") || "{}") || {}; } catch (e) { return {}; }
+  }
+  function saveSpotState(st) {
+    try { localStorage.setItem("ql_spot_v1", JSON.stringify(st)); } catch (e) {}
+  }
+
+  function spotChallenge() {
+    var st = getSpotState();
+    var found = st.found || {};
+    var activeId = st.active || SPOT_SCENARIOS[0].id;
+    var sc = SPOT_SCENARIOS.find(function (s) { return s.id === activeId; }) || SPOT_SCENARIOS[0];
+    var totalTargets = SPOT_SCENARIOS.reduce(function (n, s) { return n + s.targets.length; }, 0);
+    var totalFound = Object.keys(found).length;
+    var scFound = sc.targets.filter(function (t) { return !!found[t.id]; }).length;
+
+    var tabs = "<div class='chips spot-scenario-tabs' id='spotTabs'>" + SPOT_SCENARIOS.map(function (s) {
+      var nHit = s.targets.filter(function (t) { return !!found[t.id]; }).length;
+      return "<button type='button' class='chip" + (s.id === sc.id ? " on" : "") + "' data-spot-tab='" + esc(s.id) + "'>"
+        + esc(s.title) + " (" + nHit + "/" + s.targets.length + ")</button>";
+    }).join("") + "</div>";
+
+    var mockRows = sc.neutralItems.map(function (line) {
+      return "<div class='spot-neutral' data-spot-miss='1'>" + esc(line) + "</div>";
+    }).join("");
+
+    var targetBtns = sc.targets.map(function (t) {
+      var isHit = !!found[t.id];
+      return "<button type='button' class='spot-target spot-kind-" + esc(t.kind) + (isHit ? " found" : "") + "' data-spot-target='" + esc(t.id) + "'>"
+        + "<span class='spot-target-txt'>" + (t.checked ? "[x] " : "") + esc(t.label) + "</span>"
+        + "<span class='spot-target-tag'>" + (isHit ? "Spotted" : "Click to tag") + "</span>"
+        + "</button>";
+    }).join("");
+
+    var explainList = sc.targets.filter(function (t) { return !!found[t.id]; }).map(function (t) {
+      return "<div class='spot-explain'>"
+        + "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'>"
+        + "<strong>" + esc(t.label) + "</strong>"
+        + "<a class='mono' style='font-size:12.5px' href='/catalog/" + esc(t.tacticId) + "'>View in catalogue &rarr;</a>"
+        + "</div>"
+        + "<p class='muted' style='margin:6px 0 0;font-size:13.5px'>" + esc(t.explain) + "</p>"
+        + "</div>";
+    }).join("");
+
+    var html =
+      "<div class='kicker'>Interactive Challenge &middot; <span class='mono' id='spotTotalScore'>" + totalFound + " / " + totalTargets + " spotted</span></div>"
+      + "<h1>Spot the Tactic</h1>"
+      + "<p class='lead'>Inspect 3 realistic mock UI screens and click directly on the hidden persuasion tactics. Each tagged element reveals the mechanism and links to the catalogue entry.</p>"
+      + "<div class='figrow' style='margin:16px 0 22px'>"
+      + "<div class='fig'><span class='n' id='spotScoreNum'>" + totalFound + " / " + totalTargets + "</span><span>Total tactics spotted</span></div>"
+      + "<div class='fig'><span class='n'>" + scFound + " / " + sc.targets.length + "</span><span>In this screen</span></div>"
+      + "<div class='fig hole'><span class='n'>" + Math.round((totalFound / totalTargets) * 100) + "%</span><span>Detection score</span></div>"
+      + "</div>"
+      + tabs
+      + "<div class='spot-board'>"
+      + "<div class='spot-mock'>"
+      + "<div class='spot-mock-head'><span class='mono' style='font-size:12px'>" + esc(sc.brand) + "</span>"
+      + "<span class='muted' style='font-size:12px'>" + esc(sc.subtitle) + "</span></div>"
+      + mockRows
+      + "<div class='spot-targets-wrap'>" + targetBtns + "</div>"
+      + "<div class='spot-mock-foot'>"
+      + "<button type='button' class='btn' style='pointer-events:none;opacity:0.85'>Complete Checkout</button>"
+      + "<button type='button' class='btn ghost' id='spotResetBtn' style='padding:8px 12px;font-size:12.5px'>Reset score</button>"
+      + "</div>"
+      + "</div>"
+      + "<div class='spot-feedback' id='spotFeedback'>"
+      + "<h2 style='margin:0 0 10px;font-size:17px'>Tagged tactics (" + scFound + " / " + sc.targets.length + ")</h2>"
+      + (explainList || "<p class='muted' style='font-size:13.5px;margin:0'>Click any suspicious element on the mock screen to tag it and see the breakdown.</p>")
+      + "</div>"
+      + "</div>"
+      + "<div style='margin-top:20px;display:flex;gap:10px;flex-wrap:wrap'>"
+      + "<a class='btn ghost' href='/lab'>Back to /lab</a>"
+      + "<a class='btn ghost' href='/quiz'>Take 5-Question Quiz</a>"
+      + "</div>";
+    return shell({ active: "/lab", html: html });
+  }
+
+  function wireSpotChallenge() {
+    var tabs = document.getElementById("spotTabs");
+    if (tabs) {
+      tabs.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-spot-tab]");
+        if (!b) return;
+        var st = getSpotState();
+        st.active = b.getAttribute("data-spot-tab");
+        saveSpotState(st);
+        render("/spot");
+      });
+    }
+    document.querySelectorAll("[data-spot-target]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var tid = btn.getAttribute("data-spot-target");
+        var st = getSpotState();
+        if (!st.found) st.found = {};
+        if (!st.found[tid]) {
+          st.found[tid] = true;
+          saveSpotState(st);
+          qlToast("Tactic spotted!", "cool");
+          render("/spot");
+        }
+      });
+    });
+    document.querySelectorAll("[data-spot-miss]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        el.classList.add("wrong");
+        setTimeout(function () { el.classList.remove("wrong"); }, 450);
+        qlToast("Neutral item - look for urgency, defaults, or framing", "");
+      });
+    });
+    var resetBtn = document.getElementById("spotResetBtn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        saveSpotState({ active: getSpotState().active || SPOT_SCENARIOS[0].id, found: {} });
+        qlToast("Spot the Tactic score reset");
+        render("/spot");
+      });
+    }
+  }
+
+  /* ---- /quiz. 5-Question Persuasion Literacy Quiz (Pre vs Post) ---- */
+  var QUIZ_QUESTIONS = [
+    {
+      q: "A flight booking site advertises Rs 4,200, then adds mandatory Rs 890 convenience and seat fees on the final payment screen. Which tactic is this?",
+      opts: ["Drip pricing", "Charm pricing", "Social obligation", "Loss aversion"],
+      ans: 0,
+      tacticId: "drip-pricing",
+      why: "Drip pricing advertises only part of the price upfront and reveals mandatory charges incrementally."
+    },
+    {
+      q: "An opt-out button reads 'No thanks, I prefer paying full price and risking my trip.' What is this called?",
+      opts: ["Decoy option", "Confirm shaming", "Exit fee", "Nagging"],
+      ans: 1,
+      tacticId: "confirm-shaming",
+      why: "Confirm shaming uses guilt or embarrassment in the decline label to steer users toward opting in."
+    },
+    {
+      q: "In India, which 2023 regulatory instrument explicitly prohibits confirm shaming, drip pricing, and basket sneaking?",
+      opts: ["SEBI Circular 2022", "CCPA Guidelines for Prevention and Regulation of Dark Patterns 2023", "TRAI Tariff Order 2020", "RBI KYC Master Direction"],
+      ans: 1,
+      tacticId: "confirm-shaming",
+      why: "The Central Consumer Protection Authority (CCPA) notified 13 specified dark patterns in November 2023."
+    },
+    {
+      q: "A subscription offers Basic (Rs 499), Pro Print+Digital (Rs 899), and Print-Only (Rs 899) to make Pro look like an obvious bargain. Which pricing method is this?",
+      opts: ["Decoy option", "False urgency", "Pre-selected add-on", "Disguised advertisement"],
+      ans: 0,
+      tacticId: "decoy-option",
+      why: "An asymmetrically dominated decoy makes the target tier look substantially better by comparison."
+    },
+    {
+      q: "Signing up takes 1 click, while cancelling requires visiting 4 screens, dismissing 2 retention popups, and calling support. Which pattern is this?",
+      opts: ["Interface interference", "Roach motel / asymmetric friction", "Scarcity counter", "Charm pricing"],
+      ans: 1,
+      tacticId: "interface-interference",
+      why: "Asymmetric friction (roach motel) makes entry effortless while obstructing exit with multi-step barriers."
+    }
+  ];
+
+  function getQuizData() {
+    try { return JSON.parse(localStorage.getItem("ql_quiz_v1") || "{}") || {}; } catch (e) { return {}; }
+  }
+  function saveQuizData(d) {
+    try { localStorage.setItem("ql_quiz_v1", JSON.stringify(d)); } catch (e) {}
+  }
+
+  function literacyQuiz() {
+    var qd = getQuizData();
+    var mode = qd.mode || (qd.preQuiz ? "postQuiz" : "preQuiz");
+    var pre = qd.preQuiz && typeof qd.preQuiz.score === "number" ? qd.preQuiz.score : null;
+    var post = qd.postQuiz && typeof qd.postQuiz.score === "number" ? qd.postQuiz.score : null;
+    var savedAttempt = qd[mode] || null;
+
+    var modeBar =
+      "<div class='chips' id='quizModeChips' style='margin:14px 0 20px'>"
+      + "<button type='button' class='chip" + (mode === "preQuiz" ? " on" : "") + "' data-quiz-mode='preQuiz'>Baseline (Pre-Lab)" + (pre != null ? " - " + pre + "/5" : "") + "</button>"
+      + "<button type='button' class='chip" + (mode === "postQuiz" ? " on" : "") + "' data-quiz-mode='postQuiz'>Post-Lab Re-test" + (post != null ? " - " + post + "/5" : "") + "</button>"
+      + "</div>";
+
+    var qCards = QUIZ_QUESTIONS.map(function (item, idx) {
+      var chosen = savedAttempt && savedAttempt.answers ? savedAttempt.answers[idx] : null;
+      var optsHtml = item.opts.map(function (opt, oi) {
+        var cls = "quiz-opt";
+        if (savedAttempt) {
+          if (oi === item.ans) cls += " correct";
+          else if (chosen === oi) cls += " wrong";
+        }
+        return "<label class='" + cls + "'>"
+          + "<input type='radio' name='q" + idx + "' value='" + oi + "'" + (chosen === oi ? " checked" : "") + ">"
+          + "<span>" + esc(opt) + "</span>"
+          + "</label>";
+      }).join("");
+      var fbHtml = savedAttempt
+        ? "<div class='quiz-fb'>" + (chosen === item.ans ? "<span style='color:var(--cool);font-weight:600'>Correct. </span>" : "<span style='color:var(--hot);font-weight:600'>Incorrect. </span>")
+          + esc(item.why) + " <a href='/catalog/" + esc(item.tacticId) + "'>Read method &rarr;</a></div>"
+        : "";
+      return "<div class='quiz-card'>"
+        + "<div class='mono muted' style='font-size:12px;margin-bottom:6px'>Question " + (idx + 1) + " of 5</div>"
+        + "<div style='font-weight:600;color:var(--head);margin-bottom:10px'>" + esc(item.q) + "</div>"
+        + "<div class='quiz-opts'>" + optsHtml + "</div>"
+        + fbHtml
+        + "</div>";
+    }).join("");
+
+    var gainTxt = (pre != null && post != null)
+      ? ("Baseline: " + pre + "/5 &rarr; Post-Lab: " + post + "/5 (" + (post - pre >= 0 ? "+" : "") + (post - pre) + " gain)")
+      : (savedAttempt ? ("Score recorded: " + savedAttempt.score + " / 5") : "Select one answer per question and submit.");
+
+    var html =
+      "<div class='kicker'>Persuasion Literacy &middot; 5 Questions</div>"
+      + "<h1>Persuasion Literacy Quiz</h1>"
+      + "<p class='lead'>Test your ability to name and spot dark patterns before and after running the storefronts in /lab. Scores are stored locally and surfaced in /wrapped.</p>"
+      + modeBar
+      + "<div class='card' style='padding:14px 16px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>"
+      + "<span class='mono' style='font-size:13px'>" + gainTxt + "</span>"
+      + "<a class='btn ghost' href='/wrapped' style='padding:6px 12px;font-size:12.5px'>View in /wrapped</a>"
+      + "</div>"
+      + "<form id='quizForm'>"
+      + qCards
+      + "<div style='display:flex;gap:10px;flex-wrap:wrap;margin-top:18px'>"
+      + "<button type='submit' class='btn' id='quizSubmitBtn'>Submit Quiz</button>"
+      + "<button type='button' class='btn ghost' id='quizClearBtn'>Clear this attempt</button>"
+      + "<a class='btn ghost' href='/lab'>Open /lab</a>"
+      + "</div>"
+      + "</form>";
+    return shell({ active: "/wrapped", center: true, html: html });
+  }
+
+  function wireLiteracyQuiz() {
+    var chips = document.getElementById("quizModeChips");
+    if (chips) {
+      chips.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-quiz-mode]");
+        if (!b) return;
+        var qd = getQuizData();
+        qd.mode = b.getAttribute("data-quiz-mode");
+        saveQuizData(qd);
+        render("/quiz");
+      });
+    }
+    var form = document.getElementById("quizForm");
+    if (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var answers = [];
+        var score = 0;
+        for (var i = 0; i < QUIZ_QUESTIONS.length; i++) {
+          var sel = form.querySelector("input[name='q" + i + "']:checked");
+          if (!sel) {
+            qlToast("Please answer all 5 questions first", "hot");
+            return;
+          }
+          var val = Number(sel.value);
+          answers.push(val);
+          if (val === QUIZ_QUESTIONS[i].ans) score++;
+        }
+        var qd = getQuizData();
+        var mode = qd.mode || (qd.preQuiz ? "postQuiz" : "preQuiz");
+        qd.mode = mode;
+        qd[mode] = { score: score, total: 5, answers: answers, ts: Date.now() };
+        saveQuizData(qd);
+        qlToast("Quiz saved: " + score + " / 5", "cool");
+        render("/quiz");
+      });
+    }
+    var clr = document.getElementById("quizClearBtn");
+    if (clr) {
+      clr.addEventListener("click", function () {
+        var qd = getQuizData();
+        var mode = qd.mode || (qd.preQuiz ? "postQuiz" : "preQuiz");
+        delete qd[mode];
+        saveQuizData(qd);
+        qlToast("Attempt cleared");
+        render("/quiz");
+      });
+    }
+  }
+
   var ROUTES = [
     [new RegExp("^/$"), function () { return home(); }],
     [new RegExp("^/onboarding$"), function () { return onboarding(); }],
     [new RegExp("^/lab$"), function () { return lab(); }],
+    [new RegExp("^/spot$"), function () { return spotChallenge(); }],
+    [new RegExp("^/quiz$"), function () { return literacyQuiz(); }],
     [new RegExp("^/sim/([^/]+)/xray$"), function (m) { return xray(m[1]); }],
     [new RegExp("^/sim/([^/]+)$"), function (m) { return sim(m[1]); }],
     [new RegExp("^/catalog$"), function () { return catalog(); }],
@@ -4327,6 +5012,8 @@
       "/": "The Quiet Layer, how spending is engineered",
       "/onboarding": "Guided calibration, The Quiet Layer",
       "/lab": "The storefronts, The Quiet Layer",
+      "/spot": "Spot the Tactic, The Quiet Layer",
+      "/quiz": "Persuasion Literacy Quiz, The Quiet Layer",
       "/catalog": "The catalogue, 143 methods, The Quiet Layer",
       "/companies": "Company audits, The Quiet Layer",
       "/research": "The study, The Quiet Layer",
@@ -4357,6 +5044,8 @@
       "/": "The Quiet Layer studies the persuasion hidden in ordinary checkout screens: a catalogue of 143 methods, 75 company audits, and a set of storefronts that measure how much of it a shopper actually notices.",
       "/onboarding": "Randomised 3-task calibration and personal vulnerability debrief.",
       "/lab": "The storefronts. Run a real checkout and watch exactly what the interface did to you.",
+      "/spot": "Spot the Tactic: click hidden persuasion tactics on interactive mock checkout screens.",
+      "/quiz": "5-question Persuasion Literacy Quiz to measure baseline vs post-lab detection.",
       "/catalog": "The catalogue of 143 methods. Each carries a law status and the one value nobody has measured, visibility.",
       "/companies": "75 company audits, evidence graded and the weak findings labelled rather than mixed in.",
       "/research": "The study of 30 people: a trap arm, a control arm, and the honest zero until the first run.",
@@ -4590,6 +5279,8 @@
     if (clean === "/") { fillFacts(); wireHome(); }
     if (clean === "/onboarding") wireOnboarding();
     if (clean === "/lab") wireLab();
+    if (clean === "/spot") wireSpotChallenge();
+    if (clean === "/quiz") wireLiteracyQuiz();
     if (clean.indexOf("/sim/") === 0 && clean.indexOf("/xray") === -1) {
       var sfs = document.querySelector("[data-sim-fs]");
       if (sfs) sfs.addEventListener("click", function () {
@@ -4598,6 +5289,34 @@
         if (document.fullscreenElement) document.exitFullscreen();
         else if (wrap.requestFullscreen) wrap.requestFullscreen();
       });
+      var simArm = document.getElementById("simPageArmToggle");
+      if (simArm) {
+        simArm.addEventListener("click", function (e) {
+          var btn = e.target.closest(".chip[data-arm]");
+          if (!btn) return;
+          var arm = btn.getAttribute("data-arm");
+          var sid = simArm.getAttribute("data-sim-id");
+          [].forEach.call(simArm.querySelectorAll(".chip[data-arm]"), function (c) {
+            c.classList.toggle("on", c === btn);
+          });
+          var singleWrap = document.querySelector(".sim-frame-wrap");
+          var splitWrap = document.getElementById("simPageSplit");
+          if (arm === "split") {
+            if (singleWrap) singleWrap.setAttribute("hidden", "");
+            if (splitWrap) {
+              splitWrap.removeAttribute("hidden");
+              [].forEach.call(splitWrap.querySelectorAll("iframe[data-src]"), function (f) {
+                if (!f.getAttribute("src")) f.setAttribute("src", f.getAttribute("data-src"));
+              });
+            }
+          } else {
+            if (splitWrap) splitWrap.setAttribute("hidden", "");
+            if (singleWrap) singleWrap.removeAttribute("hidden");
+            var fr = document.getElementById("simPageFrame");
+            if (fr && sid) fr.src = "/simulator/" + sid + ".html?c=" + arm + "&theme=" + encodeURIComponent(currentTheme());
+          }
+        });
+      }
     }
     if (clean === "/research") fillResearch();
     if (clean === "/catalog") wireCatalogFilter();
@@ -4676,7 +5395,7 @@
     var activeLayer = params.get("layer") || (location.hash ? location.hash.slice(1) : "all");
     if (activeLayer !== "all" && layerKeys.indexOf(activeLayer) === -1) activeLayer = "all";
     var activeStatus = params.get("status") || "all";
-    if (["all", "banned", "restricted", "grey", "legal", "sim"].indexOf(activeStatus) === -1) activeStatus = "all";
+    if (["all", "banned", "restricted", "grey", "legal", "sim", "india-enf", "conflict"].indexOf(activeStatus) === -1) activeStatus = "all";
     if (search && params.get("q")) search.value = params.get("q");
 
     function refresh(syncUrl) {
@@ -4692,7 +5411,10 @@
         var shownInSec = 0;
         [].forEach.call(sec.querySelectorAll(".mcard"), function (card) {
           var stOk = activeStatus === "all"
-            || (activeStatus === "sim" ? card.getAttribute("data-sim") === "true" : card.getAttribute("data-status") === activeStatus);
+            || (activeStatus === "sim" ? card.getAttribute("data-sim") === "true"
+            : activeStatus === "india-enf" ? card.getAttribute("data-india-enf") === "1"
+            : activeStatus === "conflict" ? card.getAttribute("data-conflict") === "1"
+            : card.getAttribute("data-status") === activeStatus);
           var qOk = !q || (card.getAttribute("data-q") || "").indexOf(q) !== -1;
           var show = stOk && qOk;
           card.style.display = show ? "" : "none";
