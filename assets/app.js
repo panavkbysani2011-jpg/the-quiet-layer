@@ -1346,8 +1346,10 @@
       + "<div class='clarify-bar-body'>"
       + "<div class='clarify-bar-title'>Need a clearer view of this checkout?</div>"
       + "<p class='clarify-bar-msg' id='clarifyBarMsg'>We noticed some back-and-forth on this screen. You can switch to the Neutral control arm or inspect the trap breakdown at any time.</p>"
+      + "<p class='muted' id='clarifyWhyDetail' hidden style='font-size:12px;margin:6px 0 0'>Triggered by hesitation signals (scroll-backs, rapid option changes, or screen dwell spikes). Battery data is never used here.</p>"
       + "<div class='clarify-bar-actions'>"
       + "<a class='settings-action' id='clarifyBarLink' href='/lab' style='text-decoration:none'>View breakdown</a>"
+      + "<button type='button' class='settings-action' id='clarifyWhyBtn'>Why?</button>"
       + "<button type='button' class='settings-action' id='clarifyBarDismiss'>Got it</button>"
       + "</div></div>"
       + "<button type='button' class='clarify-bar-close' id='clarifyBarClose' aria-label='Dismiss'>&times;</button>"
@@ -2284,7 +2286,8 @@
         + "<iframe class='simframe' id='simPageFrame' src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " simulation, " + SIM_BRANDS[id] + "'></iframe>"
         + "</div>"
         + "<div class='sim-split-wrap' id='simPageSplit' hidden>"
-        + "<div class='sim-diff-callout'><b>What changed:</b> Left shows the <b>Persuasive</b> arm (default add-ons, urgency cues, asymmetric choices). Right shows the <b>Neutral</b> control arm (flat pricing, equal-weight buttons).</div>"
+        + "<div class='sim-diff-callout' style='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap'><div><b>What changed:</b> Left shows the <b>Persuasive</b> arm (default add-ons, urgency cues, asymmetric choices). Right shows the <b>Neutral</b> control arm (flat pricing, equal-weight buttons).</div><button type='button' class='settings-action' id='simDiffToggleBtn'>Highlight differences</button></div>"
+        + "<div id='simDiffDetail' hidden style='padding:10px 14px;margin-bottom:12px;border:1px solid var(--accent);border-radius:var(--corner);background:var(--tint-accent);font-size:13px'>Key differences: (1) Pre-selected optional add-ons vs unchecked opt-in, (2) Scarcity timers / stock badges vs flat availability, (3) Asymmetric decline copy vs equal-weight buttons.</div>"
         + "<div class='sim-split-grid'>"
         + "<div class='sim-split-pane'><div class='sim-split-label hot'>Persuasive (Tactics Arm)</div>"
         + "<iframe class='simframe simframe-split' data-src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " Persuasive arm'></iframe></div>"
@@ -6011,9 +6014,41 @@
     updateTelemetryHud();
     var cDismiss = document.getElementById("clarifyBarDismiss");
     var cClose = document.getElementById("clarifyBarClose");
+    var cWhyBtn = document.getElementById("clarifyWhyBtn");
+    var cWhyDet = document.getElementById("clarifyWhyDetail");
     var cBar = document.getElementById("clarifyBar");
     if (cBar && cDismiss) cDismiss.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
     if (cBar && cClose) cClose.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
+    if (cWhyBtn && cWhyDet) cWhyBtn.addEventListener("click", function () {
+      if (cWhyDet.hasAttribute("hidden")) cWhyDet.removeAttribute("hidden");
+      else cWhyDet.setAttribute("hidden", "");
+    });
+    var diffBtn = document.getElementById("simDiffToggleBtn");
+    var diffDet = document.getElementById("simDiffDetail");
+    if (diffBtn && diffDet) diffBtn.addEventListener("click", function () {
+      var show = diffDet.hasAttribute("hidden");
+      if (show) diffDet.removeAttribute("hidden");
+      else diffDet.setAttribute("hidden", "");
+      diffBtn.textContent = show ? "Hide differences" : "Highlight differences";
+    });
+    if ("IntersectionObserver" in window) {
+      var tocLinks = document.querySelectorAll("aside.side a[href^='#']");
+      if (tocLinks.length) {
+        var tocObs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (ent) {
+            if (!ent.isIntersecting || !ent.target.id) return;
+            tocLinks.forEach(function (lnk) {
+              lnk.classList.toggle("toc-active", lnk.getAttribute("href") === "#" + ent.target.id);
+            });
+          });
+        }, { rootMargin: "-20% 0px -65% 0px" });
+        tocLinks.forEach(function (lnk) {
+          var targetEl = document.getElementById((lnk.getAttribute("href") || "").slice(1));
+          if (targetEl) tocObs.observe(targetEl);
+        });
+        _cleanupFns.push(function () { tocObs.disconnect(); });
+      }
+    }
     if (clean.indexOf("/catalog/") === 0) {
       var citeSel = document.getElementById("citeFormatSelect");
       var citeBtn = document.querySelector("[data-cite-text]");
@@ -6572,6 +6607,22 @@
   }
 
   window.addEventListener("keydown", function (e) {
+    if (e.key === "Tab") {
+      var openModal = ["shortcutsModal", "cmdSearchModal", "bugReportModal", "settingsModal", "tacticCompareModal"]
+        .map(function (id) { return document.getElementById(id); })
+        .filter(function (el) { return el && !el.hasAttribute("hidden"); })[0];
+      if (openModal) {
+        var focusables = Array.prototype.slice.call(
+          openModal.querySelectorAll("a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])")
+        ).filter(function (el) { return el.offsetParent !== null; });
+        if (focusables.length) {
+          var first = focusables[0], last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      }
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key === ",") {
       e.preventDefault();
       var sb = document.getElementById("settingsBtn");
