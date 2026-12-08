@@ -1076,6 +1076,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 }
 .planner-card-meta{flex:1 1 280px;min-width:0}
 .planner-kicker{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);font-weight:600;margin-bottom:4px}
+.bento-auth,.bento-auth > *,.card .nm,.card .ln,.watch-item > div,.watch-item a,.planner-card-meta,.cmd-item-title,.cmd-item-sub{
+  min-width:0;overflow-wrap:anywhere;word-break:break-word;
+}
 @media print{
   .masthead,aside.side,footer.foot,.settings-backdrop,.cmd-backdrop,.shortcuts-backdrop,.clarify-bar,.toast-stack,.back-to-top,.telemetry-hud,.chips,.sim-fs-btn,.lab-collapse-btn,.onboard-cta,.header-tools,.page-actions,.lab-cats{display:none !important}
   body{background:#fff !important;color:#111 !important;font-size:11pt;line-height:1.45}
@@ -1582,6 +1585,9 @@ html,body{overflow-x:clip}
 }
 .planner-card-meta{flex:1 1 280px;min-width:0}
 .planner-kicker{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);font-weight:600;margin-bottom:4px}
+.bento-auth,.bento-auth > *,.card .nm,.card .ln,.watch-item > div,.watch-item a,.planner-card-meta,.cmd-item-title,.cmd-item-sub{
+  min-width:0;overflow-wrap:anywhere;word-break:break-word;
+}
 @media print{
   .table-scroll{overflow:visible}
   .cmp-bar,.mfilter,.chips,.sidebar-open-btn,.sidebar-toggle-btn{display:none !important}
