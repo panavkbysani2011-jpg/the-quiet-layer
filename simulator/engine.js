@@ -522,7 +522,6 @@ window.SimEngine = (function () {
         dwell[ord[i]] = Math.round(end - S.screenEntry[ord[i]]);
       }
       var rec = {
-        schema: "v6",
         meta: { isTestRun: !!S.isTestRun },
         scenario: cfg.scenario, pid: S.pid, run: S.run, condition: S.condition, startedAt: S.startedAt,
         durationMs: since(), total: sc.paid,
@@ -655,7 +654,6 @@ window.SimEngine = (function () {
       var url = apiBase();
       if (!url) return;
       var payload = {
-        schema: "v6",
         meta: rec.meta || { isTestRun: !!S.isTestRun },
         code: S.run,
         sim: cfg.scenario,

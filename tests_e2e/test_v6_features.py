@@ -169,18 +169,30 @@ def test_v6_catalog_sort_compare_and_reset(desktop_page, base_url):
 
 
 @pytest.mark.tier1
-def test_v6_companies_evidence_grade_filter(desktop_page, base_url):
-    """/companies Evidence Grade filter (Court) filters cleanly."""
+def test_v6_companies_sector_filter_and_report_bug(desktop_page, base_url):
+    """/companies sector filter and Settings -> Report Bug modal work cleanly."""
     desktop_page.goto(f"{base_url}/companies", wait_until="networkidle")
     _wait_for_app(desktop_page)
 
-    court_btn = desktop_page.locator("[data-grade='court']")
-    assert court_btn.count() == 1
-    court_btn.click()
+    assert desktop_page.locator("[data-grade='court']").count() == 0
+    sector_btn = desktop_page.locator("#cSectorChips .chip[data-sector]:not([data-sector='all'])").first
+    assert sector_btn.count() == 1
+    sector_val = sector_btn.get_attribute("data-sector")
+    sector_btn.click()
     desktop_page.wait_for_timeout(150)
+    assert "on" in (sector_btn.get_attribute("class") or "").split()
+    assert f"sector={sector_val}" in desktop_page.url or "sector=" in desktop_page.url
 
-    assert "on" in (court_btn.get_attribute("class") or "").split()
-    assert "grade=court" in desktop_page.url
+    # Settings -> Report Bug
+    desktop_page.locator("#settingsBtn").click()
+    desktop_page.locator("#reportBugBtn").click()
+    assert desktop_page.locator("#bugReportModal").get_attribute("hidden") is None
+    desktop_page.fill("#bugDesc", "Test layout check on /companies")
+    desktop_page.locator("#bugReportForm button[type='submit']").click()
+    desktop_page.wait_for_timeout(150)
+    assert desktop_page.locator("#bugReportModal").get_attribute("hidden") is not None
+    saved = desktop_page.evaluate("() => localStorage.getItem('ql_bug_reports_v1')")
+    assert saved and "Test layout check on /companies" in saved
     assert desktop_page.page_errors == []
     assert desktop_page.console_errors == []
 

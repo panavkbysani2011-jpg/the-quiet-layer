@@ -1100,6 +1100,8 @@
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Walkthrough</strong><small>Launch the 3-task randomised calibration</small></div>"
       + "<button class='settings-action' id='replayOnboardingBtn' type='button'>Replay onboarding</button></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Feedback &amp; issues</strong><small>Log a UI, wording, or simulator bug with route context</small></div>"
+      + "<button class='settings-action' id='reportBugBtn' type='button'>Report Bug</button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Reset &amp; cleanup</strong><small>Clear study progress or restore default appearance</small></div>"
       + "<div class='settings-btn-row'>"
       + "<button class='settings-action' id='resetProgressBtn' type='button'>Reset Progress</button>"
@@ -1118,6 +1120,27 @@
       + "<div class='shortcut-row'><span>Toggle simulator fullscreen</span><span class='kbd'>F</span></div>"
       + "<div class='shortcut-row'><span>Collapse or expand Lab sidebar</span><span class='kbd'>[</span></div>"
       + "<div class='shortcut-row'><span>Close modal or exit fullscreen</span><span class='kbd'>Esc</span></div>"
+      + "</div></div>";
+    var bugReportModal =
+      "<div class='settings-backdrop' id='bugReportModal' hidden role='dialog' aria-modal='true' aria-labelledby='bugReportTitle'>"
+      + "<div class='settings-panel' style='max-width:480px'>"
+      + "<div class='settings-head'><h2 id='bugReportTitle'>Report Bug</h2>"
+      + "<button type='button' class='settings-close' id='bugReportClose' aria-label='Close bug report'>&times;</button></div>"
+      + "<form id='bugReportForm' style='display:grid;gap:12px;margin-top:8px'>"
+      + "<label style='font-size:13px'>Area<br><select id='bugArea' style='width:100%;margin-top:4px'>"
+      + "<option value='simulator'>Simulator / Checkout flow</option>"
+      + "<option value='catalogue'>Catalogue / Companies</option>"
+      + "<option value='charts'>Insights / Research charts</option>"
+      + "<option value='settings'>Settings / Navigation / Mobile</option>"
+      + "<option value='other'>Other</option>"
+      + "</select></label>"
+      + "<label style='font-size:13px'>What happened?<br><textarea id='bugDesc' rows='4' required placeholder='Describe the unexpected behaviour or visual issue...' style='width:100%;margin-top:4px;font-family:inherit;font-size:13.5px;padding:8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)'></textarea></label>"
+      + "<div class='mono muted' id='bugMetaPreview' style='font-size:11.5px'></div>"
+      + "<div style='display:flex;gap:8px;justify-content:flex-end'>"
+      + "<button type='button' class='settings-action' id='bugCancelBtn'>Cancel</button>"
+      + "<button type='submit' class='btn' style='padding:8px 14px;font-size:13px'>Save &amp; Copy Report</button>"
+      + "</div>"
+      + "</form>"
       + "</div></div>";
     var cmdModal =
       "<div class='cmd-backdrop' id='cmdSearchModal' hidden role='dialog' aria-modal='true' aria-label='Command search'>"
@@ -1151,7 +1174,7 @@
       + "<div class='line'>No names. No emails. The record is a row of numbers, and it can be deleted.</div>"
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
-    return "<div class='" + cls + "'>" + mast + "<main id='main-content' tabindex='-1'>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
+    return "<div class='" + cls + "'>" + mast + "<main id='main-content' tabindex='-1'>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
   }
 
   /* ---- Offline-resilient sync queue (ql_sync_queue) ---- */
@@ -2937,18 +2960,10 @@
       + "</div>"
       + "<div id='cmpOut'></div>"
       + "</div>";
-    var gradeChips = "<div class='chips' id='cGradeChips' style='margin:10px 0 0'>"
-      + "<button class='chip on' type='button' data-grade='all'>All grades</button>"
-      + "<button class='chip' type='button' data-grade='court'>Court</button>"
-      + "<button class='chip' type='button' data-grade='regulatory'>Regulatory</button>"
-      + "<button class='chip' type='button' data-grade='primary'>Primary</button>"
-      + "<button class='chip' type='button' data-grade='observational'>Observational</button>"
-      + "</div>";
     var html =
       "<div class='kicker'>Company audits &middot; <span class='mono'>" + openedCount + " / " + DB.companies.companies.length + " opened</span></div><h1>What the stack looks like from outside</h1>"
       + "<p class='lead'>" + DB.companies.companies.length + " companies, " + nf + " findings across 12 macro sectors. Evidence is graded, and the weak ones are labelled rather than mixed in.</p>"
       + sectorChips
-      + gradeChips
       + "<div class='mfilter' style='margin:16px 0'>"
       + "<input id='cSearch' type='search' placeholder='Search " + DB.companies.companies.length + " companies by name, sector or market...' aria-label='Search companies'>"
       + "<button class='settings-action' id='copyCompanyFilterBtn' type='button'>Copy filter link</button>"
@@ -2962,14 +2977,11 @@
     var inp = document.getElementById("cSearch");
     var grid = document.getElementById("cGrid");
     var chips = document.getElementById("cSectorChips");
-    var gradeChips = document.getElementById("cGradeChips");
     var copyBtn = document.getElementById("copyCompanyFilterBtn");
     if (!inp || !grid) return;
 
     var params = new URLSearchParams(location.search);
     var activeSector = params.get("sector") || "all";
-    var activeGrade = (params.get("grade") || "all").toLowerCase();
-    if (["all", "court", "regulatory", "primary", "observational"].indexOf(activeGrade) === -1) activeGrade = "all";
     if (params.get("q")) inp.value = params.get("q");
 
     function refresh(syncUrl) {
@@ -2983,9 +2995,7 @@
         }
         var anyVis = false;
         [].forEach.call(sec.querySelectorAll(".ccard"), function (card) {
-          var qOk = !q || (card.getAttribute("data-cq") || "").indexOf(q) !== -1;
-          var gOk = activeGrade === "all" || (card.getAttribute("data-grades") || "").indexOf("," + activeGrade + ",") !== -1;
-          var show = qOk && gOk;
+          var show = !q || (card.getAttribute("data-cq") || "").indexOf(q) !== -1;
           card.style.display = show ? "" : "none";
           if (show) anyVis = true;
         });
@@ -2996,15 +3006,9 @@
           c.classList.toggle("on", c.getAttribute("data-sector") === activeSector);
         });
       }
-      if (gradeChips) {
-        [].forEach.call(gradeChips.querySelectorAll(".chip"), function (c) {
-          c.classList.toggle("on", c.getAttribute("data-grade") === activeGrade);
-        });
-      }
       if (syncUrl) {
         var p = new URLSearchParams();
         if (activeSector !== "all") p.set("sector", activeSector);
-        if (activeGrade !== "all") p.set("grade", activeGrade);
         if (q) p.set("q", q);
         var qs = p.toString();
         history.replaceState({}, "", qs ? ("/companies?" + qs) : "/companies");
@@ -3017,14 +3021,6 @@
         var b = e.target.closest(".chip");
         if (!b) return;
         activeSector = b.getAttribute("data-sector") || "all";
-        refresh(true);
-      });
-    }
-    if (gradeChips) {
-      gradeChips.addEventListener("click", function (e) {
-        var b = e.target.closest(".chip");
-        if (!b) return;
-        activeGrade = b.getAttribute("data-grade") || "all";
         refresh(true);
       });
     }
@@ -3741,21 +3737,11 @@
 
   /* ---- /study. The participant lane. No sidebar by design. ---- */
   function study() {
-    var params = new URLSearchParams(location.search);
-    var cohort = (params.get("cohort") || "").trim();
-    if (cohort) {
-      try { sessionStorage.setItem("ql_cohort", cohort); } catch (e) {}
-    }
-    var simHref = cohort ? ("/sim/flight?cohort=" + encodeURIComponent(cohort)) : "/sim/flight";
-    var cohortBanner = cohort
-      ? "<p class='mono' style='font-size:13px;color:var(--cool);margin:0 0 14px'>Cohort: " + esc(cohort) + "</p>"
-      : "";
     var html =
       "<div class='kicker'>Participant lane</div><h1>Before you start</h1>"
-      + cohortBanner
       + "<p class='lead'>This lane has no map on purpose. A participant who sees the catalogue is a participant who is primed. You will be given one task, you will complete it, and then you will be asked what you noticed.</p>"
       + "<p style='font-size:14px;color:var(--ink);max-width:56ch'>A study run is not linked to an account, and it is not the same as a visit. The consent card, the token, and the No path are the W4 build on this lane.</p>"
-      + "<a class='btn ghost' href='" + simHref + "'>The flight sim, pilot lane</a>"
+      + "<a class='btn ghost' href='/sim/flight'>The flight sim, pilot lane</a>"
       + "<p class='muted' style='font-size:13px;margin-top:20px'>If you are a visitor, not a participant, the lab is at /lab, and the two do not mix.</p>";
     return shell({ active: "", center: true, html: html });
   }
@@ -3957,13 +3943,6 @@
       var d = Number(r.durationMs || 0);
       return d > 0 && d < 3000;
     }).length;
-    var cohorts = {};
-    runs.forEach(function (r) {
-      if (r && r.cohort) cohorts[String(r.cohort)] = true;
-    });
-    var cohortOpts = Object.keys(cohorts).sort().map(function (c) {
-      return "<option value='" + esc(c) + "'>" + esc(c) + "</option>";
-    }).join("");
     var rows = runs.length
       ? runs.map(function (r, idx) {
         var b = r.battery || (r.telemetryExt && r.telemetryExt.battery) || null;
@@ -3971,10 +3950,8 @@
         var dMs = Number(r.durationMs || 0);
         var isSpeed = dMs > 0 && dMs < 3000;
         var durTxt = dMs > 0 ? (" / " + (dMs / 1000).toFixed(1) + "s") : "";
-        var coh = r.cohort ? String(r.cohort) : "";
-        return "<div class='row" + (isSpeed ? " is-speedrun" : "") + "' data-speedrun='" + (isSpeed ? "1" : "0") + "' data-cohort='" + esc(coh) + "' data-adm-idx='" + idx + "'>"
+        return "<div class='row" + (isSpeed ? " is-speedrun" : "") + "' data-speedrun='" + (isSpeed ? "1" : "0") + "' data-adm-idx='" + idx + "'>"
           + "<div class='cap'>" + esc(r.scenario || "run") + ", " + esc(r.condition || "tactics") + " arm"
-          + (coh ? " <span class='mono muted' style='font-size:11px'>[" + esc(coh) + "]</span>" : "")
           + (isSpeed ? " <span class='adm-speed-badge'>SPEED-RUN &lt;3s</span>" : "") + "</div>"
           + "<div class='v' style='display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap'>"
           + "<span>" + money(r.total) + " / sat " + (r.satisfaction != null ? r.satisfaction : "n/a") + durTxt + batTxt + "</span>"
@@ -3997,9 +3974,6 @@
       + "<span>Flag &lt;3s speed-runs</span>"
       + "</label>"
       + "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap'>"
-      + "<select id='admCohortFilter' aria-label='Filter by cohort'>"
-      + "<option value='all'>All cohorts</option>" + cohortOpts
-      + "</select>"
       + "<button class='settings-action' id='admExportCsvBtn' type='button'>Export CSV</button>"
       + "</div>"
       + "<span class='mono muted' id='admSpeedCount' style='font-size:12px'>" + speedCount + " speed-run" + (speedCount === 1 ? "" : "s") + " (&lt;3s) detected locally</span>"
@@ -4097,57 +4071,31 @@
     var wipe = document.getElementById("admWipe");
     if (wipe && window.__qlAdminWithdraw) wipe.addEventListener("click", window.__qlAdminWithdraw);
     var sf = document.getElementById("admSpeedFilter");
-    var cf = document.getElementById("admCohortFilter");
     var ledger = document.getElementById("admLedger");
     var expBtn = document.getElementById("admExportCsvBtn");
     var runs = store("pp_sessions_v1").slice(-50).reverse();
 
-    var params = new URLSearchParams(location.search);
-    var initCohort = params.get("cohort") || "all";
-    if (cf) {
-      if (initCohort !== "all" && !cf.querySelector("option[value='" + initCohort.replace(/'/g, "\\'") + "']")) {
-        var opt = document.createElement("option");
-        opt.value = initCohort;
-        opt.textContent = initCohort;
-        cf.appendChild(opt);
-      }
-      cf.value = initCohort;
-    }
-
-    function applyAdminFilters(syncUrl) {
+    function applyAdminFilters() {
       if (!ledger) return;
       var onlySpeed = !!(sf && sf.checked);
-      var coh = cf ? cf.value : "all";
       ledger.classList.toggle("flag-speedruns", onlySpeed);
       [].forEach.call(ledger.querySelectorAll(".row[data-speedrun]"), function (row) {
         var speedOk = !onlySpeed || row.getAttribute("data-speedrun") === "1";
-        var cohOk = coh === "all" || (row.getAttribute("data-cohort") || "") === coh;
-        row.style.display = (speedOk && cohOk) ? "" : "none";
+        row.style.display = speedOk ? "" : "none";
       });
-      if (syncUrl) {
-        var p = new URLSearchParams(location.search);
-        if (coh && coh !== "all") p.set("cohort", coh);
-        else p.delete("cohort");
-        var qs = p.toString();
-        history.replaceState({}, "", qs ? ("/admin?" + qs) : "/admin");
-      }
     }
 
-    if (sf) sf.addEventListener("change", function () { applyAdminFilters(false); });
-    if (cf) cf.addEventListener("change", function () { applyAdminFilters(true); });
-    applyAdminFilters(false);
+    if (sf) sf.addEventListener("change", applyAdminFilters);
+    applyAdminFilters();
 
     if (expBtn) {
       expBtn.addEventListener("click", function () {
-        var coh = cf ? cf.value : "all";
         var onlySpeed = !!(sf && sf.checked);
         var filtered = runs.filter(function (r) {
           var dMs = Number((r && r.durationMs) || 0);
-          var speedOk = !onlySpeed || (dMs > 0 && dMs < 3000);
-          var cohOk = coh === "all" || String((r && r.cohort) || "") === coh;
-          return speedOk && cohOk;
+          return !onlySpeed || (dMs > 0 && dMs < 3000);
         });
-        var headers = ["run", "cohort", "timestamp", "scenario", "condition", "total", "optimal", "satisfaction", "durationMs", "hits", "misses"];
+        var headers = ["run", "timestamp", "scenario", "condition", "total", "optimal", "satisfaction", "durationMs", "hits", "misses"];
         var lines = [headers.map(escapeCsvCell).join(",")].concat(filtered.map(function (r) {
           return headers.map(function (h) {
             return escapeCsvCell(r && r[h] != null ? r[h] : "");
@@ -5444,8 +5392,6 @@
     app.classList.add("swap");
     document.title = titleFor(clean);
     setMeta();
-    var ra = document.getElementById("routeAnnouncer");
-    if (ra) ra.textContent = "Navigated to " + document.title;
     document.documentElement.setAttribute("aria-busy", "false");
     var tb = document.getElementById("themeBtn");
     if (tb) tb.addEventListener("click", toggleTheme);
@@ -5518,6 +5464,47 @@
     var scBtn = document.getElementById("shortcutsBtn");
     var scModal = document.getElementById("shortcutsModal");
     var scClose = document.getElementById("shortcutsClose");
+    var rbBtn = document.getElementById("reportBugBtn");
+    var rbModal = document.getElementById("bugReportModal");
+    var rbClose = document.getElementById("bugReportClose");
+    var rbCancel = document.getElementById("bugCancelBtn");
+    var rbForm = document.getElementById("bugReportForm");
+    if (rbBtn && rbModal) {
+      function closeBugModal() { rbModal.setAttribute("hidden", ""); }
+      rbBtn.addEventListener("click", function () {
+        if (sModal) sModal.setAttribute("hidden", "");
+        if (sBtn) sBtn.setAttribute("aria-expanded", "false");
+        var metaEl = document.getElementById("bugMetaPreview");
+        if (metaEl) metaEl.textContent = "Route: " + location.pathname + " | Viewport: " + window.innerWidth + "x" + window.innerHeight;
+        rbModal.removeAttribute("hidden");
+        var desc = document.getElementById("bugDesc");
+        if (desc) desc.focus();
+      });
+      if (rbClose) rbClose.addEventListener("click", closeBugModal);
+      if (rbCancel) rbCancel.addEventListener("click", closeBugModal);
+      rbModal.addEventListener("click", function (e) { if (e.target === rbModal) closeBugModal(); });
+      if (rbForm) rbForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var areaEl = document.getElementById("bugArea");
+        var descEl = document.getElementById("bugDesc");
+        var descVal = (descEl && descEl.value || "").trim();
+        if (!descVal) return;
+        var entry = {
+          ts: new Date().toISOString(),
+          area: areaEl ? areaEl.value : "other",
+          route: location.pathname,
+          viewport: window.innerWidth + "x" + window.innerHeight,
+          description: descVal
+        };
+        var list = lsGet("ql_bug_reports_v1", []);
+        if (!Array.isArray(list)) list = [];
+        list.push(entry);
+        lsSet("ql_bug_reports_v1", list.slice(-25));
+        if (descEl) descEl.value = "";
+        closeBugModal();
+        copyText("[The Quiet Layer Bug Report]\nArea: " + entry.area + "\nRoute: " + entry.route + "\nViewport: " + entry.viewport + "\nDetails: " + entry.description, "Bug report saved locally & copied");
+      });
+    }
     if (scBtn && scModal) {
       scBtn.addEventListener("click", function () {
         if (scModal.hasAttribute("hidden")) scModal.removeAttribute("hidden");
@@ -6146,6 +6133,8 @@
       if (scM && !scM.hasAttribute("hidden")) { scM.setAttribute("hidden", ""); return; }
       var cmdM = document.getElementById("cmdSearchModal");
       if (cmdM && !cmdM.hasAttribute("hidden")) { cmdM.setAttribute("hidden", ""); return; }
+      var bugM = document.getElementById("bugReportModal");
+      if (bugM && !bugM.hasAttribute("hidden")) { bugM.setAttribute("hidden", ""); return; }
       var setM = document.getElementById("settingsModal");
       var setB = document.getElementById("settingsBtn");
       if (setM && !setM.hasAttribute("hidden")) {

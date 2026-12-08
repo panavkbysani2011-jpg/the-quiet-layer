@@ -360,16 +360,14 @@ window.TelemetryCollector = (function () {
           upwardScrollPx += Math.abs(dy);
           if (state.scroll.maxDepthPct > 35 && upwardScrollPx > 180) {
             upwardScrollPx = 0;
-            if ((now - lastScrollBackTs) >= 400) {
-              lastScrollBackTs = now;
-              state.scroll.scrollBacks += 1;
-              onSignal("scroll_back", {
-                scrollBacks: state.scroll.scrollBacks,
-                depthPct: state.scroll.currentPct,
-                maxDepthPct: state.scroll.maxDepthPct,
-                screen: getScreen()
-              });
-            }
+            lastScrollBackTs = now;
+            state.scroll.scrollBacks += 1;
+            onSignal("scroll_back", {
+              scrollBacks: state.scroll.scrollBacks,
+              depthPct: state.scroll.currentPct,
+              maxDepthPct: state.scroll.maxDepthPct,
+              screen: getScreen()
+            });
           }
         } else {
           upwardScrollPx = 0;
