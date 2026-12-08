@@ -1440,6 +1440,94 @@
 
   var DONE_BADGE_HTML = "<span class='done-pill'><svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='20 6 9 17 4 12'/></svg>Done</span>";
 
+  /* ---- QuietPlanner: Dynamic Background Assessment & Adaptive Engine ---- */
+  var QuietPlanner = (function () {
+    function assessViewport() {
+      var w = window.innerWidth || 1280;
+      var bucket = w < 640 ? "mobile" : (w < 1100 ? "tablet" : (w < 1440 ? "desktop" : "wide"));
+      document.documentElement.setAttribute("data-viewport", bucket);
+      return bucket;
+    }
+    function recommendNext() {
+      var exp = typeof visitorExposure === "function" ? visitorExposure() : { runs: [], distinctSims: 0, detectionPct: null, misses: 0 };
+      var runs = exp.runs || [];
+      var qd = lsGet("ql_quiz_v1", {});
+      var sp = lsGet("ql_spot_v1", {});
+      var spotDone = Object.keys((sp && sp.found) || {}).length;
+      if (!runs.length) {
+        return {
+          kicker: "Adaptive Planner - Baseline Calibration",
+          title: "Start with the 90-second Flight Checkout",
+          reason: "No local runs recorded yet. Complete one storefront so the engine can measure your baseline hesitation, tortuosity, and trap detection.",
+          href: "/sim/flight",
+          cta: "Launch Flight Sim"
+        };
+      }
+      if (exp.detectionPct != null && exp.detectionPct < 60 && spotDone < 6) {
+        return {
+          kicker: "Adaptive Planner - Pattern Calibration",
+          title: "Sharpen detection in Spot the Tactic",
+          reason: "Your current detection rate is " + exp.detectionPct + "% (" + exp.misses + " missed). Tagging live mockups trains rapid recognition before your next storefront.",
+          href: "/spot",
+          cta: "Open Spot the Tactic"
+        };
+      }
+      if (!qd.postQuiz && runs.length >= 2) {
+        return {
+          kicker: "Adaptive Planner - Literacy Benchmark",
+          title: qd.preQuiz ? "Take your Post-Lab Literacy Re-test" : "Benchmark your Persuasion Literacy",
+          reason: "You have " + runs.length + " recorded sessions. Measure how much your recognition score improved across the 5-question quiz.",
+          href: "/quiz",
+          cta: qd.preQuiz ? "Take Re-test" : "Open Quiz"
+        };
+      }
+      var doneMap = {};
+      runs.forEach(function (r) { if (r && r.scenario) doneMap[r.scenario] = true; });
+      var nextSim = null;
+      if (typeof SIMS !== "undefined") {
+        for (var i = 0; i < SIMS.length && !nextSim; i++) {
+          for (var j = 0; j < SIMS[i].items.length; j++) {
+            if (!doneMap[SIMS[i].items[j].id]) { nextSim = SIMS[i].items[j]; break; }
+          }
+        }
+      }
+      if (nextSim) {
+        return {
+          kicker: "Adaptive Planner - Next Unvisited Storefront",
+          title: "Try " + nextSim.nm + " next",
+          reason: nextSim.task + ". Comparing Persuasive vs Neutral here expands your coverage (" + exp.distinctSims + " completed so far).",
+          href: "/sim/" + nextSim.id,
+          cta: "Open " + nextSim.nm
+        };
+      }
+      return {
+        kicker: "Adaptive Planner - Debrief Ready",
+        title: "Review Your Quiet Wrapped & Checkout Scorecard",
+        reason: "All storefronts explored. Inspect your 5-axis frustration breakdown and annual quiet cost estimate.",
+        href: "/wrapped",
+        cta: "View Wrapped"
+      };
+    }
+    return { assessViewport: assessViewport, recommendNext: recommendNext };
+  })();
+  QuietPlanner.assessViewport();
+  var _vpTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(_vpTimer);
+    _vpTimer = setTimeout(function () { QuietPlanner.assessViewport(); }, 150);
+  }, { passive: true });
+  function renderPlannerCard() {
+    var rec = QuietPlanner.recommendNext();
+    return "<div class='planner-card' role='region' aria-label='Adaptive next step'>"
+      + "<div class='planner-card-meta'>"
+      + "<div class='planner-kicker'>" + esc(rec.kicker) + "</div>"
+      + "<strong style='font-size:16px;color:var(--head);display:block;margin-bottom:4px'>" + esc(rec.title) + "</strong>"
+      + "<p class='muted' style='font-size:13.5px;margin:0;max-width:62ch'>" + esc(rec.reason) + "</p>"
+      + "</div>"
+      + "<a class='btn' href='" + esc(rec.href) + "' style='flex-shrink:0'>" + esc(rec.cta) + "</a>"
+      + "</div>";
+  }
+
   /* a card, the specimen anatomy. Same on every page. */
   function card(o) {
     var num = o.num != null && o.num !== "" ? "<span class='num'>" + o.num + "</span>" : "";
@@ -1521,6 +1609,7 @@
       + "</div>"
       + authCard
       + "</div>"
+      + renderPlannerCard()
       + "<div class='onboard-steps' aria-label='How it works'>"
       + "<a class='step-card' href='/onboarding' data-step='1'>"
       + "<span class='step-num mono'>01</span>"
@@ -4831,6 +4920,7 @@
       + "<button type='button' class='settings-action' id='wrappedDownloadJsonBtn'>Download Wrapped JSON</button>"
       + "</div>"
       + "</div>"
+      + renderPlannerCard()
 
       + "<h2>1. Session &amp; Attention KPIs</h2>"
       + "<div class='wrapped-grid'>"
