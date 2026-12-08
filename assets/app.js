@@ -363,6 +363,46 @@
   }
   applyNav(currentNav(), true);
 
+  function currentSidebarState() {
+    try { return localStorage.getItem("pp_sidebar_state") === "collapsed" ? "collapsed" : "open"; } catch (e) { return "open"; }
+  }
+  function applySidebarState(st, silent) {
+    var v = st === "collapsed" ? "collapsed" : "open";
+    document.documentElement.setAttribute("data-sidebar", v);
+    try { localStorage.setItem("pp_sidebar_state", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_sidebar_state", v);
+  }
+  applySidebarState(currentSidebarState(), true);
+
+  function currentDesign() {
+    try { return localStorage.getItem("pp_design") === "studio" ? "studio" : "editorial"; } catch (e) { return "editorial"; }
+  }
+  function applyDesign(mode, silent) {
+    var d = mode === "studio" ? "studio" : "editorial";
+    document.documentElement.setAttribute("data-design", d);
+    try { localStorage.setItem("pp_design", d); } catch (e) {}
+    if (!silent) {
+      broadcastPref("pp_design", d);
+      reRenderActiveCharts();
+    }
+  }
+  applyDesign(currentDesign(), true);
+
+  function currentCornerPx() {
+    try {
+      var raw = localStorage.getItem("pp_corner_px");
+      if (raw != null && !isNaN(Number(raw))) return Math.max(0, Math.min(24, Number(raw)));
+    } catch (e) {}
+    return currentDesign() === "studio" ? 14 : 4;
+  }
+  function applyCornerPx(px, silent) {
+    var v = Math.max(0, Math.min(24, Math.round(Number(px) || 0)));
+    document.documentElement.style.setProperty("--corner", v + "px");
+    try { localStorage.setItem("pp_corner_px", String(v)); } catch (e) {}
+    if (!silent) broadcastPref("pp_corner_px", String(v));
+  }
+  applyCornerPx(currentCornerPx(), true);
+
   function currentDensity() {
     try { return localStorage.getItem("pp_density") === "compact" ? "compact" : "comfortable"; } catch (e) { return "comfortable"; }
   }
@@ -752,6 +792,31 @@
     var pct = Math.min(100, Math.round((kb / 5120) * 1000) / 10);
     return { kb: kb, pct: pct, keys: count };
   }
+  function storageBreakdownInfo() {
+    var cats = { runs: 0, progress: 0, queue: 0, prefs: 0 };
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || "";
+        var v = localStorage.getItem(k) || "";
+        var b = (k.length + v.length) * 2;
+        if (k === "pp_sessions_v1" || k === "ql_bug_reports_v1") cats.runs += b;
+        else if (k === "ql_sync_queue") cats.queue += b;
+        else if (k.indexOf("pp_") === 0 || k.indexOf("ql_design") === 0) cats.prefs += b;
+        else cats.progress += b;
+      }
+    } catch (e) {}
+    var total = Math.max(1, cats.runs + cats.progress + cats.queue + cats.prefs);
+    return {
+      runsKb: Math.round((cats.runs / 1024) * 10) / 10,
+      progressKb: Math.round((cats.progress / 1024) * 10) / 10,
+      queueKb: Math.round((cats.queue / 1024) * 10) / 10,
+      prefsKb: Math.round((cats.prefs / 1024) * 10) / 10,
+      runsPct: Math.round((cats.runs / total) * 100),
+      progressPct: Math.round((cats.progress / total) * 100),
+      queuePct: Math.round((cats.queue / total) * 100),
+      prefsPct: Math.max(0, 100 - Math.round((cats.runs / total) * 100) - Math.round((cats.progress / total) * 100) - Math.round((cats.queue / total) * 100))
+    };
+  }
 
   function downloadTextFile(filename, mime, content) {
     var blob = new Blob([content], { type: mime });
@@ -949,7 +1014,13 @@
     var labAutoOn = currentLabAutoCollapse() === "on";
     var frustOn = currentFrustrationPrompt() === "on";
     var stInfo = storageUsageInfo();
+    var stBreak = storageBreakdownInfo();
+    var curDes = currentDesign();
+    var curCorner = currentCornerPx();
     var acc = getStoredAccount();
+    var localRunsN = store("pp_sessions_v1").length;
+    var readTacticsN = Object.keys(lsGet("pp_read_tactics_v1", {}) || {}).length;
+    var sidebarIconSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='3' width='18' height='18' rx='2'/><line x1='9' y1='3' x2='9' y2='21'/></svg>";
     var iconHome = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/><polyline points='9 22 9 12 15 12 15 22'/></svg>";
     var iconLab = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M9 3h6'/><path d='M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3'/></svg>";
     var iconCatalog = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20'/><path d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'/></svg>";
@@ -965,7 +1036,10 @@
     var gearSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg>";
     var mast =
       "<div class='masthead'>"
+      + "<div class='masthead-head'>"
       + "<a class='name' href='/'>The Quiet Layer<small>how spending is engineered</small></a>"
+      + "<button class='sidebar-toggle-btn' id='sidebarToggleBtn' type='button' aria-label='Close sidebar' title='Close sidebar'>" + sidebarIconSvg + "</button>"
+      + "</div>"
       + "<nav class='main' aria-label='Primary'>"
       + "<a href='/'" + (opts.active === "/" || opts.active === "" ? " class='on'" : "") + ">" + iconHome + "<span>Home</span></a>"
       + "<a href='/lab'" + (opts.active === "/lab" ? " class='on'" : "") + ">" + iconLab + "<span>Lab</span></a>"
@@ -1011,30 +1085,44 @@
       + "<div class='settings-panel'>"
       + "<div class='settings-head'><h2 id='settingsTitle'>Settings</h2>"
       + "<button type='button' class='settings-close' id='settingsClose' aria-label='Close settings'>&times;</button></div>"
-      + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Surface &amp; Accent</div>"
+      + "<input type='search' id='settingsSearchInput' class='settings-search-input' placeholder='Search settings...' aria-label='Search settings'>"
+      + "<div class='settings-welcome'>"
+      + "<div class='settings-welcome-meta'>"
+      + "<div class='settings-welcome-badge'>" + (acc.displayName ? esc(acc.displayName.slice(0, 2).toUpperCase()) : "QL") + "</div>"
+      + "<div><strong style='font-size:14.5px;color:var(--head);display:block'>Welcome back" + (acc.displayName ? ", " + esc(acc.displayName.split(" ")[0]) : "") + "</strong>"
+      + "<small class='muted' style='font-size:13px'>" + localRunsN + " runs &middot; " + readTacticsN + " methods explored &middot; " + (curDes === "studio" ? "Obsidian Studio" : "Editorial") + "</small></div>"
+      + "</div>"
+      + "<a class='settings-action' href='/wrapped' style='text-decoration:none'>Open Wrapped</a>"
+      + "</div>"
+      + "<div class='settings-section' data-setting-sec='design surface accent'>"
+      + "<div class='settings-sec-title'>Design Language &amp; Surface</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Design language</strong><small>Obsidian Studio cards or Editorial classic paper</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Design language'>"
+      + "<button class='seg-btn" + (curDes === "studio" ? " on" : "") + "' data-set-design='studio' type='button' aria-pressed='" + (curDes === "studio") + "'>Obsidian Studio</button>"
+      + "<button class='seg-btn" + (curDes === "editorial" ? " on" : "") + "' data-set-design='editorial' type='button' aria-pressed='" + (curDes === "editorial") + "'>Editorial</button>"
+      + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Surface preset</strong><small>Paper or dark palette across tabs</small></div>"
       + "<div class='seg-group' role='group' aria-label='Surface preset'>" + surfaceBtns + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Accent colour</strong><small>Primary interactive highlight</small></div>"
       + "<div class='accent-group' role='group' aria-label='Accent colour'>" + accentBtns + "</div></div>"
       + "</div>"
-      + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Navigation &amp; Layout</div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or left sidebar rail</small></div>"
+      + "<div class='settings-section' data-setting-sec='customize rounding corners layout sidebar density'>"
+      + "<div class='settings-sec-title'>Customize Layout &amp; Rounding</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or collapsible left sidebar</small></div>"
       + "<div class='seg-group' role='group' aria-label='Navigation layout'>"
       + "<button class='seg-btn" + (curN === "top" ? " on" : "") + "' data-set-nav='top' type='button' aria-pressed='" + (curN === "top") + "'>Top Bar</button>"
       + "<button class='seg-btn" + (curN === "sidebar" ? " on" : "") + "' data-set-nav='sidebar' type='button' aria-pressed='" + (curN === "sidebar") + "'>Left Sidebar</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Card rounding</strong><small>Adjust corner radius across cards and panels</small></div>"
+      + "<span class='mono' id='cornerRoundingVal' style='font-size:13px;font-weight:600;color:var(--head)'>" + curCorner + "px</span>"
+      + "<div class='rounding-slider-wrap'>"
+      + "<input type='range' id='cornerRoundingSlider' min='0' max='24' value='" + curCorner + "' style='width:100%;accent-color:var(--accent)'>"
+      + "<div class='rounding-slider-labels'><span>square</span><span>more rounded</span></div>"
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Density</strong><small>Spacing across cards and pages</small></div>"
       + "<div class='seg-group' role='group' aria-label='Layout density'>"
       + "<button class='seg-btn" + (curD === "comfortable" ? " on" : "") + "' data-set-density='comfortable' type='button' aria-pressed='" + (curD === "comfortable") + "'>Comfortable</button>"
       + "<button class='seg-btn" + (curD === "compact" ? " on" : "") + "' data-set-density='compact' type='button' aria-pressed='" + (curD === "compact") + "'>Compact</button>"
-      + "</div></div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Corner radius</strong><small>Sharpness of cards and controls</small></div>"
-      + "<div class='seg-group' role='group' aria-label='Corner radius'>"
-      + "<button class='seg-btn" + (curRad === "crisp" ? " on" : "") + "' data-set-radius='crisp' type='button' aria-pressed='" + (curRad === "crisp") + "'>Crisp</button>"
-      + "<button class='seg-btn" + (curRad === "balanced" ? " on" : "") + "' data-set-radius='balanced' type='button' aria-pressed='" + (curRad === "balanced") + "'>Balanced</button>"
-      + "<button class='seg-btn" + (curRad === "rounded" ? " on" : "") + "' data-set-radius='rounded' type='button' aria-pressed='" + (curRad === "rounded") + "'>Rounded</button>"
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Card style</strong><small>Border and elevation treatment</small></div>"
       + "<div class='seg-group' role='group' aria-label='Card style'>"
@@ -1051,8 +1139,12 @@
       + "<div class='settings-row'><div class='settings-label'><strong>Auto-collapse Lab sidebar</strong><small>Hide simulator list when launching a storefront</small></div>"
       + "<button class='seg-btn" + (labAutoOn ? " on" : "") + "' id='labAutoCollapseBtn' type='button' aria-pressed='" + labAutoOn + "'>" + (labAutoOn ? "On" : "Off") + "</button></div>"
       + "</div>"
-      + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Typography &amp; Reading</div>"
+      + "<div class='settings-section' data-setting-sec='font typography scale line height'>"
+      + "<div class='settings-sec-title'>Font Customizer</div>"
+      + "<div class='settings-preview-card'>"
+      + "<div class='settings-preview-aa'>Aa</div>"
+      + "<div style='flex:1'><strong style='font-size:13.5px;color:var(--head);display:block'>Typeface pairing</strong><small class='muted' style='font-size:13px'>Live preview updates across headings and body text</small></div>"
+      + "</div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Font pairing</strong><small>Display, body, and monospace faces</small></div>"
       + "<div class='seg-group' role='group' aria-label='Font pairing'>"
       + "<button class='seg-btn" + (curF === "sans" ? " on" : "") + "' data-set-font='sans' type='button' aria-pressed='" + (curF === "sans") + "'>Modern Sans</button>"
@@ -1081,18 +1173,33 @@
       + "<div class='settings-section'>"
       + "<div class='settings-sec-title'>Accessibility &amp; Telemetry</div>"
       + "<div class='settings-row'><div class='settings-label'><strong>High contrast</strong><small>Sharpen borders and text</small></div>"
-      + "<button class='seg-btn" + (hc ? " on" : "") + "' id='hcBtn' type='button' aria-pressed='" + hc + "'>" + (hc ? "On" : "Off") + "</button></div>"
+      + "<button class='studio-switch" + (hc ? " on" : "") + "' id='hcBtn' type='button' role='switch' aria-checked='" + hc + "' aria-label='High contrast'></button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Reduced motion</strong><small>Minimize transitions</small></div>"
-      + "<button class='seg-btn" + (rm ? " on" : "") + "' id='rmBtn' type='button' aria-pressed='" + rm + "'>" + (rm ? "On" : "Off") + "</button></div>"
+      + "<button class='studio-switch" + (rm ? " on" : "") + "' id='rmBtn' type='button' role='switch' aria-checked='" + rm + "' aria-label='Reduced motion'></button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Live Telemetry HUD</strong><small>Show corner exposure and hesitation readout</small></div>"
-      + "<button class='seg-btn" + (hudOn ? " on" : "") + "' id='hudBtn' type='button' aria-pressed='" + hudOn + "'>" + (hudOn ? "On" : "Off") + "</button></div>"
+      + "<button class='studio-switch" + (hudOn ? " on" : "") + "' id='hudBtn' type='button' role='switch' aria-checked='" + hudOn + "' aria-label='Live Telemetry HUD'></button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Frustration prompt</strong><small>Offer neutral mode when hesitation spikes</small></div>"
-      + "<button class='seg-btn" + (frustOn ? " on" : "") + "' id='frustPromptBtn' type='button' aria-pressed='" + frustOn + "'>" + (frustOn ? "On" : "Off") + "</button></div>"
+      + "<button class='studio-switch" + (frustOn ? " on" : "") + "' id='frustPromptBtn' type='button' role='switch' aria-checked='" + frustOn + "' aria-label='Frustration prompt'></button></div>"
       + "</div>"
-      + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Onboarding &amp; Local Storage</div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Storage usage</strong><small id='storageMeterTxt'>" + stInfo.kb + " KB used across " + stInfo.keys + " keys (" + stInfo.pct + "% of 5 MB)</small></div>"
-      + "<div class='storage-meter'><div class='storage-meter-fill' id='storageMeterFill' style='width:" + Math.max(2, stInfo.pct) + "%'></div></div></div>"
+      + "<div class='settings-section' data-setting-sec='storage export cache data reset bug'>"
+      + "<div class='settings-sec-title'>Storage &amp; Data Breakdown</div>"
+      + "<div class='settings-row' style='display:block'>"
+      + "<div style='display:flex;justify-content:space-between;align-items:baseline'>"
+      + "<strong style='font-size:14px;color:var(--head)'>Local browser storage</strong>"
+      + "<span class='mono muted' id='storageMeterTxt' style='font-size:13px'>" + stInfo.kb + " KB / 5 MB (" + stInfo.keys + " keys)</span>"
+      + "</div>"
+      + "<div class='storage-seg-bar'>"
+      + "<div class='storage-seg' style='width:" + stBreak.runsPct + "%;background:#f59e0b' title='Simulator runs'></div>"
+      + "<div class='storage-seg' style='width:" + stBreak.progressPct + "%;background:#22c55e' title='Progress & watchlist'></div>"
+      + "<div class='storage-seg' style='width:" + stBreak.queuePct + "%;background:#ef4444' title='Sync queue'></div>"
+      + "<div class='storage-seg' style='width:" + stBreak.prefsPct + "%;background:#6366f1' title='Preferences'></div>"
+      + "</div>"
+      + "<div class='storage-legend'>"
+      + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#f59e0b'></span>Simulator runs &amp; reports</span><span class='mono muted'>" + stBreak.runsKb + " KB</span></div>"
+      + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#22c55e'></span>Progress, quiz &amp; watchlist</span><span class='mono muted'>" + stBreak.progressKb + " KB</span></div>"
+      + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#ef4444'></span>Pending sync queue</span><span class='mono muted'>" + stBreak.queueKb + " KB</span></div>"
+      + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#6366f1'></span>Appearance &amp; settings</span><span class='mono muted'>" + stBreak.prefsKb + " KB</span></div>"
+      + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Export personal data</strong><small>Download local runs and reading progress</small></div>"
       + "<div class='settings-btn-row'>"
       + "<button class='settings-action' id='exportJsonBtn' type='button'>Export JSON</button>"
@@ -1174,7 +1281,8 @@
       + "<div class='line'>No names. No emails. The record is a row of numbers, and it can be deleted.</div>"
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
-    return "<div class='" + cls + "'>" + mast + "<main id='main-content' tabindex='-1'>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
+    var sidebarOpenBtn = "<button class='sidebar-open-btn' id='sidebarOpenBtn' type='button' aria-label='Open sidebar' title='Open sidebar'>" + sidebarIconSvg + "<span>Open sidebar</span></button>";
+    return "<div class='" + cls + "'>" + mast + "<main id='main-content' tabindex='-1'>" + sidebarOpenBtn + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
   }
 
   /* ---- Offline-resilient sync queue (ql_sync_queue) ---- */
@@ -2450,7 +2558,6 @@
         + badges
         + "<div class='cfoot'><span class='sq " + sq + "'></span>"
         + "<span class='mono' style='font-size:13px;color:" + col + "'>" + STATUS_WORD[st] + " in India</span>"
-        + "<button type='button' class='tac-cmp-pick' data-tac-pick='" + esc(t.id) + "' aria-label='Select " + esc(t.name) + " for comparison'>+ Compare</button>"
         + "</div>"
         + "</a>";
     }
@@ -2490,6 +2597,7 @@
       + "<button class='chip' type='button' data-status='india-enf'>India Enforcement</button>"
       + "<button class='chip' type='button' data-status='conflict'>Cross-Jurisdiction Conflict</button>"
       + "</div>"
+      + "<button class='settings-action' id='openTacticCompareBtn' type='button'>Compare 2 tactics</button>"
       + "<button class='settings-action' id='copyCatalogFilterBtn' type='button'>Copy Deep Link</button>"
       + "</div>";
     var sortedTactics = ts.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -2497,21 +2605,19 @@
       return "<option value='" + esc(t.id) + "'>" + esc(t.name) + " (" + esc(LAYERS[t.layer] || t.layer) + ")</option>";
     }).join("");
     var tacticCompareBar =
-      "<div class='cmp-bar' id='tacticCompareBar'>"
-      + "<div class='cmp-bar-head'><div><strong style='font-size:15px;color:var(--head)'>Compare two tactics</strong>"
-      + "<span class='muted' style='font-size:13px;margin-left:8px'>Side-by-side mechanism, evidence &amp; law status</span></div>"
-      + "<button class='settings-action' id='cmpTacClearBtn' type='button'>Reset</button></div>"
-      + "<div class='cmp-selects'>"
-      + "<select id='cmpTacA' aria-label='First tactic to compare'><option value=''>Select tactic A...</option>" + tacOpts + "</select>"
-      + "<select id='cmpTacB' aria-label='Second tactic to compare'><option value=''>Select tactic B...</option>" + tacOpts + "</select>"
-      + "<button class='settings-action' id='cmpTacSwapBtn' type='button'>Swap</button>"
-      + "<button class='btn' id='cmpTacOpenBtn' type='button'>Compare</button>"
-      + "</div>"
-      + "</div>"
-      + "<div class='settings-backdrop' id='tacticCompareModal' hidden role='dialog' aria-modal='true' aria-labelledby='tacticCompareTitle'>"
+      "<div class='settings-backdrop' id='tacticCompareModal' hidden role='dialog' aria-modal='true' aria-labelledby='tacticCompareTitle'>"
       + "<div class='settings-panel' style='max-width:780px'>"
       + "<div class='settings-head'><h2 id='tacticCompareTitle'>Side-by-Side Tactic Compare</h2>"
       + "<button type='button' class='settings-close' id='tacticCompareClose' aria-label='Close tactic comparison'>&times;</button></div>"
+      + "<div class='cmp-selects' style='margin-top:8px'>"
+      + "<select id='cmpTacA' aria-label='First tactic to compare'><option value=''>Select tactic A...</option>" + tacOpts + "</select>"
+      + "<select id='cmpTacB' aria-label='Second tactic to compare'><option value=''>Select tactic B...</option>" + tacOpts + "</select>"
+      + "<div style='display:flex;gap:6px'>"
+      + "<button class='settings-action' id='cmpTacSwapBtn' type='button'>Swap</button>"
+      + "<button class='btn' id='cmpTacOpenBtn' type='button' style='padding:8px 14px;font-size:13px'>Compare</button>"
+      + "<button class='settings-action' id='cmpTacClearBtn' type='button'>Reset</button>"
+      + "</div>"
+      + "</div>"
       + "<div id='tacticCompareBody' style='padding:16px 0'></div>"
       + "</div></div>";
     var side = [
@@ -4623,10 +4729,40 @@
       + "<div class='wrapped-card'><div class='wk'>Simulators completed</div><div class='wv'>" + exp.distinctSims + " / " + totalSims + "</div><div class='ws'>" + runs.length + " total runs recorded locally</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Active vs hidden tab</div><div class='wv'>" + esc(activeRatioTxt) + "</div><div class='ws'>" + (hasDwell ? "Measured from active dwell telemetry" : "Run a storefront to record dwell ratio") + "</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Avg decision speed</div><div class='wv'>" + esc(avgSpeedTxt) + "</div><div class='ws'>Mean checkout completion time</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>" + annotateGlossaryText("Frustration score") + "</div><div class='wv'>" + avgFrust + " / 100</div><div class='ws'>Composite hesitation and friction index</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>Cursor " + annotateGlossaryText("tortuosity") + "</div><div class='wv'>" + esc(avgTort) + "</div><div class='ws'>Path length vs straight-line distance</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Frustration score</div><div class='wv'>" + avgFrust + " / 100</div><div class='ws'>Composite hesitation and friction index</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Cursor tortuosity</div><div class='wv'>" + esc(avgTort) + "</div><div class='ws'>Path length vs straight-line distance</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Scroll-backs</div><div class='wv'>" + scrollBacksTotal + "</div><div class='ws'>Upward re-reads across checkout steps</div></div>"
       + "</div>"
+      + (function () {
+        var dead = 0, rage = 0, osc = 0, stalls = 0;
+        runs.forEach(function (r) {
+          var h = (r && r.telemetryExt && r.telemetryExt.hesitation) || {};
+          dead += Number(h.deadClicks || 0);
+          rage += Number(h.rageClicks || 0);
+          stalls += Number(h.decisionStalls || 0);
+          if (h.optionChangesByScreen && typeof h.optionChangesByScreen === "object") {
+            Object.keys(h.optionChangesByScreen).forEach(function (k) { osc += Number(h.optionChangesByScreen[k] || 0); });
+          }
+        });
+        var axes = [
+          { lbl: "Dead clicks", val: dead, max: 10 },
+          { lbl: "Rage bursts", val: rage, max: 6 },
+          { lbl: "Option changes", val: osc, max: 12 },
+          { lbl: "Scroll-backs", val: scrollBacksTotal, max: 12 },
+          { lbl: "Decision stalls", val: stalls, max: 6 }
+        ];
+        return "<div class='wrapped-card' style='margin-bottom:24px'>"
+          + "<div class='wk'>5-Axis Frustration Breakdown</div>"
+          + "<div class='frust-grid'>"
+          + axes.map(function (ax) {
+            var pct = Math.min(100, Math.round((ax.val / ax.max) * 100));
+            return "<div class='frust-axis'>"
+              + "<div class='frust-axis-top'><span style='color:var(--head);font-weight:600'>" + ax.lbl + "</span><span class='mono muted'>" + ax.val + "</span></div>"
+              + "<div class='frust-axis-bar'><div class='frust-axis-fill' style='width:" + pct + "%'></div></div>"
+              + "</div>";
+          }).join("")
+          + "</div></div>";
+      })()
 
       + "<h2>2. Spend &amp; Detection Impact</h2>"
       + "<div class='wrapped-grid-2'>"
@@ -4701,49 +4837,6 @@
       + "<div class='wk' style='margin-bottom:8px'>Tactics Spotted vs. Missed</div>"
       + "<div class='chart-wrap' style='height:210px'><canvas id='wrappedDetectionChart'></canvas></div>"
       + "<p class='muted' id='wrappedDetNote' style='font-size:12.5px;margin:10px 0 0'>Compares noticed persuasive traps against missed nudges across your runs.</p>"
-      + "</div>"
-      + "</div>"
-
-      + "<div class='wrapped-grid-2'>"
-      + (function () {
-        var qd = {};
-        try { qd = JSON.parse(localStorage.getItem("ql_quiz_v1") || "{}"); } catch (e) {}
-        var pre = qd.preQuiz && typeof qd.preQuiz.score === "number" ? qd.preQuiz.score : null;
-        var post = qd.postQuiz && typeof qd.postQuiz.score === "number" ? qd.postQuiz.score : null;
-        var scoreHtml = "";
-        var subTxt = "";
-        if (pre != null && post != null) {
-          var diff = post - pre;
-          var sign = diff > 0 ? "+" : "";
-          scoreHtml = post + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(" + sign + diff + " vs baseline " + pre + "/5)</span>";
-          subTxt = diff > 0 ? "Measurable literacy gain after running the lab." : "Baseline and post-lab re-test recorded.";
-        } else if (pre != null) {
-          scoreHtml = pre + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(baseline)</span>";
-          subTxt = "Run storefronts in /lab, then take the post-lab re-test to measure your gain.";
-        } else if (post != null) {
-          scoreHtml = post + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(post-lab)</span>";
-          subTxt = "Post-lab literacy score recorded.";
-        } else {
-          scoreHtml = "Not taken";
-          subTxt = "Take the 5-question quiz to benchmark your persuasion literacy.";
-        }
-        return "<div class='wrapped-card' style='margin-bottom:20px'>"
-          + "<div class='wk'>Persuasion Literacy Quiz</div>"
-          + "<div class='wv'>" + scoreHtml + "</div>"
-          + "<div class='ws' style='margin-bottom:10px'>" + subTxt + "</div>"
-          + "<a class='btn ghost' href='/quiz' style='padding:7px 14px;font-size:13px'>" + (pre != null && post == null ? "Take Post-Lab Re-test" : "Open Literacy Quiz") + "</a>"
-          + "</div>";
-      })()
-      + "<div class='wrapped-card' style='margin-bottom:20px'>"
-      + "<div class='wk'>Spot the Tactic Challenge</div>"
-      + (function () {
-        var sp = {};
-        try { sp = JSON.parse(localStorage.getItem("ql_spot_v1") || "{}"); } catch (e) {}
-        var foundCount = Object.keys(sp.found || {}).length;
-        return "<div class='wv'>" + foundCount + " / 9 <span class='muted' style='font-size:15px;font-weight:400'>tactics tagged</span></div>"
-          + "<div class='ws' style='margin-bottom:10px'>Practice spotting hidden nudges in mock Quick-Commerce, SaaS, and AI screens.</div>"
-          + "<a class='btn ghost' href='/spot' style='padding:7px 14px;font-size:13px'>Open Spot the Tactic</a>";
-      })()
       + "</div>"
       + "</div>"
 
@@ -5430,6 +5523,15 @@
         });
       }
     }
+    wireSeg("data-set-design", function (v) {
+      applyDesign(v);
+      var defPx = v === "studio" ? 14 : 4;
+      applyCornerPx(defPx);
+      var rSl = document.getElementById("cornerRoundingSlider");
+      var rVl = document.getElementById("cornerRoundingVal");
+      if (rSl) rSl.value = String(defPx);
+      if (rVl) rVl.textContent = defPx + "px";
+    });
     wireSeg("data-set-surface", function (v) { applySurface(v); });
     wireSeg("data-set-accent", function (v) { applyAccent(v); });
     wireSeg("data-set-nav", function (v) { applyNav(v); });
@@ -5441,6 +5543,29 @@
     wireSeg("data-set-card", function (v) { applyCardStyle(v); });
     wireSeg("data-set-width", function (v) { applyLayoutWidth(v); });
     wireSeg("data-set-lang", function (v) { applyLangMode(v); });
+    var sbToggle = document.getElementById("sidebarToggleBtn");
+    if (sbToggle) sbToggle.addEventListener("click", function () {
+      applySidebarState("collapsed");
+    });
+    var sbOpen = document.getElementById("sidebarOpenBtn");
+    if (sbOpen) sbOpen.addEventListener("click", function () {
+      applySidebarState("open");
+    });
+    var setSearch = document.getElementById("settingsSearchInput");
+    if (setSearch) setSearch.addEventListener("input", function () {
+      var q = (setSearch.value || "").trim().toLowerCase();
+      document.querySelectorAll("#settingsModal .settings-section").forEach(function (sec) {
+        var hay = ((sec.getAttribute("data-setting-sec") || "") + " " + (sec.textContent || "")).toLowerCase();
+        sec.style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+      });
+    });
+    var rSlider = document.getElementById("cornerRoundingSlider");
+    if (rSlider) rSlider.addEventListener("input", function () {
+      var px = Number(rSlider.value || 0);
+      applyCornerPx(px);
+      var rVal = document.getElementById("cornerRoundingVal");
+      if (rVal) rVal.textContent = px + "px";
+    });
     var acBtn = document.getElementById("labAutoCollapseBtn");
     if (acBtn) acBtn.addEventListener("click", function () {
       var next = currentLabAutoCollapse() === "on" ? "off" : "on";
@@ -5454,8 +5579,7 @@
       var next = currentFrustrationPrompt() === "on" ? "off" : "on";
       applyFrustrationPrompt(next);
       this.classList.toggle("on", next === "on");
-      this.setAttribute("aria-pressed", next === "on" ? "true" : "false");
-      this.textContent = next === "on" ? "On" : "Off";
+      this.setAttribute("aria-checked", next === "on" ? "true" : "false");
       if (next === "off") {
         var cB = document.getElementById("clarifyBar");
         if (cB) cB.setAttribute("hidden", "");
@@ -5518,24 +5642,21 @@
       var next = currentContrast() === "high" ? "normal" : "high";
       applyContrast(next);
       this.classList.toggle("on", next === "high");
-      this.setAttribute("aria-pressed", next === "high" ? "true" : "false");
-      this.textContent = next === "high" ? "On" : "Off";
+      this.setAttribute("aria-checked", next === "high" ? "true" : "false");
     });
     var rmBtn = document.getElementById("rmBtn");
     if (rmBtn) rmBtn.addEventListener("click", function () {
       var next = currentMotion() === "reduced" ? "normal" : "reduced";
       applyMotion(next);
       this.classList.toggle("on", next === "reduced");
-      this.setAttribute("aria-pressed", next === "reduced" ? "true" : "false");
-      this.textContent = next === "reduced" ? "On" : "Off";
+      this.setAttribute("aria-checked", next === "reduced" ? "true" : "false");
     });
     var hudBtn = document.getElementById("hudBtn");
     if (hudBtn) hudBtn.addEventListener("click", function () {
       var next = currentHud() === "on" ? "off" : "on";
       applyHud(next);
       this.classList.toggle("on", next === "on");
-      this.setAttribute("aria-pressed", next === "on" ? "true" : "false");
-      this.textContent = next === "on" ? "On" : "Off";
+      this.setAttribute("aria-checked", next === "on" ? "true" : "false");
       updateTelemetryHud();
       qlToast("Live Telemetry HUD " + (next === "on" ? "enabled" : "hidden"));
     });
@@ -5909,19 +6030,15 @@
       tacModal.removeAttribute("hidden");
     }
 
-    grid.addEventListener("click", function (e) {
-      var pick = e.target.closest("[data-tac-pick]");
-      if (!pick) return;
-      e.preventDefault();
-      e.stopPropagation();
-      var tid = pick.getAttribute("data-tac-pick");
-      if (!tid || !selA || !selB) return;
-      if (!selA.value || selA.value === tid) selA.value = tid;
-      else if (!selB.value || selB.value === tid) selB.value = tid;
-      else selB.value = tid;
-      qlToast("Selected for comparison", "cool");
-      if (selA.value && selB.value) renderTacticCompareModal();
-    });
+    var openCmpModalBtn = document.getElementById("openTacticCompareBtn");
+    if (openCmpModalBtn && tacModal) {
+      openCmpModalBtn.addEventListener("click", function () {
+        tacModal.removeAttribute("hidden");
+        if (selA && !selA.value && selA.options.length > 2) selA.selectedIndex = 1;
+        if (selB && !selB.value && selB.options.length > 2) selB.selectedIndex = 2;
+        if (selA && selB && selA.value && selB.value) renderTacticCompareModal();
+      });
+    }
     if (swapBtn && selA && selB) {
       swapBtn.addEventListener("click", function () {
         var tmp = selA.value; selA.value = selB.value; selB.value = tmp;

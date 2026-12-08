@@ -139,7 +139,9 @@ def test_v6_catalog_sort_compare_and_reset(desktop_page, base_url):
     desktop_page.wait_for_timeout(150)
     assert "sort=cited" in desktop_page.url
 
-    # Tactic Compare (select 2 tactics -> open modal)
+    # Tactic Compare (open modal via toolbar button -> select 2 tactics -> compare)
+    desktop_page.locator("#openTacticCompareBtn").click()
+    desktop_page.wait_for_timeout(150)
     opt_values = desktop_page.evaluate(
         "() => Array.from(document.querySelectorAll('#cmpTacA option')).map(o => o.value).filter(Boolean).slice(0, 2)"
     )
@@ -183,8 +185,12 @@ def test_v6_companies_sector_filter_and_report_bug(desktop_page, base_url):
     assert "on" in (sector_btn.get_attribute("class") or "").split()
     assert f"sector={sector_val}" in desktop_page.url or "sector=" in desktop_page.url
 
-    # Settings -> Report Bug
+    # Settings -> Report Bug & Obsidian Studio switch
     desktop_page.locator("#settingsBtn").click()
+    desktop_page.wait_for_timeout(150)
+    desktop_page.locator("[data-set-design='studio']").click()
+    assert desktop_page.evaluate("() => document.documentElement.getAttribute('data-design')") == "studio"
+    desktop_page.evaluate("() => document.getElementById('reportBugBtn').scrollIntoView({block:'center'})")
     desktop_page.locator("#reportBugBtn").click()
     assert desktop_page.locator("#bugReportModal").get_attribute("hidden") is None
     desktop_page.fill("#bugDesc", "Test layout check on /companies")
@@ -193,6 +199,12 @@ def test_v6_companies_sector_filter_and_report_bug(desktop_page, base_url):
     assert desktop_page.locator("#bugReportModal").get_attribute("hidden") is not None
     saved = desktop_page.evaluate("() => localStorage.getItem('ql_bug_reports_v1')")
     assert saved and "Test layout check on /companies" in saved
+
+    # Verify /wrapped loads cleanly without duplicated Quiz/Spot cards
+    desktop_page.goto(f"{base_url}/wrapped", wait_until="networkidle")
+    _wait_for_app(desktop_page)
+    assert desktop_page.locator("text=5-Axis Frustration Breakdown").count() == 1
+    assert desktop_page.locator("text=Persuasion Literacy Quiz").count() == 1
     assert desktop_page.page_errors == []
     assert desktop_page.console_errors == []
 
