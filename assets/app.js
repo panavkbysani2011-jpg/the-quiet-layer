@@ -3912,15 +3912,10 @@
       }
     }
 
-    if (window.Chart) {
+    ensureChartLibs(true, function () {
       drawCharts();
-    } else {
-      var s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js";
-      s.onload = drawCharts;
-      document.head.appendChild(s);
-    }
-    drawHeatmap();
+      drawHeatmap();
+    });
   }
 
   function researchChartsHtml(n) {
@@ -4753,11 +4748,13 @@
         + chartDataTableHtml("tblInsPlot", ["Decade", "Tactics"], decRows.length ? decRows : [["None", 0]]) + "</div>";
       wireChartTableToggles(chartsHost);
 
-      var isDark = currentTheme() === "dark";
-      var inkCol = isDark ? "#d8d0c2" : "#4a453d";
-      var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
+      ensureChartLibs(true, function () {
+        if (!document.getElementById("chLayerBar")) return;
+        var isDark = currentTheme() === "dark";
+        var inkCol = isDark ? "#d8d0c2" : "#4a453d";
+        var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
 
-      if (typeof Chart !== "undefined") {
+        if (typeof Chart !== "undefined") {
         var chAnim = chartAnimOption();
         registerChart(new Chart(document.getElementById("chLayerBar"), {
           type: "bar",
@@ -4837,6 +4834,7 @@
           plotEl.innerHTML = "<p class='muted' style='font-size:13px'>Observable Plot unavailable offline.</p>";
         }
       }
+      });
     }
   }
 
@@ -5120,6 +5118,7 @@
       }
     }).catch(function () {});
 
+    ensureChartLibs(false, function () {
     var canvas = document.getElementById("wrappedSparkline");
     if (!canvas) return;
     if (typeof Chart === "undefined") {
@@ -5216,6 +5215,7 @@
         }
       }));
     }
+    });
   }
 
   /* ---- /spot. Interactive "Spot the Tactic" Challenge ---- */
@@ -5626,6 +5626,62 @@
     [new RegExp("^/wrapped$"), function () { return wrapped(); }]
   ];
 
+  var _chartLibQueue = null;
+  function loadScriptOnce(src, checkFn) {
+    return new Promise(function (resolve) {
+      try { if (checkFn()) { resolve(); return; } } catch (e) {}
+      var existing = document.querySelector('script[src="' + src + '"]');
+      if (existing) {
+        if (existing.getAttribute("data-ql-loaded") === "1") { resolve(); return; }
+        existing.addEventListener("load", function () { resolve(); });
+        existing.addEventListener("error", function () { resolve(); });
+        return;
+      }
+      var s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      var done = false;
+      var finish = function () { if (done) return; done = true; s.setAttribute("data-ql-loaded", "1"); resolve(); };
+      s.addEventListener("load", finish);
+      s.addEventListener("error", finish);
+      setTimeout(finish, 6000);
+      document.head.appendChild(s);
+    });
+  }
+
+  function ensureChartLibs(needPlot, cb) {
+    var tasks = [
+      loadScriptOnce("https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js", function () { return typeof window.Chart !== "undefined"; })
+    ];
+    if (needPlot) {
+      tasks.push(
+        loadScriptOnce("https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js", function () { return typeof window.d3 !== "undefined"; })
+          .then(function () {
+            return loadScriptOnce("https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6/dist/plot.umd.min.js", function () { return typeof window.Plot !== "undefined"; });
+          })
+      );
+    }
+    Promise.all(tasks).then(function () { if (cb) cb(); });
+  }
+
+  function findSimMeta(id) {
+    for (var i = 0; i < SIMS.length; i++) {
+      var items = SIMS[i].items || [];
+      for (var j = 0; j < items.length; j++) {
+        if (items[j].id === id) return items[j];
+      }
+    }
+    return null;
+  }
+
+  function findCompanyMeta(id) {
+    if (!DB.companies || !DB.companies.companies) return null;
+    for (var i = 0; i < DB.companies.companies.length; i++) {
+      if (DB.companies.companies[i].id === id) return DB.companies.companies[i];
+    }
+    return null;
+  }
+
   function titleFor(path) {
     var exact = {
       "/": "The Quiet Layer, how spending is engineered",
@@ -5649,9 +5705,25 @@
       "/wrapped": "Your Quiet Wrapped, The Quiet Layer"
     };
     if (exact[path]) return exact[path];
-    if (path.indexOf("/sim/") === 0) return "Simulator, The Quiet Layer";
-    if (path.indexOf("/catalog/") === 0) return "Method, The Quiet Layer";
-    if (path.indexOf("/companies/") === 0) return "Audit, The Quiet Layer";
+    if (path.indexOf("/sim/") === 0) {
+      var isXray = /\/xray$/.test(path);
+      var sid = path.replace(/^\/sim\//, "").replace(/\/xray$/, "");
+      var s = findSimMeta(sid);
+      if (s && s.nm) return s.nm + (isXray ? " X-Ray" : " Simulator") + ", The Quiet Layer";
+      return "Simulator, The Quiet Layer";
+    }
+    if (path.indexOf("/catalog/") === 0) {
+      var tid = path.replace(/^\/catalog\//, "");
+      var t = typeof byId === "function" && DB.tactics ? byId(tid) : null;
+      if (t && t.name) return t.name + ", The Quiet Layer";
+      return "Method, The Quiet Layer";
+    }
+    if (path.indexOf("/companies/") === 0) {
+      var cid = path.replace(/^\/companies\//, "");
+      var c = findCompanyMeta(cid);
+      if (c && c.name) return c.name + " Audit, The Quiet Layer";
+      return "Audit, The Quiet Layer";
+    }
     return "The Quiet Layer";
   }
 
@@ -5681,10 +5753,75 @@
       "/wrapped": "Your Quiet Wrapped: a privacy-safe summary of your checkout attention, trap detection, and estimated annual quiet cost."
     };
     if (exact[path]) return exact[path];
-    if (path.indexOf("/sim/") === 0) return "The X ray of one storefront: each trap, its law status, and whether your last run noticed it.";
-    if (path.indexOf("/catalog/") === 0) return "One method: the mechanism, the figure measured, the origin, the examples, and the law across four jurisdictions.";
-    if (path.indexOf("/companies/") === 0) return "One company audit: its findings, each graded, and the reading.";
+    if (path.indexOf("/sim/") === 0) {
+      var sid = path.replace(/^\/sim\//, "").replace(/\/xray$/, "");
+      var s = findSimMeta(sid);
+      if (s && s.nm) return s.nm + " storefront simulation: " + (s.task || "test what the checkout interface notices and charges") + ".";
+      return "The X ray of one storefront: each trap, its law status, and whether your last run noticed it.";
+    }
+    if (path.indexOf("/catalog/") === 0) {
+      var tid = path.replace(/^\/catalog\//, "");
+      var t = typeof byId === "function" && DB.tactics ? byId(tid) : null;
+      if (t && t.mechanism) return t.name + ": " + String(t.mechanism).slice(0, 145);
+      return "One method: the mechanism, the figure measured, the origin, the examples, and the law across four jurisdictions.";
+    }
+    if (path.indexOf("/companies/") === 0) {
+      var cid = path.replace(/^\/companies\//, "");
+      var c = findCompanyMeta(cid);
+      if (c && c.name) return c.name + " audit: " + (c.findings ? c.findings.length : 0) + " graded dark-pattern findings, regulatory status, and checkout reading.";
+      return "One company audit: its findings, each graded, and the reading.";
+    }
     return "The Quiet Layer studies the persuasion hidden in ordinary checkout screens.";
+  }
+
+  function updateRouteJsonLd(cleanPath) {
+    var existing = document.getElementById("qlRouteLd");
+    var base = "https://project-773ba.web.app";
+    var crumbs = null;
+    if (cleanPath.indexOf("/catalog/") === 0) {
+      var tid = cleanPath.replace(/^\/catalog\//, "");
+      var t = typeof byId === "function" && DB.tactics ? byId(tid) : null;
+      crumbs = [
+        { name: "Home", url: base + "/" },
+        { name: "Catalogue", url: base + "/catalog" },
+        { name: (t && t.name) ? t.name : tid, url: base + cleanPath }
+      ];
+    } else if (cleanPath.indexOf("/companies/") === 0) {
+      var cid = cleanPath.replace(/^\/companies\//, "");
+      var c = findCompanyMeta(cid);
+      crumbs = [
+        { name: "Home", url: base + "/" },
+        { name: "Companies", url: base + "/companies" },
+        { name: (c && c.name) ? c.name : cid, url: base + cleanPath }
+      ];
+    } else if (cleanPath.indexOf("/sim/") === 0) {
+      var isXray = /\/xray$/.test(cleanPath);
+      var sid = cleanPath.replace(/^\/sim\//, "").replace(/\/xray$/, "");
+      var s = findSimMeta(sid);
+      crumbs = [
+        { name: "Home", url: base + "/" },
+        { name: "Lab", url: base + "/lab" },
+        { name: ((s && s.nm) ? s.nm : sid) + (isXray ? " X-Ray" : ""), url: base + cleanPath }
+      ];
+    }
+    if (!crumbs) {
+      if (existing) existing.remove();
+      return;
+    }
+    var ld = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": crumbs.map(function (item, idx) {
+        return { "@type": "ListItem", "position": idx + 1, "name": item.name, "item": item.url };
+      })
+    };
+    if (!existing) {
+      existing = document.createElement("script");
+      existing.type = "application/ld+json";
+      existing.id = "qlRouteLd";
+      document.head.appendChild(existing);
+    }
+    existing.textContent = JSON.stringify(ld);
   }
 
   function setMetaTag(attr, name, content) {
@@ -5720,6 +5857,7 @@
       document.head.appendChild(canonical);
     }
     canonical.setAttribute("href", canonicalUrl);
+    updateRouteJsonLd(cleanPath);
   }
 
   function render(path) {

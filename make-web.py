@@ -40,6 +40,7 @@ ASSETS = [
     ("assets/site.css", "assets/site.css"),
     ("assets/app.js", "assets/app.js"),
     ("assets/firebase-config.js", "assets/firebase-config.js"),
+    ("assets/og-card.png", "assets/og-card.png"),
     ("simulator/simspec.js", "assets/simspec.js"),
     ("catalogue/tactics.json", "assets/catalogue/tactics.json"),
     ("catalogue/companies.json", "assets/catalogue/companies.json"),
@@ -238,6 +239,15 @@ def write_seo_files():
             cid = c.get("id")
             if cid:
                 urls.append((f"/companies/{cid}", "0.7"))
+
+    app_js_path = os.path.join(HERE, "assets", "app.js")
+    if os.path.exists(app_js_path):
+        with open(app_js_path, "r", encoding="utf-8") as f:
+            app_txt = f.read()
+        m_sims = re.search(r"var SIMS = \[(.*?)\];", app_txt, re.S)
+        if m_sims:
+            for sid in re.findall(r'\{\s*id:\s*"([^"]+)"', m_sims.group(1)):
+                urls.append((f"/sim/{sid}", "0.7"))
 
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
