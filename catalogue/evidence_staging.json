@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-12-08T05:15:30.635317+00:00",
+  "count": 5,
+  "errors": [
+    "CFPB: The read operation timed out"
+  ],
+  "items": [
+    {
+      "source_type": "academic",
+      "source": "arXiv",
+      "year": 2026,
+      "title": "Do Vowels Last Longer in Older Speakers? A Cross-Sectional Study Across Languages",
+      "finding": "Prior studies on age group differences in speech timing come from small-scale analysis of individual languages, leaving it unclear whether the same patterns appear across languages. Public multilingual speech collections make broader comparisons possible. To examine this question more broadly, we analyze speech from...",
+      "url": "http://arxiv.org/abs/2612.10371v1",
+      "grade": "audit"
+    },
+    {
+      "source_type": "academic",
+      "source": "arXiv",
+      "year": 2026,
+      "title": "Arbitrary Spectral Synthesis with Neural-Network-Controlled Photonic Integrated Circuits: A Numerical Study",
+      "finding": "We numerically investigate arbitrary spectral processing with programmable photonic integrated circuits, focusing on the highly degenerate inverse problem of finding modulator settings that reproduce a desired response. We simulate six circuit architectures over 1540-1560 nm, using 1,024 target spectra in the style...",
+      "url": "http://arxiv.org/abs/2612.10367v1",
+      "grade": "audit"
+    },
+    {
+      "source_type": "academic",
+      "source": "arXiv",
+      "year": 2026,
+      "title": "Aligning LLMs with Strategic Human Feedback: Truthful Aggregation without Monetary Incentives",
+      "finding": "To better serve users' demands, it is crucial to tightly align LLM-generated content with user preferences. Modern LLM systems (e.g., ChatGPT and Gemini) crowdsource preference feedback from massive users through unpaid channels, where hundreds of strategic votes suffice to shift model rankings. Existing works rely...",
+      "url": "http://arxiv.org/abs/2612.10364v1",
+      "grade": "audit"
+    },
+    {
+      "source_type": "academic",
+      "source": "arXiv",
+      "year": 2026,
+      "title": "GRGreP: Pruning Gene Modification Strategies for Growth-Coupled Production via Tseitin Transformation and Rank-Guided Greedy Search",
+      "finding": "Growth-coupled production (GCP) linking cellular growth to target synthesis is able to enhance strain stability and productivity. Constraint-based computational methods can identify gene deletions for GCP, but often yield large intervention sets that increase experimental cost and complexity. While existing tools ca...",
+      "url": "http://arxiv.org/abs/2612.10363v1",
+      "grade": "audit"
+    },
+    {
+      "source_type": "academic",
+      "source": "arXiv",
+      "year": 2026,
+      "title": "CARIO: Coding Agents for Long-Horizon Mobile Manipulation",
+      "finding": "Coding agents built on multimodal large models pursue a goal over many turns by inspecting state, calling tools, and writing programs. Robot systems that use such agents usually add extra structure around them, such as staged workflows, skill libraries, or separate agents that build tools, and it remains unclear how...",
+      "url": "http://arxiv.org/abs/2612.10357v1",
+      "grade": "audit"
+    }
+  ]
+}

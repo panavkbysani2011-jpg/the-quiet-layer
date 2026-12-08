@@ -569,20 +569,28 @@ def build_companies(d, c):
 
             if co.get("perspectives"):
                 p = co["perspectives"]
-                s_pers = p.get("seller", "") if isinstance(p.get("seller"), str) else p.get("seller", {}).get("rationale", "")
-                b_pers = p.get("buyer", "") if isinstance(p.get("buyer"), str) else p.get("buyer", {}).get("experience", "")
-                a_pers = p.get("author", "") if isinstance(p.get("author"), str) else p.get("author", {}).get("synthesis", "")
-                o.append("<div class='perspectives'>"
-                         "<div class='phead'>Three perspectives on this commercial stack</div>"
-                         "<div class='band seller'>"
-                         "<div class='btitle seller'>Seller commercial rationale</div>"
-                         "<p>" + s_pers + "</p></div>"
-                         "<div class='band buyer'>"
-                         "<div class='btitle buyer'>Buyer choice architecture</div>"
-                         "<p>" + b_pers + "</p></div>"
-                         "<div class='band author'>"
-                         "<div class='btitle author'>Author synthesis</div>"
-                         "<p>" + a_pers + "</p></div></div>")
+                is_legacy = all(k in ("seller", "buyer", "author") for k in p.keys())
+                legacy_meta = {
+                    "seller": ("seller", "Seller commercial rationale"),
+                    "buyer": ("buyer", "Buyer choice architecture"),
+                    "author": ("author", "Author synthesis"),
+                }
+                cycle_cls = ["seller", "buyer", "author"]
+                bands = []
+                for idx, (k, val) in enumerate(p.items()):
+                    cls, title = legacy_meta.get(k, (cycle_cls[idx % 3], k))
+                    if isinstance(val, str):
+                        main_txt, det_txt = val, ""
+                    else:
+                        main_txt = val.get("summary") or val.get("rationale") or val.get("experience") or val.get("synthesis") or ""
+                        det_txt = val.get("detail") or val.get("tradeoffs") or val.get("cognitive_effect") or ""
+                    band_html = "<div class='band " + cls + "'><div class='btitle " + cls + "'>" + title + "</div><p>" + main_txt + "</p>"
+                    if det_txt:
+                        band_html += "<p class='tradeoff'>" + det_txt + "</p>"
+                    band_html += "</div>"
+                    bands.append(band_html)
+                phead = "Three perspectives on this commercial stack" if is_legacy else "Perspectives on this commercial stack"
+                o.append("<div class='perspectives'><div class='phead'>" + phead + "</div>" + "".join(bands) + "</div>")
             o.append("</article>")
 
     o.append("<footer>Generated from companies.json and tactics.json. Findings graded "

@@ -3147,20 +3147,32 @@
       + "<div style='border:1px solid var(--rule);border-radius:4px;background:var(--raised);padding:4px 16px'>" + frows + "</div>"
       + "<h2 style='margin:40px 0 8px'>The reading</h2>"
       + "<p style='background:var(--raised);padding:18px;border-left:2px solid var(--head);border-radius:4px;color:var(--ink);font-size:15px;max-width:66ch'>" + esc(c.reading) + "</p>"
-      + (c.perspectives ? (
-        "<h2 style='margin:40px 0 8px'>Perspectives on this commercial stack</h2>"
-        + "<div style='display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px'>"
-        + "<div class='card' style='border-left:3px solid var(--cool);padding:14px'>"
-        + "<div class='top'><span class='grp' style='color:var(--cool)'>Seller commercial rationale</span></div>"
-        + "<p style='margin:6px 0 0;font-size:14px'>" + esc(typeof c.perspectives.seller === "string" ? c.perspectives.seller : (c.perspectives.seller && c.perspectives.seller.rationale) || "") + "</p></div>"
-        + "<div class='card' style='border-left:3px solid var(--amber);padding:14px'>"
-        + "<div class='top'><span class='grp' style='color:var(--amber)'>Buyer choice architecture</span></div>"
-        + "<p style='margin:6px 0 0;font-size:14px'>" + esc(typeof c.perspectives.buyer === "string" ? c.perspectives.buyer : (c.perspectives.buyer && c.perspectives.buyer.experience) || "") + "</p></div>"
-        + "<div class='card' style='border-left:3px solid var(--hot);padding:14px'>"
-        + "<div class='top'><span class='grp' style='color:var(--hot)'>Author synthesis</span></div>"
-        + "<p style='margin:6px 0 0;font-size:14px'>" + esc(typeof c.perspectives.author === "string" ? c.perspectives.author : (c.perspectives.author && c.perspectives.author.synthesis) || "") + "</p></div>"
-        + "</div>"
-      ) : "")
+      + (c.perspectives && Object.keys(c.perspectives).length > 0 ? (function () {
+        var pKeys = Object.keys(c.perspectives);
+        var isLegacy = pKeys.every(function (k) { return k === "seller" || k === "buyer" || k === "author"; });
+        var legacyMeta = {
+          seller: { label: "Seller commercial rationale", color: "var(--cool)" },
+          buyer: { label: "Buyer choice architecture", color: "var(--amber)" },
+          author: { label: "Author synthesis", color: "var(--hot)" }
+        };
+        var pColors = ["var(--cool)", "var(--amber)", "var(--hot)", "#8b5cf6"];
+        return "<h2 style='margin:40px 0 8px'>Perspectives on this commercial stack</h2>"
+          + "<div style='display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px'>"
+          + pKeys.map(function (k, idx) {
+            var val = c.perspectives[k] || {};
+            var meta = legacyMeta[k];
+            var color = meta ? meta.color : pColors[idx % pColors.length];
+            var label = meta ? meta.label : esc(k);
+            var mainText = typeof val === "string" ? val : (val.summary || val.rationale || val.experience || val.synthesis || "");
+            var detailText = typeof val === "string" ? "" : (val.detail || val.tradeoffs || val.cognitive_effect || "");
+            return "<div class='card' style='border-left:3px solid " + color + ";padding:14px'>"
+              + "<div class='top'><span class='grp' style='color:" + color + "'>" + label + "</span></div>"
+              + "<p style='margin:6px 0 0;font-size:14px'>" + esc(mainText) + "</p>"
+              + (detailText ? "<p class='muted' style='margin:4px 0 0;font-size:12.5px'>" + esc(detailText) + "</p>" : "")
+              + "</div>";
+          }).join("")
+          + "</div>";
+      })() : "")
       + "<div class='card' style='position:relative;max-width:280px;margin-top:22px'>"
       + "<div class='top'><span class='grp'>Company badge, earned</span></div>"
       + "<div class='nm serif'>" + esc(c.name) + "</div>"
