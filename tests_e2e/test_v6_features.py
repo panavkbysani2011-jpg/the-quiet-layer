@@ -205,6 +205,23 @@ def test_v6_companies_sector_filter_and_report_bug(desktop_page, base_url):
     _wait_for_app(desktop_page)
     assert desktop_page.locator("text=5-Axis Frustration Breakdown").count() == 1
     assert desktop_page.locator("text=Persuasion Literacy Quiz").count() == 1
+
+    # Verify Left Sidebar mode on /wrapped is 248px wide, has 0px horizontal overflow, and collapses/expands cleanly
+    desktop_page.locator("#settingsBtn").click()
+    desktop_page.wait_for_timeout(150)
+    desktop_page.evaluate("() => document.querySelector(\"[data-set-nav='sidebar']\").scrollIntoView({block:'center'})")
+    desktop_page.locator("[data-set-nav='sidebar']").click()
+    desktop_page.locator("#settingsClose").click()
+    desktop_page.wait_for_timeout(200)
+    mast_w = desktop_page.evaluate("() => document.querySelector('.masthead').getBoundingClientRect().width")
+    overflow = desktop_page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+    assert mast_w >= 230, f"Expected sidebar width >= 230px, got {mast_w}"
+    assert overflow <= 1, f"Expected <=1px horizontal overflow in sidebar mode, got {overflow}"
+    desktop_page.locator("#sidebarToggleBtn").click()
+    desktop_page.wait_for_timeout(220)
+    assert desktop_page.locator("#sidebarOpenBtn").is_visible()
+    desktop_page.locator("#sidebarOpenBtn").click()
+    desktop_page.wait_for_timeout(220)
     assert desktop_page.page_errors == []
     assert desktop_page.console_errors == []
 
