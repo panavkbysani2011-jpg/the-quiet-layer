@@ -5687,9 +5687,39 @@
     return "The Quiet Layer studies the persuasion hidden in ordinary checkout screens.";
   }
 
+  function setMetaTag(attr, name, content) {
+    var selector = "meta[" + attr + '="' + name + '"]';
+    var el = document.querySelector(selector);
+    if (!el) {
+      el = document.createElement("meta");
+      el.setAttribute(attr, name);
+      document.head.appendChild(el);
+    }
+    el.setAttribute("content", content);
+  }
+
   function setMeta() {
-    var m = document.querySelector('meta[name="description"]');
-    if (m) m.setAttribute("content", descFor(location.pathname.replace(/#.*$/, "")));
+    var cleanPath = location.pathname.replace(/[#?].*$/, "") || "/";
+    var canonicalUrl = "https://project-773ba.web.app" + (cleanPath === "/" ? "/" : cleanPath);
+    var pageDesc = descFor(cleanPath);
+    var pageTitle = document.title;
+    var noindex = (cleanPath === "/admin" || cleanPath === "/study" || cleanPath === "/login" || cleanPath === "/withdrawal");
+
+    setMetaTag("name", "description", pageDesc);
+    setMetaTag("name", "robots", noindex ? "noindex, nofollow" : "index, follow");
+    setMetaTag("property", "og:title", pageTitle);
+    setMetaTag("property", "og:description", pageDesc);
+    setMetaTag("property", "og:url", canonicalUrl);
+    setMetaTag("name", "twitter:title", pageTitle);
+    setMetaTag("name", "twitter:description", pageDesc);
+
+    var canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute("href", canonicalUrl);
   }
 
   function render(path) {

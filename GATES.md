@@ -6,7 +6,7 @@ Scope: Complete optical layout, design system, adaptive telemetry/planner engine
 
 - [x] G1: Build web bundle and pass catalogue structural cross-checker (143 tactics, 75 companies, 0 structural failures)
   CHECK: D:\AppData\Programs\Python\Python313\python.exe make-web.py
-  EXPECT: wrote D:\Personal Project\PP\workspace-01a17641-5e43-7c77-b5c7-a99ec71f1ba0\web with 14 top level entries
+  EXPECT: wrote D:\Personal Project\PP\workspace-01a17641-5e43-7c77-b5c7-a99ec71f1ba0\web with 16 top level entries
   EVIDENCE: automatic-evidence=v1; definition-sha256=8122ddc41061e234f1b26f1f81c2f84f31e35a39940a521dc77c8bebf1afa7d8; exit=0; EXPECT=matched; output-sha256=c32c5d8c91ad6a01ca4d402745b8f2d7a247c51b89251e08b2bbd94c3d9d4d97; output-bytes=957; shell=C:\WINDOWS\system32\cmd.exe; cwd=D:\Personal Project\PP\workspace-01a17641-5e43-7c77-b5c7-a99ec71f1ba0; path=a22ccaf9d3dc/48 entries
 
 - [x] G2: Pass W5 security and static structure gate (T59, T60, T60b, T58b, T26, T65, T23, T53)

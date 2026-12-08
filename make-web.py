@@ -179,8 +179,78 @@ def main():
     # the hosting configs, generated from the source of truth.
     write_vercel()
     write_firebase()
+    write_seo_files()
 
     print("wrote", WEB, "with", len(os.listdir(WEB)), "top level entries")
+
+
+def write_seo_files():
+    """Generate robots.txt and sitemap.xml for the deployed public routes."""
+    from xml.sax.saxutils import escape
+
+    base = "https://project-773ba.web.app"
+    robots = "\n".join([
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /admin",
+        "Disallow: /study",
+        "Disallow: /login",
+        "Disallow: /withdrawal",
+        "",
+        f"Sitemap: {base}/sitemap.xml",
+        "",
+    ])
+    with open(os.path.join(WEB, "robots.txt"), "w", encoding="utf-8") as f:
+        f.write(robots)
+
+    core_routes = [
+        ("/", "1.0"),
+        ("/lab", "0.9"),
+        ("/catalog", "0.9"),
+        ("/companies", "0.9"),
+        ("/spot", "0.8"),
+        ("/quiz", "0.8"),
+        ("/insights", "0.8"),
+        ("/research", "0.8"),
+        ("/scorecard", "0.7"),
+        ("/wrapped", "0.7"),
+        ("/badges", "0.6"),
+        ("/ethics", "0.6"),
+        ("/privacy", "0.5"),
+        ("/cookies", "0.5"),
+    ]
+    urls = list(core_routes)
+
+    tactics_path = os.path.join(HERE, "catalogue", "tactics.json")
+    if os.path.exists(tactics_path):
+        with open(tactics_path, "r", encoding="utf-8") as f:
+            tactics = json.load(f).get("tactics", [])
+        for t in tactics:
+            tid = t.get("id")
+            if tid:
+                urls.append((f"/catalog/{tid}", "0.7"))
+
+    companies_path = os.path.join(HERE, "catalogue", "companies.json")
+    if os.path.exists(companies_path):
+        with open(companies_path, "r", encoding="utf-8") as f:
+            comps = json.load(f).get("companies", [])
+        for c in comps:
+            cid = c.get("id")
+            if cid:
+                urls.append((f"/companies/{cid}", "0.7"))
+
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for path, prio in urls:
+        loc = escape(base + path)
+        lines.append(f"  <url><loc>{loc}</loc><priority>{prio}</priority></url>")
+    lines.append("</urlset>")
+
+    with open(os.path.join(WEB, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    print("seo files ok:", len(urls), "sitemap urls")
 
 
 def write_vercel():
