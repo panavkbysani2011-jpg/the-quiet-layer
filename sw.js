@@ -3,10 +3,10 @@
    JSON is cache first, the sims are network first with a cache fall
    back. Nothing in here writes data. */
 
-var CACHE = "quietlayer-v15";
+var CACHE = "quietlayer-v16";
 var SHELL = [
   "/", "/index.html",
-  "/assets/site.css?v=15", "/assets/simspec.js?v=15", "/assets/app.js?v=15",
+  "/assets/site.css?v=16", "/assets/simspec.js?v=16", "/assets/app.js?v=16",
   "/icon.svg", "/manifest.webmanifest"
 ];
 

@@ -215,8 +215,12 @@ def test_v6_companies_sector_filter_and_report_bug(desktop_page, base_url):
     desktop_page.wait_for_timeout(200)
     mast_w = desktop_page.evaluate("() => document.querySelector('.masthead').getBoundingClientRect().width")
     overflow = desktop_page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+    tools_overlap = desktop_page.evaluate(
+        "() => { const rs = Array.from(document.querySelectorAll('.header-tools .toggle')).map(e => e.getBoundingClientRect()); return rs.some((a, i) => rs.some((b, j) => i < j && !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top))); }"
+    )
     assert mast_w >= 230, f"Expected sidebar width >= 230px, got {mast_w}"
     assert overflow <= 1, f"Expected <=1px horizontal overflow in sidebar mode, got {overflow}"
+    assert not tools_overlap, "Expected zero overlap between .header-tools icons in sidebar mode"
     desktop_page.locator("#sidebarToggleBtn").click()
     desktop_page.wait_for_timeout(220)
     assert desktop_page.locator("#sidebarOpenBtn").is_visible()

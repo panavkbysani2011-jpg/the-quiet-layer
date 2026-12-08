@@ -6600,8 +6600,17 @@
   });
 
   if ("serviceWorker" in navigator) {
+    var _hadController = !!navigator.serviceWorker.controller;
+    var _swReloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!_hadController || _swReloading) return;
+      _swReloading = true;
+      window.location.reload();
+    });
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("/sw.js").catch(function () {});
+      navigator.serviceWorker.register("/sw.js").then(function (reg) {
+        if (reg && reg.update) reg.update().catch(function () {});
+      }).catch(function () {});
     });
   }
 
