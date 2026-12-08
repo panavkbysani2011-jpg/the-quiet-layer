@@ -95,7 +95,7 @@
     }
   }
   function chartAnimOption() {
-    var reduced = currentMotion() === "reduced" ||
+    var reduced = currentMotion() === "reduced" || currentChartAnim() === "off" ||
       (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     return reduced ? false : undefined;
   }
@@ -234,7 +234,10 @@
     var a = ["coral", "teal", "indigo", "amber", "mono"].indexOf(accent) >= 0 ? accent : "coral";
     document.documentElement.setAttribute("data-accent", a);
     try { localStorage.setItem("pp_accent", a); } catch (e) {}
-    if (!silent) broadcastPref("pp_accent", a);
+    if (!silent) {
+      broadcastPref("pp_accent", a);
+      reRenderActiveCharts();
+    }
   }
   applyAccent(currentAccent(), true);
 
@@ -402,6 +405,49 @@
     if (!silent) broadcastPref("pp_corner_px", String(v));
   }
   applyCornerPx(currentCornerPx(), true);
+
+  function currentNavIcons() {
+    try { return localStorage.getItem("pp_nav_icons") === "compact" ? "compact" : "labels"; } catch (e) { return "labels"; }
+  }
+  function applyNavIcons(m, silent) {
+    var v = m === "compact" ? "compact" : "labels";
+    document.documentElement.setAttribute("data-nav-icons", v);
+    try { localStorage.setItem("pp_nav_icons", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_nav_icons", v);
+  }
+  applyNavIcons(currentNavIcons(), true);
+
+  function currentChartAnim() {
+    try { return localStorage.getItem("pp_chart_anim") === "off" ? "off" : "on"; } catch (e) { return "on"; }
+  }
+  function applyChartAnim(m, silent) {
+    var v = m === "off" ? "off" : "on";
+    try { localStorage.setItem("pp_chart_anim", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_chart_anim", v);
+  }
+
+  function currentNumStyle() {
+    try { return localStorage.getItem("pp_num_style") === "proportional" ? "proportional" : "tabular"; } catch (e) { return "tabular"; }
+  }
+  function applyNumStyle(m, silent) {
+    var v = m === "proportional" ? "proportional" : "tabular";
+    document.documentElement.setAttribute("data-num", v);
+    try { localStorage.setItem("pp_num_style", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_num_style", v);
+  }
+  applyNumStyle(currentNumStyle(), true);
+
+  function currentStartRoute() {
+    try {
+      var r = localStorage.getItem("pp_start_route") || "/";
+      return ["/", "/lab", "/catalog", "/wrapped"].indexOf(r) >= 0 ? r : "/";
+    } catch (e) { return "/"; }
+  }
+  function applyStartRoute(r, silent) {
+    var v = ["/", "/lab", "/catalog", "/wrapped"].indexOf(r) >= 0 ? r : "/";
+    try { localStorage.setItem("pp_start_route", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_start_route", v);
+  }
 
   function currentDensity() {
     try { return localStorage.getItem("pp_density") === "compact" ? "compact" : "comfortable"; } catch (e) { return "comfortable"; }
@@ -615,6 +661,10 @@
 
   function loadDB() {
     if (DB.ready) return DB.ready;
+    var appEl = document.getElementById("app");
+    if (appEl && !appEl.innerHTML.trim()) {
+      appEl.innerHTML = "<div class='ql-skeleton' aria-hidden='true'><div class='ql-skel-bar w40'></div><div class='ql-skel-bar w75'></div><div class='ql-skel-bar h120'></div></div>";
+    }
     DB.ready = Promise.all([
       fetch("/assets/catalogue/tactics.json").then(function (r) { return r.json(); }),
       fetch("/assets/catalogue/companies.json").then(function (r) { return r.json(); })
@@ -1045,6 +1095,7 @@
       + "<a href='/lab'" + (opts.active === "/lab" ? " class='on'" : "") + ">" + iconLab + "<span>Lab</span></a>"
       + "<a href='/catalog'" + (opts.active === "/catalog" ? " class='on'" : "") + ">" + iconCatalog + "<span>Catalogue</span></a>"
       + "<a href='/companies'" + (opts.active === "/companies" ? " class='on'" : "") + ">" + iconCompanies + "<span>Companies</span></a>"
+      + "<span class='nav-sep'>Analyse</span>"
       + "<a href='/insights'" + (opts.active === "/insights" ? " class='on'" : "") + ">" + iconInsights + "<span>Insights</span></a>"
       + "<a href='/wrapped'" + (opts.active === "/wrapped" ? " class='on'" : "") + ">" + iconWrapped + "<span>Wrapped</span></a>"
       + "<a href='/research'" + (opts.active === "/research" ? " class='on'" : "") + ">" + iconResearch + "<span>Research</span></a>"
@@ -1086,6 +1137,7 @@
       + "<div class='settings-head'><h2 id='settingsTitle'>Settings</h2>"
       + "<button type='button' class='settings-close' id='settingsClose' aria-label='Close settings'>&times;</button></div>"
       + "<input type='search' id='settingsSearchInput' class='settings-search-input' placeholder='Search settings...' aria-label='Search settings'>"
+      + "<div id='settingsSearchEmpty' hidden style='padding:18px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);text-align:center;margin-bottom:14px'><p class='muted' style='margin:0 0 10px'>No matching settings found.</p><button class='settings-action' id='settingsSearchClearBtn' type='button'>Clear search</button></div>"
       + "<div class='settings-welcome'>"
       + "<div class='settings-welcome-meta'>"
       + "<div class='settings-welcome-badge'>" + (acc.displayName ? esc(acc.displayName.slice(0, 2).toUpperCase()) : "QL") + "</div>"
@@ -1097,9 +1149,9 @@
       + "<div class='settings-section' data-setting-sec='design surface accent'>"
       + "<div class='settings-sec-title'>Design Language &amp; Surface</div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Design language</strong><small>Obsidian Studio cards or Editorial classic paper</small></div>"
-      + "<div class='seg-group' role='group' aria-label='Design language'>"
-      + "<button class='seg-btn" + (curDes === "studio" ? " on" : "") + "' data-set-design='studio' type='button' aria-pressed='" + (curDes === "studio") + "'>Obsidian Studio</button>"
-      + "<button class='seg-btn" + (curDes === "editorial" ? " on" : "") + "' data-set-design='editorial' type='button' aria-pressed='" + (curDes === "editorial") + "'>Editorial</button>"
+      + "<div class='design-mini-grid' role='group' aria-label='Design language'>"
+      + "<button class='design-mini-card" + (curDes === "editorial" ? " on" : "") + "' data-set-design='editorial' type='button' aria-pressed='" + (curDes === "editorial") + "'><span>Editorial</span><span class='design-mini-preview editorial'><span class='design-mini-bar short'></span><span class='design-mini-bar'></span></span></button>"
+      + "<button class='design-mini-card" + (curDes === "studio" ? " on" : "") + "' data-set-design='studio' type='button' aria-pressed='" + (curDes === "studio") + "'><span>Obsidian Studio</span><span class='design-mini-preview studio'><span class='design-mini-bar short'></span><span class='design-mini-bar'></span></span></button>"
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Surface preset</strong><small>Paper or dark palette across tabs</small></div>"
       + "<div class='seg-group' role='group' aria-label='Surface preset'>" + surfaceBtns + "</div></div>"
@@ -1107,14 +1159,22 @@
       + "<div class='accent-group' role='group' aria-label='Accent colour'>" + accentBtns + "</div></div>"
       + "</div>"
       + "<div class='settings-section' data-setting-sec='customize rounding corners layout sidebar density'>"
-      + "<div class='settings-sec-title'>Customize Layout &amp; Rounding</div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or collapsible left sidebar</small></div>"
+      + "<div style='display:flex;justify-content:space-between;align-items:center'><div class='settings-sec-title' style='margin-bottom:0'>Customize Layout &amp; Rounding</div>"
+      + "<button class='settings-action' id='resetLayoutSecBtn' type='button' title='Reset layout section' style='padding:3px 9px;font-size:12px'>&#8634; Reset</button></div>"
+      + "<div class='settings-row' style='margin-top:8px'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or collapsible left sidebar</small></div>"
       + "<div class='seg-group' role='group' aria-label='Navigation layout'>"
       + "<button class='seg-btn" + (curN === "top" ? " on" : "") + "' data-set-nav='top' type='button' aria-pressed='" + (curN === "top") + "'>Top Bar</button>"
       + "<button class='seg-btn" + (curN === "sidebar" ? " on" : "") + "' data-set-nav='sidebar' type='button' aria-pressed='" + (curN === "sidebar") + "'>Left Sidebar</button>"
       + "</div></div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Card rounding</strong><small>Adjust corner radius across cards and panels</small></div>"
-      + "<span class='mono' id='cornerRoundingVal' style='font-size:13px;font-weight:600;color:var(--head)'>" + curCorner + "px</span>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Nav label style</strong><small>Full labels or compact icons on desktop</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Nav label style'>"
+      + "<button class='seg-btn" + (currentNavIcons() === "labels" ? " on" : "") + "' data-set-navicons='labels' type='button' aria-pressed='" + (currentNavIcons() === "labels") + "'>Labels</button>"
+      + "<button class='seg-btn" + (currentNavIcons() === "compact" ? " on" : "") + "' data-set-navicons='compact' type='button' aria-pressed='" + (currentNavIcons() === "compact") + "'>Compact</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Card rounding</strong><small>Live corner curvature across cards</small></div>"
+      + "<div style='display:flex;align-items:center;gap:10px'>"
+      + "<svg id='cornerRoundingArc' width='34' height='34' viewBox='0 0 34 34' aria-hidden='true'><rect x='4' y='4' width='26' height='26' rx='" + Math.min(13, Math.round(curCorner / 2)) + "' fill='none' stroke='var(--accent)' stroke-width='2.2'/></svg>"
+      + "<span class='mono' id='cornerRoundingVal' style='font-size:13px;font-weight:600;color:var(--head)'>" + curCorner + "px</span></div>"
       + "<div class='rounding-slider-wrap'>"
       + "<input type='range' id='cornerRoundingSlider' min='0' max='24' value='" + curCorner + "' style='width:100%;accent-color:var(--accent)'>"
       + "<div class='rounding-slider-labels'><span>square</span><span>more rounded</span></div>"
@@ -1140,10 +1200,11 @@
       + "<button class='seg-btn" + (labAutoOn ? " on" : "") + "' id='labAutoCollapseBtn' type='button' aria-pressed='" + labAutoOn + "'>" + (labAutoOn ? "On" : "Off") + "</button></div>"
       + "</div>"
       + "<div class='settings-section' data-setting-sec='font typography scale line height'>"
-      + "<div class='settings-sec-title'>Font Customizer</div>"
-      + "<div class='settings-preview-card'>"
+      + "<div style='display:flex;justify-content:space-between;align-items:center'><div class='settings-sec-title' style='margin-bottom:0'>Font Customizer</div>"
+      + "<button class='settings-action' id='resetFontSecBtn' type='button' title='Reset font section' style='padding:3px 9px;font-size:12px'>&#8634; Reset</button></div>"
+      + "<div class='settings-preview-card' style='margin-top:10px'>"
       + "<div class='settings-preview-aa'>Aa</div>"
-      + "<div style='flex:1'><strong style='font-size:13.5px;color:var(--head);display:block'>Typeface pairing</strong><small class='muted' style='font-size:13px'>Live preview updates across headings and body text</small></div>"
+      + "<div style='flex:1'><strong style='font-size:13.5px;color:var(--head);display:block'>Typeface &amp; number specimen</strong><small class='muted' style='font-size:13px'>How spending is engineered, 0123456789</small></div>"
       + "</div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Font pairing</strong><small>Display, body, and monospace faces</small></div>"
       + "<div class='seg-group' role='group' aria-label='Font pairing'>"
@@ -1172,6 +1233,20 @@
       + "</div>"
       + "<div class='settings-section'>"
       + "<div class='settings-sec-title'>Accessibility &amp; Telemetry</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Numeric alignment</strong><small>Tabular figures prevent column jitter</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Numeric alignment'>"
+      + "<button class='seg-btn" + (currentNumStyle() === "tabular" ? " on" : "") + "' data-set-num='tabular' type='button' aria-pressed='" + (currentNumStyle() === "tabular") + "'>Tabular</button>"
+      + "<button class='seg-btn" + (currentNumStyle() === "proportional" ? " on" : "") + "' data-set-num='proportional' type='button' aria-pressed='" + (currentNumStyle() === "proportional") + "'>Proportional</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Animate charts</strong><small>Smooth data transitions on Insights and Wrapped</small></div>"
+      + "<button class='studio-switch" + (currentChartAnim() === "on" ? " on" : "") + "' id='chartAnimBtn' type='button' role='switch' aria-checked='" + (currentChartAnim() === "on") + "' aria-label='Animate charts'></button></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Default start page</strong><small>Preferred landing route when opening the app</small></div>"
+      + "<select id='startRouteSelect' aria-label='Default start page' style='padding:6px 10px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--bg);color:var(--head);font:inherit;font-size:13px'>"
+      + "<option value='/'" + (currentStartRoute() === "/" ? " selected" : "") + ">Home</option>"
+      + "<option value='/lab'" + (currentStartRoute() === "/lab" ? " selected" : "") + ">Lab</option>"
+      + "<option value='/catalog'" + (currentStartRoute() === "/catalog" ? " selected" : "") + ">Catalogue</option>"
+      + "<option value='/wrapped'" + (currentStartRoute() === "/wrapped" ? " selected" : "") + ">Wrapped</option>"
+      + "</select></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>High contrast</strong><small>Sharpen borders and text</small></div>"
       + "<button class='studio-switch" + (hc ? " on" : "") + "' id='hcBtn' type='button' role='switch' aria-checked='" + hc + "' aria-label='High contrast'></button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Reduced motion</strong><small>Minimize transitions</small></div>"
@@ -1200,6 +1275,11 @@
       + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#ef4444'></span>Pending sync queue</span><span class='mono muted'>" + stBreak.queueKb + " KB</span></div>"
       + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#6366f1'></span>Appearance &amp; settings</span><span class='mono muted'>" + stBreak.prefsKb + " KB</span></div>"
       + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Cut the junk</strong><small>Prune raw telemetry ticks or clear pending sync queue without losing scores</small></div>"
+      + "<div class='settings-btn-row'>"
+      + "<button class='settings-action' id='pruneRawTicksBtn' type='button'>Prune raw ticks</button>"
+      + "<button class='settings-action' id='cutSyncQueueBtn' type='button'>Clear sync queue</button>"
+      + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Export personal data</strong><small>Download local runs and reading progress</small></div>"
       + "<div class='settings-btn-row'>"
       + "<button class='settings-action' id='exportJsonBtn' type='button'>Export JSON</button>"
@@ -1223,6 +1303,8 @@
       + "<div class='settings-head'><h2 id='shortcutsTitle'>Keyboard shortcuts</h2>"
       + "<button type='button' class='settings-close' id='shortcutsClose' aria-label='Close keyboard shortcuts'>&times;</button></div>"
       + "<div class='shortcut-row'><span>Open command search</span><span class='kbd'>Ctrl+K</span></div>"
+      + "<div class='shortcut-row'><span>Open or close settings</span><span class='kbd'>Ctrl+,</span></div>"
+      + "<div class='shortcut-row'><span>Toggle light / dark theme</span><span class='kbd'>T</span></div>"
       + "<div class='shortcut-row'><span>Toggle this shortcuts sheet</span><span class='kbd'>?</span></div>"
       + "<div class='shortcut-row'><span>Toggle simulator fullscreen</span><span class='kbd'>F</span></div>"
       + "<div class='shortcut-row'><span>Collapse or expand Lab sidebar</span><span class='kbd'>[</span></div>"
@@ -1282,7 +1364,8 @@
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
     var sidebarOpenBtn = "<button class='sidebar-open-btn' id='sidebarOpenBtn' type='button' aria-label='Open sidebar' title='Open sidebar'>" + sidebarIconSvg + "<span>Open sidebar</span></button>";
-    return "<div class='" + cls + "'>" + mast + "<main id='main-content' tabindex='-1'>" + sidebarOpenBtn + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
+    var offlineBar = "<div class='ql-offline-bar' id='qlOfflineBar'" + (navigator.onLine === false ? "" : " hidden") + ">You are offline. Showing locally cached pages and runs.</div>";
+    return "<div class='" + cls + "'>" + offlineBar + mast + "<main id='main-content' tabindex='-1'>" + sidebarOpenBtn + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
   }
 
   /* ---- Offline-resilient sync queue (ql_sync_queue) ---- */
@@ -2579,7 +2662,10 @@
       }).join("")
       + "</div>";
     var statusChips = "<div class='mfilter'>"
+      + "<div class='search-inp-wrap'>"
+      + "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>"
       + "<input id='mSearch' type='search' placeholder='Search " + ts.length + " methods...' aria-label='Search methods'>"
+      + "</div>"
       + "<select id='mSort' aria-label='Sort methods'>"
       + "<option value='default'>Sort: Default</option>"
       + "<option value='newest'>Sort: Newest</option>"
@@ -2587,6 +2673,10 @@
       + "<option value='cited'>Sort: Most Cited</option>"
       + "<option value='restricted'>Sort: Most Restricted</option>"
       + "<option value='az'>Sort: A-Z</option>"
+      + "</select>"
+      + "<select id='mMobileLayerJump' aria-label='Jump to layer'>"
+      + "<option value=''>Jump to layer...</option>"
+      + LAYER_ORDER.map(function (l) { return "<option value='" + l + "'>" + esc(LAYERS[l]) + "</option>"; }).join("")
       + "</select>"
       + "<div class='chips' id='mStatusChips' style='margin:0'>"
       + "<button class='chip on' type='button' data-status='all'>All statuses</button>"
@@ -2936,6 +3026,9 @@
       + "<button type='button' class='action-pill" + (isSaved ? " on" : "") + "' data-watch-kind='tactics' data-watch-id='" + esc(t.id) + "' aria-pressed='" + isSaved + "'>"
       + (isSaved ? "Saved to Watchlist" : "Bookmark to Watchlist") + "</button>"
       + "<button type='button' class='action-pill' data-cite-text='" + esc(citeTxt) + "'>Copy citation</button>"
+      + "<select id='citeFormatSelect' aria-label='Citation format' style='padding:5px 9px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--bg);color:var(--head);font:inherit;font-size:12.5px'>"
+      + "<option value='plain'>Plain</option><option value='apa'>APA</option><option value='bibtex'>BibTeX</option>"
+      + "</select>"
       + "</div>";
     var html =
       breadcrumb
@@ -3133,6 +3226,16 @@
     if (copyBtn) {
       copyBtn.addEventListener("click", function () {
         copyText(location.href, "Company filter link copied");
+      });
+    }
+    var mobJump = document.getElementById("mMobileLayerJump");
+    if (mobJump) {
+      mobJump.addEventListener("change", function () {
+        if (!this.value) return;
+        activeLayer = this.value;
+        refresh(true);
+        var targetSec = grid.querySelector(".msec[data-layer='" + activeLayer + "']");
+        if (targetSec && targetSec.scrollIntoView) targetSec.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     }
     refresh(false);
@@ -4721,7 +4824,11 @@
       + renderSyncBadge()
       + "</div>"
       + "<h1 style='margin:4px 0 8px'>Your Quiet Wrapped</h1>"
-      + "<p class='lead' style='margin:0'>A zero-PII debrief of your checkout attention, trap detection, and estimated quiet cost across " + runs.length + " local session" + (runs.length === 1 ? "" : "s") + ".</p>"
+      + "<p class='lead' style='margin:0 0 14px'>A zero-PII debrief of your checkout attention, trap detection, and estimated quiet cost across " + runs.length + " local session" + (runs.length === 1 ? "" : "s") + ".</p>"
+      + "<div style='display:flex;gap:8px;flex-wrap:wrap'>"
+      + "<button type='button' class='settings-action' id='wrappedCopyMdBtn'>Copy Summary (Markdown)</button>"
+      + "<button type='button' class='settings-action' id='wrappedDownloadJsonBtn'>Download Wrapped JSON</button>"
+      + "</div>"
       + "</div>"
 
       + "<h2>1. Session &amp; Attention KPIs</h2>"
@@ -4756,9 +4863,10 @@
           + "<div class='frust-grid'>"
           + axes.map(function (ax) {
             var pct = Math.min(100, Math.round((ax.val / ax.max) * 100));
+            var lvlCls = ax.val === 0 ? "lvl-0" : (pct >= 60 ? "lvl-high" : "lvl-mid");
             return "<div class='frust-axis'>"
               + "<div class='frust-axis-top'><span style='color:var(--head);font-weight:600'>" + ax.lbl + "</span><span class='mono muted'>" + ax.val + "</span></div>"
-              + "<div class='frust-axis-bar'><div class='frust-axis-fill' style='width:" + pct + "%'></div></div>"
+              + "<div class='frust-axis-bar'><div class='frust-axis-fill " + lvlCls + "' style='width:" + pct + "%'></div></div>"
               + "</div>";
           }).join("")
           + "</div></div>";
@@ -5523,14 +5631,18 @@
         });
       }
     }
+    wireSeg("data-set-navicons", function (v) { applyNavIcons(v); });
+    wireSeg("data-set-num", function (v) { applyNumStyle(v); });
     wireSeg("data-set-design", function (v) {
       applyDesign(v);
       var defPx = v === "studio" ? 14 : 4;
       applyCornerPx(defPx);
       var rSl = document.getElementById("cornerRoundingSlider");
       var rVl = document.getElementById("cornerRoundingVal");
+      var rArc = document.querySelector("#cornerRoundingArc rect");
       if (rSl) rSl.value = String(defPx);
       if (rVl) rVl.textContent = defPx + "px";
+      if (rArc) rArc.setAttribute("rx", String(Math.min(13, Math.round(defPx / 2))));
     });
     wireSeg("data-set-surface", function (v) { applySurface(v); });
     wireSeg("data-set-accent", function (v) { applyAccent(v); });
@@ -5552,19 +5664,87 @@
       applySidebarState("open");
     });
     var setSearch = document.getElementById("settingsSearchInput");
-    if (setSearch) setSearch.addEventListener("input", function () {
+    var setSearchEmpty = document.getElementById("settingsSearchEmpty");
+    var setSearchClear = document.getElementById("settingsSearchClearBtn");
+    function filterSettingsSections() {
+      if (!setSearch) return;
       var q = (setSearch.value || "").trim().toLowerCase();
+      var shown = 0;
       document.querySelectorAll("#settingsModal .settings-section").forEach(function (sec) {
         var hay = ((sec.getAttribute("data-setting-sec") || "") + " " + (sec.textContent || "")).toLowerCase();
-        sec.style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+        var vis = !q || hay.indexOf(q) !== -1;
+        sec.style.display = vis ? "" : "none";
+        if (vis) shown++;
       });
+      if (setSearchEmpty) setSearchEmpty.hidden = shown > 0 || !q;
+    }
+    if (setSearch) setSearch.addEventListener("input", filterSettingsSections);
+    if (setSearchClear && setSearch) setSearchClear.addEventListener("click", function () {
+      setSearch.value = "";
+      filterSettingsSections();
+      setSearch.focus();
     });
     var rSlider = document.getElementById("cornerRoundingSlider");
     if (rSlider) rSlider.addEventListener("input", function () {
       var px = Number(rSlider.value || 0);
       applyCornerPx(px);
       var rVal = document.getElementById("cornerRoundingVal");
+      var rArc = document.querySelector("#cornerRoundingArc rect");
       if (rVal) rVal.textContent = px + "px";
+      if (rArc) rArc.setAttribute("rx", String(Math.min(13, Math.round(px / 2))));
+    });
+    var rstLayBtn = document.getElementById("resetLayoutSecBtn");
+    if (rstLayBtn) rstLayBtn.addEventListener("click", function () {
+      applyNav("top");
+      applyNavIcons("labels");
+      applyDensity("comfortable");
+      applyCardStyle("elevated");
+      applyLayoutWidth("balanced");
+      var px = currentDesign() === "studio" ? 14 : 4;
+      applyCornerPx(px);
+      syncSettingsButtons();
+      qlToast("Layout section reset", "cool");
+    });
+    var rstFontBtn = document.getElementById("resetFontSecBtn");
+    if (rstFontBtn) rstFontBtn.addEventListener("click", function () {
+      applyFont("sans");
+      applyLangMode("plain");
+      applyScale("default");
+      applyLineHeight("1.6");
+      applyNumStyle("tabular");
+      syncSettingsButtons();
+      qlToast("Font section reset", "cool");
+    });
+    var caBtn = document.getElementById("chartAnimBtn");
+    if (caBtn) caBtn.addEventListener("click", function () {
+      var next = currentChartAnim() === "on" ? "off" : "on";
+      applyChartAnim(next);
+      this.classList.toggle("on", next === "on");
+      this.setAttribute("aria-checked", next === "on" ? "true" : "false");
+    });
+    var srSel = document.getElementById("startRouteSelect");
+    if (srSel) srSel.addEventListener("change", function () {
+      applyStartRoute(this.value);
+      qlToast("Default start page updated", "cool");
+    });
+    var pruneTicksBtn = document.getElementById("pruneRawTicksBtn");
+    if (pruneTicksBtn) pruneTicksBtn.addEventListener("click", function () {
+      var arr = store("pp_sessions_v1");
+      var trimmed = arr.map(function (r) {
+        if (!r || typeof r !== "object") return r;
+        var copy = Object.assign({}, r);
+        delete copy.secondTicks;
+        return copy;
+      });
+      lsSet("pp_sessions_v1", trimmed);
+      qlToast("Pruned raw second-by-second ticks; scores kept", "cool");
+      render(clean);
+    });
+    var cutQueueBtn = document.getElementById("cutSyncQueueBtn");
+    if (cutQueueBtn) cutQueueBtn.addEventListener("click", function () {
+      try { localStorage.removeItem("ql_sync_queue"); } catch (e) {}
+      qlToast("Cleared pending sync queue", "cool");
+      render(clean);
     });
     var acBtn = document.getElementById("labAutoCollapseBtn");
     if (acBtn) acBtn.addEventListener("click", function () {
@@ -5743,6 +5923,51 @@
     var cBar = document.getElementById("clarifyBar");
     if (cBar && cDismiss) cDismiss.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
     if (cBar && cClose) cClose.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
+    if (clean.indexOf("/catalog/") === 0) {
+      var citeSel = document.getElementById("citeFormatSelect");
+      var citeBtn = document.querySelector("[data-cite-text]");
+      if (citeSel && citeBtn) {
+        var slug = clean.split("/")[2] || "";
+        var tObj = byId(slug);
+        citeSel.addEventListener("change", function () {
+          if (!tObj) return;
+          var url = "https://project-773ba.web.app/catalog/" + tObj.id;
+          var fmt = this.value;
+          var txt = "The Quiet Layer (2026). " + tObj.name + " [" + (LAYERS[tObj.layer] || tObj.layer) + "]. " + url;
+          if (fmt === "apa") txt = "Bysani, P. K. (2026). " + tObj.name + ". The Quiet Layer. " + url;
+          else if (fmt === "bibtex") txt = "@misc{ql_" + tObj.id.replace(/[^a-z0-9]/gi, "_") + ", title={" + tObj.name + "}, author={Bysani, Panav K}, year={2026}, url={" + url + "}}";
+          citeBtn.setAttribute("data-cite-text", txt);
+          qlToast("Citation format: " + fmt.toUpperCase());
+        });
+      }
+    }
+    if (clean === "/wrapped") {
+      var mdBtn = document.getElementById("wrappedCopyMdBtn");
+      var dlBtn = document.getElementById("wrappedDownloadJsonBtn");
+      if (mdBtn) mdBtn.addEventListener("click", function () {
+        var exp = visitorExposure();
+        var runs = exp.runs || [];
+        var md = "# Your Quiet Wrapped (Privacy-Safe Summary)\n"
+          + "- Sessions completed: " + runs.length + "\n"
+          + "- Distinct simulators: " + exp.distinctSims + "\n"
+          + "- Tactics spotted: " + exp.hits + " / " + exp.traps + " (" + (exp.detectionPct != null ? exp.detectionPct : 0) + "%)\n"
+          + "- Extra spend vs optimal: " + money(exp.overspend) + "\n";
+        copyText(md, "Wrapped Markdown copied");
+      });
+      if (dlBtn) dlBtn.addEventListener("click", function () {
+        var exp = visitorExposure();
+        downloadTextFile("quiet-wrapped.json", "application/json", JSON.stringify({
+          generatedAt: new Date().toISOString(),
+          distinctSims: exp.distinctSims,
+          runsCount: (exp.runs || []).length,
+          hits: exp.hits,
+          misses: exp.misses,
+          traps: exp.traps,
+          overspend: exp.overspend
+        }, null, 2));
+        qlToast("Wrapped JSON downloaded", "cool");
+      });
+    }
     if (clean === "/") { fillFacts(); wireHome(); }
     if (clean === "/onboarding") wireOnboarding();
     if (clean === "/lab") wireLab();
@@ -6007,26 +6232,25 @@
       }
       var ta = byId(a), tb = byId(b);
       if (!ta || !tb) return;
-      function tacCol(t) {
-        var lawRows = ["india", "eu", "uk", "us"].map(function (j) {
+      function citesFor(t) {
+        return (DB.companies && DB.companies.companies)
+          ? DB.companies.companies.filter(function (c) { return (c.findings || []).some(function (f) { return f && f.tactic === t.id; }); }).length
+          : 0;
+      }
+      function lawCell(t) {
+        return ["india", "eu", "uk", "us"].map(function (j) {
           var st = (t.law && t.law[j] && t.law[j].status) || "legal";
           return "<div><span class='mono' style='font-size:11.5px;text-transform:uppercase'>" + j + ":</span> " + esc(STATUS_WORD[st] || st) + "</div>";
         }).join("");
-        var citesN = (DB.companies && DB.companies.companies)
-          ? DB.companies.companies.filter(function (c) { return (c.findings || []).some(function (f) { return f && f.tactic === t.id; }); }).length
-          : 0;
-        return "<div style='border:1px solid var(--rule);border-radius:var(--corner);padding:14px;background:var(--bg)'>"
-          + "<div class='mono muted' style='font-size:11.5px;margin-bottom:4px'>" + esc(LAYERS[t.layer] || t.layer) + " &middot; " + esc(t.year) + "</div>"
-          + "<h3 style='margin:0 0 8px;font-size:17px'>" + esc(t.name) + "</h3>"
-          + "<p style='font-size:13.5px;margin:0 0 10px'>" + esc(t.how) + "</p>"
-          + "<div style='font-size:12.5px;margin-bottom:8px'><strong>Evidence:</strong> " + esc(tacticEvidenceLevel(t)) + "</div>"
-          + "<div style='font-size:12.5px;margin-bottom:8px'><strong>Cited by:</strong> " + citesN + " companies</div>"
-          + "<div style='font-size:12.5px'><strong>Jurisdictions:</strong>" + lawRows + "</div>"
-          + "<div style='margin-top:10px'><a href='/catalog/" + esc(t.id) + "'>Open full entry</a></div>"
-          + "</div>";
       }
-      tacBody.innerHTML = "<div class='cmp-selects' style='grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch'>"
-        + tacCol(ta) + tacCol(tb) + "</div>";
+      tacBody.innerHTML = "<div class='table-scroll'><table class='cmp-table'><tbody>"
+        + "<tr><th>Method</th><td><strong><a href='/catalog/" + esc(ta.id) + "'>" + esc(ta.name) + "</a></strong></td><td><strong><a href='/catalog/" + esc(tb.id) + "'>" + esc(tb.name) + "</a></strong></td></tr>"
+        + "<tr><th>Layer &amp; Year</th><td>" + esc(LAYERS[ta.layer] || ta.layer) + " (" + esc(ta.year) + ")</td><td>" + esc(LAYERS[tb.layer] || tb.layer) + " (" + esc(tb.year) + ")</td></tr>"
+        + "<tr><th>Mechanism</th><td>" + esc(ta.how) + "</td><td>" + esc(tb.how) + "</td></tr>"
+        + "<tr><th>Evidence</th><td>" + esc(tacticEvidenceLevel(ta)) + "</td><td>" + esc(tacticEvidenceLevel(tb)) + "</td></tr>"
+        + "<tr><th>Company Audits</th><td>" + citesFor(ta) + " companies</td><td>" + citesFor(tb) + " companies</td></tr>"
+        + "<tr><th>Jurisdictions</th><td>" + lawCell(ta) + "</td><td>" + lawCell(tb) + "</td></tr>"
+        + "</tbody></table></div>";
       tacModal.removeAttribute("hidden");
     }
 
@@ -6054,6 +6278,16 @@
     if (tacClose && tacModal) tacClose.addEventListener("click", function () { tacModal.setAttribute("hidden", ""); });
     if (tacModal) tacModal.addEventListener("click", function (e) { if (e.target === tacModal) tacModal.setAttribute("hidden", ""); });
 
+    var mobJump = document.getElementById("mMobileLayerJump");
+    if (mobJump) {
+      mobJump.addEventListener("change", function () {
+        if (!this.value) return;
+        activeLayer = this.value;
+        refresh(true);
+        var targetSec = grid.querySelector(".msec[data-layer='" + activeLayer + "']");
+        if (targetSec && targetSec.scrollIntoView) targetSec.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
     refresh(false);
   }
 
@@ -6098,6 +6332,16 @@
         });
       });
       out = out.concat(sHits.slice(0, term ? 8 : 4));
+      if (!term) {
+        var wCount = getWatchlist("tactics").length + getWatchlist("companies").length;
+        if (wCount > 0) out.unshift({ type: "Watchlist", title: "Your Watchlist (" + wCount + " saved)", sub: "Jump to bookmarked methods & audits in Wrapped", href: "/wrapped" });
+        var rec = lsGet("ql_recent_searches_v1", []);
+        if (Array.isArray(rec)) {
+          rec.slice(0, 3).forEach(function (qOld) {
+            if (qOld) out.unshift({ type: "Recent", title: qOld, sub: "Recent search query", href: "/catalog?q=" + encodeURIComponent(qOld) });
+          });
+        }
+      }
       return out;
     }
 
@@ -6149,6 +6393,13 @@
       if (e.target === modal) modal.setAttribute("hidden", "");
     });
     list.addEventListener("click", function () {
+      var qSave = (inp.value || "").trim();
+      if (qSave.length >= 2) {
+        var prev = lsGet("ql_recent_searches_v1", []);
+        if (!Array.isArray(prev)) prev = [];
+        prev = [qSave].concat(prev.filter(function (x) { return x !== qSave; })).slice(0, 5);
+        lsSet("ql_recent_searches_v1", prev);
+      }
       modal.setAttribute("hidden", "");
     });
     inp.addEventListener("input", function () {
@@ -6230,6 +6481,12 @@
   }
 
   window.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+      e.preventDefault();
+      var sb = document.getElementById("settingsBtn");
+      if (sb) sb.click();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === "k") {
       e.preventDefault();
       var cmd = document.getElementById("cmdSearchModal");
@@ -6276,6 +6533,9 @@
         if (sc.hasAttribute("hidden")) sc.removeAttribute("hidden");
         else sc.setAttribute("hidden", "");
       }
+    } else if (e.key === "t" || e.key === "T") {
+      e.preventDefault();
+      toggleTheme();
     } else if (e.key === "[" && location.pathname === "/lab") {
       var colB = document.getElementById("labCollapseBtn");
       if (colB) { e.preventDefault(); colB.click(); }
@@ -6289,6 +6549,15 @@
     var btt = document.getElementById("backToTopBtn");
     if (btt) btt.classList.toggle("show", window.scrollY > 360);
   }, { passive: true });
+  window.addEventListener("online", function () {
+    var ob = document.getElementById("qlOfflineBar");
+    if (ob) ob.setAttribute("hidden", "");
+    qlToast("Back online", "cool");
+  });
+  window.addEventListener("offline", function () {
+    var ob = document.getElementById("qlOfflineBar");
+    if (ob) ob.removeAttribute("hidden");
+  });
 
   window.addEventListener("message", function (e) {
     var d = e && e.data;

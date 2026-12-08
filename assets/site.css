@@ -4,6 +4,7 @@
    the tokens, not a filter. The chrome themes; the sim does not.
    ===================================================================== */
 
+html{scrollbar-gutter:stable}
 :root{
   color-scheme: light;
   /* light, the paper */
@@ -242,34 +243,47 @@ a.fig:hover{outline:1px solid var(--muted);outline-offset:-1px;transition:outlin
    toggle. Not a pill, not a sliding switch.
 ---------------------------------------------------------------- */
 .masthead{
-  display:flex;align-items:center;justify-content:space-between;gap:20px;
-  padding:20px var(--gutter);border-bottom:1px solid var(--rule);
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:18px var(--gutter);border-bottom:1px solid var(--rule);
   position:sticky;top:0;background:var(--bg);z-index:20;
 }
-.masthead .name{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--head);letter-spacing:-.01em;text-decoration:none}
-.masthead .name small{display:block;font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--muted);margin-top:2px}
+.masthead .name{font-family:var(--serif);font-size:23px;font-weight:700;color:var(--head);letter-spacing:-.01em;text-decoration:none;line-height:1.15}
+.masthead .name small{display:block;font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);margin-top:3px;max-width:22ch}
 nav.main{display:flex;align-items:center;gap:4px}
 nav.main a{
-  display:inline-flex;align-items:center;gap:6px;
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
   font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;
-  padding:8px 12px;border-radius:var(--corner);border:1px solid transparent;
+  padding:8px 11px;border-radius:var(--corner);border:1px solid transparent;
   transition:color .15s var(--ease-out),border-color .15s var(--ease-out),background-color .15s var(--ease-out);
 }
 nav.main a svg{width:15px;height:15px;flex-shrink:0;opacity:.75}
 nav.main a.on svg,nav.main a:hover svg{opacity:1}
 nav.main a:hover{color:var(--head)}
-nav.main a.on{color:var(--head);border-color:var(--rule);background:var(--raised)}
+nav.main a.on{color:var(--head);border-color:var(--rule);background:var(--raised);padding:8px 13px}
+nav.main .nav-sep{display:none}
+@media (min-width:961px) and (max-width:1180px){
+  nav.main{gap:2px}
+  nav.main a{padding:7px 8px;font-size:13.5px}
+  nav.main a.on{padding:7px 10px}
+}
+[data-nav="sidebar"] nav.main .nav-sep{
+  display:block;margin:8px 4px 4px;padding-top:8px;border-top:1px solid var(--rule);
+  font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+}
+[data-nav-icons="compact"] nav.main a span{display:none}
+[data-nav-icons="compact"] nav.main a{padding:8px 10px}
 .toggle{
-  width:38px;height:38px;border:1px solid var(--rule);border-radius:var(--corner);
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--corner);
   background:var(--raised);color:var(--head);cursor:pointer;display:grid;place-items:center;
   font-family:var(--mono);font-size:13px;font-weight:600;padding:0;text-decoration:none;
   transition:border-color .15s var(--ease-out),transform 100ms var(--ease-out);
 }
 .toggle:hover{border-color:var(--muted)}
 .toggle:active{transform:scale(0.97)}
-.toggle .avatar-img{width:24px;height:24px;border-radius:50%;object-fit:cover;display:block}
-a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.toggle .avatar-img{width:24px;height:24px;border-radius:var(--corner);object-fit:cover;display:block}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+[data-contrast="high"] a:focus-visible,[data-contrast="high"] button:focus-visible{outline-width:3px}
 
 @media (min-width:961px){
   [data-nav="sidebar"] .app{
@@ -295,9 +309,10 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
     padding-top:12px;border-top:1px solid var(--rule);width:100%;
   }
   [data-nav="sidebar"] .header-tools .toggle{width:100%;height:36px}
+  [data-nav="sidebar"] .masthead .name small{max-width:16ch}
   [data-nav="sidebar"] .app > main{grid-column:2;position:relative}
-  [data-nav="sidebar"] .app.wide > .side{grid-column:3;padding-right:24px}
-  [data-nav="sidebar"] .app > footer.foot{grid-column:2 / -1}
+  [data-nav="sidebar"] .app.wide > .side{grid-column:3;padding-right:24px;position:sticky;top:24px}
+  [data-nav="sidebar"] .app > footer.foot{grid-column:2 / -1;padding-left:var(--gutter);padding-right:var(--gutter)}
 
   [data-nav="sidebar"][data-sidebar="collapsed"] .app{
     grid-template-columns:0 minmax(0,1fr);
@@ -379,7 +394,8 @@ aside.side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto
 
 /* the mobile collapsing section list */
 @media (max-width:960px){
-  :root{--gutter:20px}
+  html{scrollbar-gutter:stable}
+:root{--gutter:20px}
   .app,.app.wide{grid-template-columns:minmax(0,1fr);gap:24px}
   /* the masthead is a flex row. On 375 the name, the four links and
      the toggle do not fit, so it wraps: the links drop under the name
@@ -1447,3 +1463,52 @@ html,body{overflow-x:clip}
 .frust-axis-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;margin-bottom:6px}
 .frust-axis-bar{height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
 .frust-axis-fill{height:100%;background:var(--hot);border-radius:3px}
+.frust-axis-fill.lvl-0{background:var(--cool)}
+.frust-axis-fill.lvl-mid{background:var(--amber)}
+.frust-axis-fill.lvl-high{background:var(--hot)}
+
+/* ---- Design & Optical Layout Polish (100-item Suite) ---- */
+.lead{max-width:64ch}
+.lead a{text-underline-offset:3px}
+.breadcrumb{margin:0 0 12px}
+.mgrid .mcard,.cGrid .ccard,.co-grid-2 .ccard{display:flex;flex-direction:column}
+.mgrid .mcard .cfoot,.cGrid .ccard .cfoot,.co-grid-2 .ccard .cfoot{margin-top:auto;padding-top:10px;display:flex;align-items:center;gap:8px}
+.mcard .ln{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mcard-badges{min-height:24px;align-items:center}
+.csec h2{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule);scroll-margin-top:24px}
+.sq{vertical-align:middle;transform:translateY(-0.5px)}
+[data-num="tabular"] .wv,[data-num="tabular"] .mono,[data-num="tabular"] .num,[data-num="tabular"] td{font-variant-numeric:tabular-nums}
+.search-inp-wrap{position:relative;flex:1 1 220px;max-width:340px;display:flex;align-items:center}
+.search-inp-wrap svg{position:absolute;left:11px;width:15px;height:15px;color:var(--muted);pointer-events:none}
+.search-inp-wrap input{width:100%;max-width:none;padding-left:34px}
+.cmp-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.cmp-table th,.cmp-table td{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.cmp-table th{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);width:26%}
+.design-mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:6px}
+.design-mini-card{
+  display:grid;gap:6px;padding:10px;border:1px solid var(--rule);border-radius:var(--corner);
+  background:var(--bg);color:var(--head);cursor:pointer;text-align:left;font-size:13px;font-weight:600;
+}
+.design-mini-card.on{border-color:var(--accent);background:var(--tint-accent)}
+.design-mini-preview{display:grid;gap:4px;padding:8px;border:1px solid var(--rule);background:var(--raised)}
+.design-mini-preview.studio{border-radius:10px;background:#151518;border-color:rgba(255,255,255,0.14)}
+.design-mini-preview.editorial{border-radius:3px}
+.design-mini-bar{height:5px;width:65%;background:var(--muted);opacity:.45;border-radius:2px}
+.design-mini-bar.short{width:40%;background:var(--accent);opacity:.85}
+.ql-offline-bar{
+  position:sticky;top:0;z-index:900;padding:8px 16px;text-align:center;
+  background:var(--tint-amber);border-bottom:1px solid var(--amber);color:var(--head);
+  font-size:13px;font-weight:600;
+}
+.ql-skeleton{display:grid;gap:14px;padding:32px var(--gutter)}
+.ql-skel-bar{height:18px;border-radius:var(--corner);background:var(--raised);border:1px solid var(--rule)}
+.ql-skel-bar.w40{width:40%}.ql-skel-bar.w75{width:75%}.ql-skel-bar.h120{height:120px}
+.side a.toc-active{color:var(--accent);font-weight:600}
+.ext-arrow{font-size:11px;margin-left:3px;opacity:.75}
+.sim-arm-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 14px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised)}
+@media (min-width:961px){.app.wide > .side{position:sticky;top:24px}}
+@media print{
+  .table-scroll{overflow:visible}
+  .cmp-bar,.mfilter,.chips,.sidebar-open-btn,.sidebar-toggle-btn{display:none !important}
+  body{background:#fff !important;color:#000 !important}
+}
