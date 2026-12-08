@@ -1178,6 +1178,7 @@
       + "<div class='rounding-slider-wrap'>"
       + "<input type='range' id='cornerRoundingSlider' min='0' max='24' value='" + curCorner + "' style='width:100%;accent-color:var(--accent)'>"
       + "<div class='rounding-slider-labels'><span>square</span><span>more rounded</span></div>"
+      + "<div class='rounding-live-card' id='roundingLiveCard'><strong style='font-size:13px;color:var(--head);display:block'>Live card preview</strong><small class='muted' style='font-size:13px'>Matches the active corner curvature across cards and panels.</small></div>"
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Density</strong><small>Spacing across cards and pages</small></div>"
       + "<div class='seg-group' role='group' aria-label='Layout density'>"
@@ -2633,7 +2634,7 @@
         + "<span class='ev-pill ev-" + evCls + "'>" + esc(evLevel) + "</span>"
         + (isConflict ? "<span class='conflict-badge'>Conflict: IN/EU vs US</span>" : "")
         + "</div>";
-      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-id='" + esc(t.id) + "' data-idx='" + i + "' data-year='" + (Number(t.year) || 0) + "' data-cited='" + citedN + "' data-law-rank='" + lawRank + "' data-name='" + esc((t.name || "").toLowerCase()) + "' data-status='" + esc(st) + "' data-india-enf='" + (isIndiaEnf ? "1" : "0") + "' data-conflict='" + (isConflict ? "1" : "0") + "' data-evidence='" + esc(evLevel) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
+      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-id='" + esc(t.id) + "' data-layer-top='" + esc(t.layer) + "' data-idx='" + i + "' data-year='" + (Number(t.year) || 0) + "' data-cited='" + citedN + "' data-law-rank='" + lawRank + "' data-name='" + esc((t.name || "").toLowerCase()) + "' data-status='" + esc(st) + "' data-india-enf='" + (isIndiaEnf ? "1" : "0") + "' data-conflict='" + (isConflict ? "1" : "0") + "' data-evidence='" + esc(evLevel) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
         + "<div class='top'><span class='grp'>" + LAYERS[t.layer] + ", " + t.year + "</span>"
         + "<span style='display:flex;align-items:center;gap:6px'>" + (isDone ? DONE_BADGE_HTML : "") + "<span class='mono' style='font-size:13px;color:var(--muted)'>" + String(i + 1).padStart(3, "0") + "</span></span></div>"
         + "<div class='nm'>" + esc(t.name) + "</div>"
