@@ -4891,16 +4891,16 @@
 
     var activePct = totalDurMs > 0 ? Math.min(100, Math.round((totalActiveMs / totalDurMs) * 100)) : null;
     var hiddenPct = activePct != null ? Math.max(0, 100 - activePct) : null;
-    var activeRatioTxt = activePct != null ? (activePct + "% / " + hiddenPct + "%") : "No runs yet";
+    var activeRatioTxt = activePct != null ? (activePct + "% / " + hiddenPct + "%") : (runs.length ? "N/A" : "No runs yet");
 
-    var avgSpeedTxt = runs.length > 0 && totalDurMs > 0 ? ((totalDurMs / runs.length / 1000).toFixed(1) + "s") : "No runs yet";
-    var avgFrust = frustCount > 0 ? Math.round(frustSum / frustCount) : (runs.length ? 18 : 0);
-    var avgTort = tortCount > 0 ? (tortSum / tortCount).toFixed(2) + "x" : (runs.length ? "1.00x" : "N/A");
+    var avgSpeedTxt = runs.length > 0
+      ? (totalDurMs > 0 ? (totalDurMs / runs.length / 1000).toFixed(1) + "s" : "N/A")
+      : "No runs yet";
+    var avgFrust = frustCount > 0 ? Math.round(frustSum / frustCount) : null;
+    var avgTort = tortCount > 0 ? (tortSum / tortCount).toFixed(2) + "x" : "N/A";
 
-    var detRate = exp.detectionPct != null ? exp.detectionPct : 0;
-    var avgOverspend = runs.length > 0 ? Math.round(exp.overspend / runs.length) : 145;
-    var step3PausePct = 54;
-    var resistBeatPct = runs.length > 0 ? Math.max(12, Math.min(96, Math.round(35 + detRate * 0.55))) : 68;
+    var detRate = exp.detectionPct;
+    var avgOverspend = runs.length > 0 ? Math.round(exp.overspend / runs.length) : null;
 
     var wTactics = getWatchlist("tactics");
     var wCompanies = getWatchlist("companies");
@@ -4936,7 +4936,9 @@
       + renderSyncBadge()
       + "</div>"
       + "<h1 style='margin:4px 0 8px'>Your Quiet Wrapped</h1>"
-      + "<p class='lead' style='margin:0 0 14px'>A zero-PII debrief of your checkout attention, trap detection, and estimated quiet cost across " + runs.length + " local session" + (runs.length === 1 ? "" : "s") + ".</p>"
+      + "<p class='lead' style='margin:0 0 14px'>" + (runs.length
+        ? "A zero-PII debrief of your checkout attention and trap detection across " + runs.length + " local session" + (runs.length === 1 ? "" : "s") + "."
+        : "A zero-PII report for checkout attention and trap detection. No local sessions have been recorded yet.") + "</p>"
       + "<div style='display:flex;gap:8px;flex-wrap:wrap'>"
       + "<button type='button' class='settings-action' id='wrappedCopyMdBtn'>Copy Summary (Markdown)</button>"
       + "<button type='button' class='settings-action' id='wrappedDownloadJsonBtn'>Download Wrapped JSON</button>"
@@ -4949,11 +4951,17 @@
       + "<div class='wrapped-card'><div class='wk'>Simulators completed</div><div class='wv'>" + exp.distinctSims + " / " + totalSims + "</div><div class='ws'>" + runs.length + " total runs recorded locally</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Active vs hidden tab</div><div class='wv'>" + esc(activeRatioTxt) + "</div><div class='ws'>" + (hasDwell ? "Measured from active dwell telemetry" : "Run a storefront to record dwell ratio") + "</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Avg decision speed</div><div class='wv'>" + esc(avgSpeedTxt) + "</div><div class='ws'>Mean checkout completion time</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>Frustration score</div><div class='wv'>" + avgFrust + " / 100</div><div class='ws'>Composite hesitation and friction index</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Frustration score</div><div class='wv'>" + (runs.length ? (avgFrust == null ? "N/A" : avgFrust + " / 100") : "No runs yet") + "</div><div class='ws'>Composite hesitation and friction index</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Cursor tortuosity</div><div class='wv'>" + esc(avgTort) + "</div><div class='ws'>Path length vs straight-line distance</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>Scroll-backs</div><div class='wv'>" + scrollBacksTotal + "</div><div class='ws'>Upward re-reads across checkout steps</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Scroll-backs</div><div class='wv'>" + (runs.length ? scrollBacksTotal : "No runs yet") + "</div><div class='ws'>Upward re-reads across checkout steps</div></div>"
       + "</div>"
       + (function () {
+        if (!runs.length) {
+          return "<div class='wrapped-card' style='margin-bottom:24px'>"
+            + "<div class='wk'>5-Axis Frustration Breakdown</div>"
+            + "<p class='muted' style='font-size:13.5px;margin:10px 0 0'>No run data yet. Complete a storefront to record frustration signals.</p>"
+            + "</div>";
+        }
         var dead = 0, rage = 0, osc = 0, stalls = 0;
         runs.forEach(function (r) {
           var h = (r && r.telemetryExt && r.telemetryExt.hesitation) || {};
@@ -4988,20 +4996,16 @@
       + "<h2>2. Spend &amp; Detection Impact</h2>"
       + "<div class='wrapped-grid-2'>"
       + "<div class='wrapped-card'><div class='wk'>Total paid vs optimal baseline</div>"
-      + "<div class='wv'>" + money(totalPaid) + " <span class='muted' style='font-size:15px;font-weight:400'>/ " + money(totalOptimal) + "</span></div>"
-      + "<div class='ws'>Extra spent above neutral baseline: <b>" + money(exp.overspend) + "</b></div></div>"
+      + "<div class='wv'>" + (runs.length ? money(totalPaid) + " <span class='muted' style='font-size:15px;font-weight:400'>/ " + money(totalOptimal) + "</span>" : "No runs yet") + "</div>"
+      + "<div class='ws'>" + (runs.length ? "Extra spent above neutral baseline: <b>" + money(exp.overspend) + "</b>" : "Complete a storefront to record paid and optimal totals.") + "</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Tactics spotted vs nudged</div>"
-      + "<div class='wv'>" + exp.hits + " spotted <span class='muted' style='font-size:15px;font-weight:400'>/ " + exp.misses + " missed</span></div>"
-      + "<div class='ws'>Detection rate: <b>" + detRate + "%</b> across " + exp.traps + " encountered traps</div></div>"
+      + "<div class='wv'>" + (runs.length ? exp.hits + " spotted <span class='muted' style='font-size:15px;font-weight:400'>/ " + exp.misses + " missed</span>" : "No runs yet") + "</div>"
+      + "<div class='ws'>" + (runs.length ? (exp.traps > 0 ? "Detection rate: <b>" + detRate + "%</b> across " + exp.traps + " encountered traps" : "No persuasive traps recorded in these runs.") : "Complete a persuasive storefront to measure detection.") + "</div></div>"
       + "</div>"
 
       + "<h2>3. Anonymous Cohort Benchmarks</h2>"
       + "<div class='wrapped-card' id='wrappedBenchmarks' style='margin-bottom:28px'>"
-      + "<div class='bench-row'><div style='display:flex;justify-content:space-between;gap:12px'><span><b id='benchPausePct'>" + step3PausePct + "%</b> of participants also paused on step 3</span><span class='mono muted' style='font-size:12px'>Cohort step-3 hesitation</span></div>"
-      + "<div class='bench-bar-bg'><div class='bench-bar-fill' id='benchPauseBar' style='width:" + step3PausePct + "%'></div></div></div>"
-      + "<div class='bench-row'><div style='display:flex;justify-content:space-between;gap:12px'><span>You resisted " + annotateGlossaryText("drip pricing") + " better than <b id='benchResistPct'>" + resistBeatPct + "%</b> of sessions</span><span class='mono muted' style='font-size:12px'>Percentile rank</span></div>"
-      + "<div class='bench-bar-bg'><div class='bench-bar-fill' id='benchResistBar' style='width:" + resistBeatPct + "%'></div></div></div>"
-      + "<p class='muted' id='wrappedBenchNote' style='font-size:12.5px;margin:12px 0 0'>Computed honestly from anonymous aggregate session percentiles and your local runs. Zero names, emails, or IP addresses are stored or compared.</p>"
+      + "<p class='muted' style='font-size:13.5px;margin:0'>No published cohort data is available yet. Study collection is not open, so peer comparisons and percentile claims cannot be shown.</p>"
       + "</div>"
 
       + "<h2>4. Attention, Frustration &amp; Detection Charts</h2>"
@@ -5064,10 +5068,10 @@
       + "<div class='wrapped-grid-2'>"
       + "<div class='wrapped-card'>"
       + "<div class='wk'>Annual Quiet Cost Estimator</div>"
-      + "<div class='wv' id='quietCostAnnual'>" + money(avgOverspend * 8 * 12) + " / yr</div>"
-      + "<label for='quietCostSlider' class='ws' style='display:block;margin-top:6px'>Monthly online checkouts: <b id='quietCostFreq'>8</b> (avg delta " + money(avgOverspend) + "/checkout)</label>"
-      + "<input type='range' id='quietCostSlider' class='cost-slider' min='1' max='40' value='8' data-avg-delta='" + avgOverspend + "'>"
-      + "<div class='ws'>" + (runs.length ? "Based on your local average overspend per checkout." : "Using cohort baseline delta until you complete a storefront in /lab.") + "</div>"
+      + "<div class='wv' id='quietCostAnnual'>" + (avgOverspend == null ? "Not available" : money(avgOverspend * 8 * 12) + " / yr") + "</div>"
+      + "<label for='quietCostSlider' class='ws' style='display:block;margin-top:6px'>Monthly online checkouts: <b id='quietCostFreq'>8</b> (adjustable assumption)</label>"
+      + "<input type='range' id='quietCostSlider' class='cost-slider' min='1' max='40' value='8' data-avg-delta='" + (avgOverspend == null ? "" : avgOverspend) + "'" + (avgOverspend == null ? " disabled" : "") + ">"
+      + "<div class='ws'>" + (avgOverspend == null ? "Complete a storefront to create a personal estimate." : "Illustrative projection from your local run average; actual spending may differ.") + "</div>"
       + "</div>"
       + "<div class='wrapped-card'>"
       + "<div class='wk' style='margin-bottom:10px'>Personal Watchlist / Bookmarks</div>"
@@ -5082,8 +5086,9 @@
     var slider = document.getElementById("quietCostSlider");
     var freqEl = document.getElementById("quietCostFreq");
     var annEl = document.getElementById("quietCostAnnual");
-    if (slider && freqEl && annEl) {
-      var avgDelta = Number(slider.getAttribute("data-avg-delta") || 145);
+    var avgDeltaAttr = slider && slider.getAttribute("data-avg-delta");
+    var avgDelta = avgDeltaAttr == null || avgDeltaAttr === "" ? NaN : Number(avgDeltaAttr);
+    if (slider && freqEl && annEl && Number.isFinite(avgDelta)) {
       slider.addEventListener("input", function () {
         var m = Number(slider.value || 8);
         freqEl.textContent = String(m);
@@ -5101,23 +5106,6 @@
       });
     });
 
-    fetch("/api/public/aggregates").then(function (r) {
-      return r.ok ? r.json() : null;
-    }).then(function (agg) {
-      if (!agg || typeof agg !== "object") return;
-      var noteEl = document.getElementById("wrappedBenchNote");
-      var nSamples = Number(agg.totalRuns || agg.n_runs || 0);
-      if (agg.step3PausePct != null) {
-        var pEl = document.getElementById("benchPausePct");
-        var pBar = document.getElementById("benchPauseBar");
-        if (pEl) pEl.textContent = Math.round(agg.step3PausePct) + "%";
-        if (pBar) pBar.style.width = Math.round(agg.step3PausePct) + "%";
-      }
-      if (noteEl && nSamples > 0) {
-        noteEl.textContent = "Benchmarked against n = " + nSamples + " anonymous public aggregate sessions. Zero names, emails, or IP addresses are stored.";
-      }
-    }).catch(function () {});
-
     ensureChartLibs(false, function () {
     var canvas = document.getElementById("wrappedSparkline");
     if (!canvas) return;
@@ -5126,6 +5114,18 @@
       return;
     }
     var runs = visitorRuns();
+    if (!runs.length) {
+      canvas.parentNode.innerHTML = "<p class='muted' style='padding:60px 12px;text-align:center;font-size:13px;margin:0'>No attention or frustration data yet. Complete a storefront to create this chart.</p>";
+      var sparkNoteEmpty = document.getElementById("wrappedSparkNote");
+      if (sparkNoteEmpty) sparkNoteEmpty.remove();
+      var emptyDetCanvas = document.getElementById("wrappedDetectionChart");
+      if (emptyDetCanvas) {
+        emptyDetCanvas.parentNode.innerHTML = "<p class='muted' style='padding:60px 12px;text-align:center;font-size:13px;margin:0'>No persuasive run data yet. Complete a Persuasive storefront to compare tactics spotted and missed.</p>";
+      }
+      var emptyDetNote = document.getElementById("wrappedDetNote");
+      if (emptyDetNote) emptyDetNote.remove();
+      return;
+    }
     var tickRun = null;
     for (var i = runs.length - 1; i >= 0; i--) {
       if (runs[i] && Array.isArray(runs[i].secondTicks) && runs[i].secondTicks.length) {
@@ -5152,12 +5152,6 @@
       });
       var sparkNote = document.getElementById("wrappedSparkNote");
       if (sparkNote) sparkNote.textContent = "Showing per-run attention & frustration trend across your recent local sessions.";
-    } else {
-      labels = ["0s", "5s", "10s", "15s", "20s", "25s"];
-      frustSeries = [0, 0, 0, 0, 0, 0];
-      dwellSeries = [0, 0, 0, 0, 0, 0];
-      var sparkNoteEmpty = document.getElementById("wrappedSparkNote");
-      if (sparkNoteEmpty) sparkNoteEmpty.textContent = "No runs recorded yet. Complete any storefront in /lab to populate your per-second sparkline.";
     }
     var isDark = currentTheme() === "dark";
     var inkCol = isDark ? "#d8d0c2" : "#4a453d";
