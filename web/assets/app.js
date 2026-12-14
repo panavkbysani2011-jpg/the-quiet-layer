@@ -3612,24 +3612,24 @@
     }
   }
 
-  /* ---- /research. Method and results, past tense, impersonal. ----
+  /* ---- /research. Planned study and participant results. ----
      The five outputs are read out of the research snapshot the collector
      writes at build time. Until a participant export exists, the
      snapshot is the honest zero, and the page shows that, not a
      placeholder for a finding. T28 checks the zero's words verbatim. */
   function research() {
-    var side = { label: "Pre specified outputs, 5", ordered: true, items: [
-      { txt: "The detection ranking", n: "1", cur: true },
-      { txt: "Layer vs regulatory status & timeline", n: "2" },
-      { txt: "The trap arm versus control delta", n: "3" },
-      { txt: "The false alarm rate", n: "4" },
-      { txt: "The honest zero, if none", n: "5" }
+    var side = { label: "Planned outputs, 5", ordered: true, items: [
+      { txt: "Detection ranking by tactic", n: "1", cur: true },
+      { txt: "Trap vs control spend delta", n: "2" },
+      { txt: "Satisfaction gap count", n: "3" },
+      { txt: "Reported notice vs observed labels", n: "4" },
+      { txt: "First click timing by screen", n: "5" }
     ]};
     var html =
-      "<div class='kicker'>Method and results</div><h1>The study</h1>"
-      + "<p class='lead'>Thirty participants, six study sims, a trap arm and a control arm. Behaviour was recorded, not opinion, and afterwards each participant was asked which parts they noticed, from a list that included things that were never there.</p>"
+      "<div class='kicker'>Study plan &amp; results</div><h1>The study</h1>"
+      + "<p class='lead'>The plan targets 30 participants across six study simulations, with persuasive and neutral control arms. The status below distinguishes catalogue data from participant results.</p>"
       + "<div id='researchBody'><p class='muted' style='font-size:14px'>Reading the results.</p></div>"
-      + "<h2 style='margin-top:48px'>The pre registration commit</h2>"
+      + "<h2 style='margin-top:48px'>Study manifest</h2>"
       + "<p id='commitLine' class='muted' style='font-size:14px'>Reading.</p>";
     return shell({ active: "/research", side: [side], html: html });
   }
@@ -3959,29 +3959,36 @@
       var rep = pair[1];
       var ts = (DB.tactics && DB.tactics.tactics) ? DB.tactics.tactics : [];
       var chartsBlock = researchChartsHtml(ts.length);
+      var catalogueContext = "<p class='muted' style='font-size:13px;margin:18px 0 0'>These charts summarize the current tactics catalogue. They are not participant study results.</p>";
+      if (commit) {
+        commit.textContent = rep && rep.manifest_date
+          ? "Manifest date in the token file: " + rep.manifest_date + "."
+          : "No manifest date is included in the published research snapshot.";
+      }
 
       var statsMethodology =
-        "<h2 style='margin-top:40px'>Experimental and statistical methodology</h2>"
+        "<h2 style='margin-top:40px'>Planned study analysis</h2>"
         + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:16px 0'>"
         + "<div class='card' style='padding:16px'>"
         + "<b style='display:block;font-size:15px;color:var(--head);margin-bottom:6px'>Two-Arm Randomised Allocation</b>"
-        + "<p class='muted' style='font-size:13.5px;margin:0'>Participants are assigned between a commercial tactics arm (with default addons and price anchors) and a clean control arm with identical base checkout steps.</p>"
+        + "<p class='muted' style='font-size:13.5px;margin:0'>Planned: participants will be assigned between a commercial tactics arm (with default addons and price anchors) and a clean control arm with identical base checkout steps.</p>"
         + "</div>"
         + "<div class='card' style='padding:16px'>"
         + "<b style='display:block;font-size:15px;color:var(--head);margin-bottom:6px'>Multiple Comparisons Correction</b>"
-        + "<p class='muted' style='font-size:13.5px;margin:0'>False discovery rate controlled at q &lt; 0.05 using the Benjamini-Hochberg procedure across all candidate detection rate comparisons.</p>"
+        + "<p class='muted' style='font-size:13.5px;margin:0'>Planned: control the false discovery rate at q &lt; 0.05 using the Benjamini-Hochberg procedure across candidate detection-rate comparisons.</p>"
         + "</div>"
         + "<div class='card' style='padding:16px'>"
         + "<b style='display:block;font-size:15px;color:var(--head);margin-bottom:6px'>Bootstrap Confidence Intervals</b>"
-        + "<p class='muted' style='font-size:13.5px;margin:0'>10,000 bootstrap iterations compute 95% confidence intervals for spend delta, hesitation pauses, and first-click reaction latencies.</p>"
+        + "<p class='muted' style='font-size:13.5px;margin:0'>Planned: 10,000 bootstrap iterations will compute 95% confidence intervals for spend delta, hesitation pauses, and first-click reaction latencies.</p>"
         + "</div>"
         + "<div class='card' style='padding:16px'>"
         + "<b style='display:block;font-size:15px;color:var(--head);margin-bottom:6px'>Honest Zero Guarantee</b>"
-        + "<p class='muted' style='font-size:13.5px;margin:0'>All visibility rates remain strict nulls prior to empirical participant session submission. No synthetic fill or placeholder statistics.</p>"
+        + "<p class='muted' style='font-size:13.5px;margin:0'>Before participant runs are collected, study outcome metrics remain unavailable. No synthetic results are shown.</p>"
         + "</div>"
         + "</div>";
 
       if (!rep) {
+        if (commit) commit.textContent += " No participant results are available in this snapshot.";
         var localRuns = store("pp_sessions_v1") || [];
         var tacticsRuns = localRuns.filter(function (r) { return r && r.condition === "tactics"; });
         var controlRuns = localRuns.filter(function (r) { return r && r.condition === "control"; });
@@ -3996,6 +4003,7 @@
           + "<div class='fig'><span class='n'>" + controlRuns.length + "</span><span>neutral runs</span></div>"
           + "<div class='fig hole'><span class='n'>" + detPct + "</span><span>local detection rate</span></div></div>"
           + "<p class='muted' style='font-size:14px'>Showing local session telemetry from this browser. Complete runs in <a href='/lab'>the Lab</a> to populate detection and spend-delta metrics.</p>"
+          + catalogueContext
           + chartsBlock
           + statsMethodology;
         if (commit) commit.textContent = "Local session telemetry active (" + localRuns.length + " runs on this device).";
@@ -4008,14 +4016,15 @@
           "<div class='figrow'>"
           + "<div class='fig'><span class='n'>0</span><span>study runs received</span></div>"
           + "<div class='fig'><span class='n'>30</span><span>participants planned</span></div>"
-          + "<div class='fig'><span class='n'>6</span><span>study sims</span></div>"
+          + "<div class='fig'><span class='n'>6</span><span>study simulations planned</span></div>"
           + "<div class='fig hole'><span class='n'>0</span><span>with visibility measured</span></div></div>"
           + "<p style='background:var(--raised);padding:18px;border-left:2px solid var(--hot);border-radius:4px;color:var(--ink);font-size:14.5px;max-width:60ch'>"
-          + (rep.line || "Collection is not open. This page will show the detection ranking across the 6 study sims, in 30 participants, the trap arm and the control arm. It is not open yet. The number below is not a placeholder for a finding. It is the count of runs received, and it is zero.")
+          + (rep.line || "Study collection is not open. No participant runs have been received, so there are no study outcomes to report.")
           + "</p>"
+          + catalogueContext
           + chartsBlock
           + statsMethodology;
-        commit.textContent = "The manifest date, when the tokens are generated, will show here. The commit happens before the first participant touches the lane, and that date is the evidence, not a memory.";
+        if (commit) commit.textContent += " Collection is not open; no participant results are available.";
         renderResearchCharts(ts);
         return;
       }
@@ -4041,6 +4050,7 @@
         + "<div class='fig'><span class='n'>30</span><span>participants planned</span></div>"
         + "<div class='fig'><span class='n'>" + (rep.satisfaction_gap != null ? rep.satisfaction_gap : 0) + "</span><span>satisfaction gap, count</span></div>"
         + "<div class='fig hole'><span class='n'>" + (fa.false_alarm_rate != null ? fa.false_alarm_rate : "n/a") + "</span><span>false alarm rate</span></div></div>"
+        + catalogueContext
         + chartsBlock
         + "<h2 style='margin-top:40px'>1. Detection ranking</h2>"
         + "<div class='table-scroll'><table><thead><tr><th>Sim</th><th>Trap</th><th>N</th><th>Noticed</th><th>Rate</th></tr></thead><tbody>" + rk + "</tbody></table></div>"

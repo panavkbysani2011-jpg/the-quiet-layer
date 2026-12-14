@@ -9,7 +9,7 @@ every number is read out of the records, and when there are no
 records, the output is the honest zero, the count, not a placeholder
 for a finding.
 
-The five outputs, committed in the manifest, are:
+The five planned outputs, listed in the manifest, are:
   1. per-tactic detection ranking
   2. trap versus control mean spend difference, in rupees
   3. the satisfaction gap count
@@ -180,16 +180,14 @@ def first_click(study):
     return out
 
 
-def honest_zero():
+def honest_zero(manifest):
     """The empty state, the words, fixed. T28 checks them verbatim."""
     return {
         "open": False,
-        "line": ("Collection is not open. This page will show the detection "
-                 "ranking across the 6 study sims, in 30 participants, the "
-                 "trap arm and the control arm. It is not open yet. The number "
-                 "below is not a placeholder for a finding. It is the count of "
-                 "runs received, and it is zero."),
+        "line": ("Study collection is not open. No participant runs have been "
+                 "received, so there are no study outcomes to report."),
         "count": 0,
+        "manifest_date": manifest["hypothesis"]["date"],
     }
 
 
@@ -206,7 +204,7 @@ def main():
     study = study_records(records, manifest)
 
     if not study:
-        report = honest_zero()
+        report = honest_zero(manifest)
     else:
         report = {
             "open": True,
