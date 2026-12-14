@@ -269,6 +269,12 @@ nav.main .nav-sep{display:none}
   nav.main a{padding:7px 8px;font-size:13.5px}
   nav.main a.on{padding:7px 10px}
 }
+@media (min-width:961px){
+  :root:not([data-nav="sidebar"]) .masthead{flex-wrap:wrap;gap:10px 16px}
+  :root:not([data-nav="sidebar"]) .masthead-head{flex:1 1 auto;min-width:190px}
+  :root:not([data-nav="sidebar"]) nav.main{order:3;flex:1 1 100%;justify-content:space-between}
+  :root:not([data-nav="sidebar"]) .header-tools{margin-left:auto}
+}
 [data-nav="sidebar"] nav.main .nav-sep{
   display:block;margin:8px 4px 4px;padding-top:8px;border-top:1px solid var(--rule);
   font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
@@ -408,13 +414,11 @@ aside.side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto
   html{scrollbar-gutter:stable}
 :root{--gutter:20px}
   .app,.app.wide{grid-template-columns:minmax(0,1fr);gap:24px}
-  /* the masthead is a flex row. On 375 the name, the four links and
-     the toggle do not fit, so it wraps: the links drop under the name
-     and the toggle stays square in the corner. */
+  /* The brand and utilities take the first available rows; navigation
+     remains a clearly labeled grid instead of an uneven wrapped line. */
   .masthead{flex-wrap:wrap;gap:10px}
   .masthead .name{min-width:0}
-  /* the masthead wraps nav.main cleanly under 960 so six links never
-     overflow a 375px viewport while staying readable at 13px. */
+  /* Navigation moves below the brand and utilities below 960. */
   nav.main{order:3;flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;gap:4px 2px}
   nav.main a{font-size:13px;padding:6px 6px}
   .toggle{order:2;margin-left:auto}
@@ -1238,7 +1242,9 @@ html,body{overflow-x:clip}
 }
 
 @media (max-width:640px){
-  nav.main a{min-height:44px;padding:8px 10px;display:inline-flex;align-items:center}
+  nav.main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;justify-content:initial}
+  nav.main a{justify-content:center;white-space:normal;padding:8px 4px}
+  nav.main a{min-height:44px;display:inline-flex;align-items:center}
   .toggle{min-width:44px;min-height:44px}
   .btn,.btn-primary,.btn-ghost,.btn-google,.settings-action,.settings-danger,.action-pill,.chip,.seg-btn,.accent-btn,.ob-choice,.settings-close,.sim-fs-btn,.back-to-top{
     min-height:44px;
@@ -1250,6 +1256,10 @@ html,body{overflow-x:clip}
   .settings-panel{
     max-width:100%;max-height:92vh;border-radius:16px 16px 0 0;border-bottom:0;
     padding:18px 16px 28px;
+  }
+  @media (max-width:520px){
+    .masthead .name small{display:none}
+    :root:not([data-nav-icons="compact"]) nav.main a svg{display:none}
   }
   @starting-style{.settings-backdrop:not([hidden]) .settings-panel{opacity:0;transform:translateY(24px)}}
   .settings-backdrop[hidden] .settings-panel{opacity:0;transform:translateY(20px)}
