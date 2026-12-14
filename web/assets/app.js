@@ -95,7 +95,7 @@
     }
   }
   function chartAnimOption() {
-    var reduced = currentMotion() === "reduced" ||
+    var reduced = currentMotion() === "reduced" || currentChartAnim() === "off" ||
       (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     return reduced ? false : undefined;
   }
@@ -234,7 +234,10 @@
     var a = ["coral", "teal", "indigo", "amber", "mono"].indexOf(accent) >= 0 ? accent : "coral";
     document.documentElement.setAttribute("data-accent", a);
     try { localStorage.setItem("pp_accent", a); } catch (e) {}
-    if (!silent) broadcastPref("pp_accent", a);
+    if (!silent) {
+      broadcastPref("pp_accent", a);
+      reRenderActiveCharts();
+    }
   }
   applyAccent(currentAccent(), true);
 
@@ -363,6 +366,89 @@
   }
   applyNav(currentNav(), true);
 
+  function currentSidebarState() {
+    try { return localStorage.getItem("pp_sidebar_state") === "collapsed" ? "collapsed" : "open"; } catch (e) { return "open"; }
+  }
+  function applySidebarState(st, silent) {
+    var v = st === "collapsed" ? "collapsed" : "open";
+    document.documentElement.setAttribute("data-sidebar", v);
+    try { localStorage.setItem("pp_sidebar_state", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_sidebar_state", v);
+  }
+  applySidebarState(currentSidebarState(), true);
+
+  function currentDesign() {
+    try { return localStorage.getItem("pp_design") === "studio" ? "studio" : "editorial"; } catch (e) { return "editorial"; }
+  }
+  function applyDesign(mode, silent) {
+    var d = mode === "studio" ? "studio" : "editorial";
+    document.documentElement.setAttribute("data-design", d);
+    try { localStorage.setItem("pp_design", d); } catch (e) {}
+    if (!silent) {
+      broadcastPref("pp_design", d);
+      reRenderActiveCharts();
+    }
+  }
+  applyDesign(currentDesign(), true);
+
+  function currentCornerPx() {
+    try {
+      var raw = localStorage.getItem("pp_corner_px");
+      if (raw != null && !isNaN(Number(raw))) return Math.max(0, Math.min(24, Number(raw)));
+    } catch (e) {}
+    return currentDesign() === "studio" ? 14 : 4;
+  }
+  function applyCornerPx(px, silent) {
+    var v = Math.max(0, Math.min(24, Math.round(Number(px) || 0)));
+    document.documentElement.style.setProperty("--corner", v + "px");
+    try { localStorage.setItem("pp_corner_px", String(v)); } catch (e) {}
+    if (!silent) broadcastPref("pp_corner_px", String(v));
+  }
+  applyCornerPx(currentCornerPx(), true);
+
+  function currentNavIcons() {
+    try { return localStorage.getItem("pp_nav_icons") === "compact" ? "compact" : "labels"; } catch (e) { return "labels"; }
+  }
+  function applyNavIcons(m, silent) {
+    var v = m === "compact" ? "compact" : "labels";
+    document.documentElement.setAttribute("data-nav-icons", v);
+    try { localStorage.setItem("pp_nav_icons", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_nav_icons", v);
+  }
+  applyNavIcons(currentNavIcons(), true);
+
+  function currentChartAnim() {
+    try { return localStorage.getItem("pp_chart_anim") === "off" ? "off" : "on"; } catch (e) { return "on"; }
+  }
+  function applyChartAnim(m, silent) {
+    var v = m === "off" ? "off" : "on";
+    try { localStorage.setItem("pp_chart_anim", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_chart_anim", v);
+  }
+
+  function currentNumStyle() {
+    try { return localStorage.getItem("pp_num_style") === "proportional" ? "proportional" : "tabular"; } catch (e) { return "tabular"; }
+  }
+  function applyNumStyle(m, silent) {
+    var v = m === "proportional" ? "proportional" : "tabular";
+    document.documentElement.setAttribute("data-num", v);
+    try { localStorage.setItem("pp_num_style", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_num_style", v);
+  }
+  applyNumStyle(currentNumStyle(), true);
+
+  function currentStartRoute() {
+    try {
+      var r = localStorage.getItem("pp_start_route") || "/";
+      return ["/", "/lab", "/catalog", "/wrapped"].indexOf(r) >= 0 ? r : "/";
+    } catch (e) { return "/"; }
+  }
+  function applyStartRoute(r, silent) {
+    var v = ["/", "/lab", "/catalog", "/wrapped"].indexOf(r) >= 0 ? r : "/";
+    try { localStorage.setItem("pp_start_route", v); } catch (e) {}
+    if (!silent) broadcastPref("pp_start_route", v);
+  }
+
   function currentDensity() {
     try { return localStorage.getItem("pp_density") === "compact" ? "compact" : "comfortable"; } catch (e) { return "comfortable"; }
   }
@@ -421,12 +507,15 @@
 
   function syncSettingsButtons() {
     var pairs = [
+      ["data-set-design", currentDesign()],
       ["data-set-surface", currentSurface()],
       ["data-set-accent", currentAccent()],
       ["data-set-font", currentFont()],
       ["data-set-scale", currentScale()],
       ["data-set-lh", currentLineHeight()],
       ["data-set-nav", currentNav()],
+      ["data-set-navicons", currentNavIcons()],
+      ["data-set-num", currentNumStyle()],
       ["data-set-density", currentDensity()],
       ["data-set-radius", currentRadius()],
       ["data-set-card", currentCardStyle()],
@@ -445,23 +534,41 @@
     if (hcBtn) {
       var hc = currentContrast() === "high";
       hcBtn.classList.toggle("on", hc);
-      hcBtn.setAttribute("aria-pressed", hc ? "true" : "false");
-      hcBtn.textContent = hc ? "On" : "Off";
+      hcBtn.setAttribute("aria-checked", hc ? "true" : "false");
     }
     var rmBtn = document.getElementById("rmBtn");
     if (rmBtn) {
       var rm = currentMotion() === "reduced";
       rmBtn.classList.toggle("on", rm);
-      rmBtn.setAttribute("aria-pressed", rm ? "true" : "false");
-      rmBtn.textContent = rm ? "On" : "Off";
+      rmBtn.setAttribute("aria-checked", rm ? "true" : "false");
     }
     var hudBtn = document.getElementById("hudBtn");
     if (hudBtn) {
       var h = currentHud() === "on";
       hudBtn.classList.toggle("on", h);
-      hudBtn.setAttribute("aria-pressed", h ? "true" : "false");
-      hudBtn.textContent = h ? "On" : "Off";
+      hudBtn.setAttribute("aria-checked", h ? "true" : "false");
     }
+    var caBtn = document.getElementById("chartAnimBtn");
+    if (caBtn) {
+      var ca = currentChartAnim() === "on";
+      caBtn.classList.toggle("on", ca);
+      caBtn.setAttribute("aria-checked", ca ? "true" : "false");
+    }
+    var fpBtn = document.getElementById("frustPromptBtn");
+    if (fpBtn) {
+      var fp = currentFrustrationPrompt() === "on";
+      fpBtn.classList.toggle("on", fp);
+      fpBtn.setAttribute("aria-checked", fp ? "true" : "false");
+    }
+    var px = currentCornerPx();
+    var rSl = document.getElementById("cornerRoundingSlider");
+    var rVl = document.getElementById("cornerRoundingVal");
+    var rArc = document.querySelector("#cornerRoundingArc rect");
+    if (rSl) rSl.value = String(px);
+    if (rVl) rVl.textContent = px + "px";
+    if (rArc) rArc.setAttribute("rx", String(Math.min(13, Math.round(px / 2))));
+    var srSel = document.getElementById("startRouteSelect");
+    if (srSel) srSel.value = currentStartRoute();
     var acBtn = document.getElementById("labAutoCollapseBtn");
     if (acBtn) {
       var ac = currentLabAutoCollapse() === "on";
@@ -575,6 +682,10 @@
 
   function loadDB() {
     if (DB.ready) return DB.ready;
+    var appEl = document.getElementById("app");
+    if (appEl && !appEl.innerHTML.trim()) {
+      appEl.innerHTML = "<div class='ql-skeleton' aria-hidden='true'><div class='ql-skel-bar w40'></div><div class='ql-skel-bar w75'></div><div class='ql-skel-bar h120'></div></div>";
+    }
     DB.ready = Promise.all([
       fetch("/assets/catalogue/tactics.json").then(function (r) { return r.json(); }),
       fetch("/assets/catalogue/companies.json").then(function (r) { return r.json(); })
@@ -751,6 +862,31 @@
     var kb = Math.round((bytes / 1024) * 10) / 10;
     var pct = Math.min(100, Math.round((kb / 5120) * 1000) / 10);
     return { kb: kb, pct: pct, keys: count };
+  }
+  function storageBreakdownInfo() {
+    var cats = { runs: 0, progress: 0, queue: 0, prefs: 0 };
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || "";
+        var v = localStorage.getItem(k) || "";
+        var b = (k.length + v.length) * 2;
+        if (k === "pp_sessions_v1" || k === "ql_bug_reports_v1") cats.runs += b;
+        else if (k === "ql_sync_queue") cats.queue += b;
+        else if (k.indexOf("pp_") === 0 || k.indexOf("ql_design") === 0) cats.prefs += b;
+        else cats.progress += b;
+      }
+    } catch (e) {}
+    var total = Math.max(1, cats.runs + cats.progress + cats.queue + cats.prefs);
+    return {
+      runsKb: Math.round((cats.runs / 1024) * 10) / 10,
+      progressKb: Math.round((cats.progress / 1024) * 10) / 10,
+      queueKb: Math.round((cats.queue / 1024) * 10) / 10,
+      prefsKb: Math.round((cats.prefs / 1024) * 10) / 10,
+      runsPct: Math.round((cats.runs / total) * 100),
+      progressPct: Math.round((cats.progress / total) * 100),
+      queuePct: Math.round((cats.queue / total) * 100),
+      prefsPct: Math.max(0, 100 - Math.round((cats.runs / total) * 100) - Math.round((cats.progress / total) * 100) - Math.round((cats.queue / total) * 100))
+    };
   }
 
   function downloadTextFile(filename, mime, content) {
@@ -949,7 +1085,13 @@
     var labAutoOn = currentLabAutoCollapse() === "on";
     var frustOn = currentFrustrationPrompt() === "on";
     var stInfo = storageUsageInfo();
+    var stBreak = storageBreakdownInfo();
+    var curDes = currentDesign();
+    var curCorner = currentCornerPx();
     var acc = getStoredAccount();
+    var localRunsN = store("pp_sessions_v1").length;
+    var readTacticsN = Object.keys(lsGet("pp_read_tactics_v1", {}) || {}).length;
+    var sidebarIconSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='3' width='18' height='18' rx='2'/><line x1='9' y1='3' x2='9' y2='21'/></svg>";
     var iconHome = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/><polyline points='9 22 9 12 15 12 15 22'/></svg>";
     var iconLab = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M9 3h6'/><path d='M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3'/></svg>";
     var iconCatalog = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20'/><path d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'/></svg>";
@@ -965,12 +1107,16 @@
     var gearSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg>";
     var mast =
       "<div class='masthead'>"
+      + "<div class='masthead-head'>"
       + "<a class='name' href='/'>The Quiet Layer<small>how spending is engineered</small></a>"
+      + "<button class='sidebar-toggle-btn' id='sidebarToggleBtn' type='button' aria-label='Close sidebar' title='Close sidebar'>" + sidebarIconSvg + "</button>"
+      + "</div>"
       + "<nav class='main' aria-label='Primary'>"
       + "<a href='/'" + (opts.active === "/" || opts.active === "" ? " class='on'" : "") + ">" + iconHome + "<span>Home</span></a>"
       + "<a href='/lab'" + (opts.active === "/lab" ? " class='on'" : "") + ">" + iconLab + "<span>Lab</span></a>"
       + "<a href='/catalog'" + (opts.active === "/catalog" ? " class='on'" : "") + ">" + iconCatalog + "<span>Catalogue</span></a>"
       + "<a href='/companies'" + (opts.active === "/companies" ? " class='on'" : "") + ">" + iconCompanies + "<span>Companies</span></a>"
+      + "<span class='nav-sep'>Analyse</span>"
       + "<a href='/insights'" + (opts.active === "/insights" ? " class='on'" : "") + ">" + iconInsights + "<span>Insights</span></a>"
       + "<a href='/wrapped'" + (opts.active === "/wrapped" ? " class='on'" : "") + ">" + iconWrapped + "<span>Wrapped</span></a>"
       + "<a href='/research'" + (opts.active === "/research" ? " class='on'" : "") + ">" + iconResearch + "<span>Research</span></a>"
@@ -1011,30 +1157,54 @@
       + "<div class='settings-panel'>"
       + "<div class='settings-head'><h2 id='settingsTitle'>Settings</h2>"
       + "<button type='button' class='settings-close' id='settingsClose' aria-label='Close settings'>&times;</button></div>"
-      + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Surface &amp; Accent</div>"
+      + "<input type='search' id='settingsSearchInput' class='settings-search-input' placeholder='Search settings...' aria-label='Search settings'>"
+      + "<div id='settingsSearchEmpty' hidden style='padding:18px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);text-align:center;margin-bottom:14px'><p class='muted' style='margin:0 0 10px'>No matching settings found.</p><button class='settings-action' id='settingsSearchClearBtn' type='button'>Clear search</button></div>"
+      + "<div class='settings-welcome'>"
+      + "<div class='settings-welcome-meta'>"
+      + "<div class='settings-welcome-badge'>" + (acc.displayName ? esc(acc.displayName.slice(0, 2).toUpperCase()) : "QL") + "</div>"
+      + "<div><strong style='font-size:14.5px;color:var(--head);display:block'>Welcome back" + (acc.displayName ? ", " + esc(acc.displayName.split(" ")[0]) : "") + "</strong>"
+      + "<small class='muted' style='font-size:13px'>" + localRunsN + " runs &middot; " + readTacticsN + " methods explored &middot; " + (curDes === "studio" ? "Obsidian Studio" : "Editorial") + "</small></div>"
+      + "</div>"
+      + "<a class='settings-action' href='/wrapped' style='text-decoration:none'>Open Wrapped</a>"
+      + "</div>"
+      + "<div class='settings-section' data-setting-sec='design surface accent'>"
+      + "<div class='settings-sec-title'>Design Language &amp; Surface</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Design language</strong><small>Obsidian Studio cards or Editorial classic paper</small></div>"
+      + "<div class='design-mini-grid' role='group' aria-label='Design language'>"
+      + "<button class='design-mini-card" + (curDes === "editorial" ? " on" : "") + "' data-set-design='editorial' type='button' aria-pressed='" + (curDes === "editorial") + "'><span>Editorial</span><span class='design-mini-preview editorial'><span class='design-mini-bar short'></span><span class='design-mini-bar'></span></span></button>"
+      + "<button class='design-mini-card" + (curDes === "studio" ? " on" : "") + "' data-set-design='studio' type='button' aria-pressed='" + (curDes === "studio") + "'><span>Obsidian Studio</span><span class='design-mini-preview studio'><span class='design-mini-bar short'></span><span class='design-mini-bar'></span></span></button>"
+      + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Surface preset</strong><small>Paper or dark palette across tabs</small></div>"
       + "<div class='seg-group' role='group' aria-label='Surface preset'>" + surfaceBtns + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Accent colour</strong><small>Primary interactive highlight</small></div>"
       + "<div class='accent-group' role='group' aria-label='Accent colour'>" + accentBtns + "</div></div>"
       + "</div>"
-      + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Navigation &amp; Layout</div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or left sidebar rail</small></div>"
+      + "<div class='settings-section' data-setting-sec='customize rounding corners layout sidebar density'>"
+      + "<div style='display:flex;justify-content:space-between;align-items:center'><div class='settings-sec-title' style='margin-bottom:0'>Customize Layout &amp; Rounding</div>"
+      + "<button class='settings-action' id='resetLayoutSecBtn' type='button' title='Reset layout section' style='padding:3px 9px;font-size:12px'>&#8634; Reset</button></div>"
+      + "<div class='settings-row' style='margin-top:8px'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or collapsible left sidebar</small></div>"
       + "<div class='seg-group' role='group' aria-label='Navigation layout'>"
       + "<button class='seg-btn" + (curN === "top" ? " on" : "") + "' data-set-nav='top' type='button' aria-pressed='" + (curN === "top") + "'>Top Bar</button>"
       + "<button class='seg-btn" + (curN === "sidebar" ? " on" : "") + "' data-set-nav='sidebar' type='button' aria-pressed='" + (curN === "sidebar") + "'>Left Sidebar</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Nav label style</strong><small>Full labels or compact icons on desktop</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Nav label style'>"
+      + "<button class='seg-btn" + (currentNavIcons() === "labels" ? " on" : "") + "' data-set-navicons='labels' type='button' aria-pressed='" + (currentNavIcons() === "labels") + "'>Labels</button>"
+      + "<button class='seg-btn" + (currentNavIcons() === "compact" ? " on" : "") + "' data-set-navicons='compact' type='button' aria-pressed='" + (currentNavIcons() === "compact") + "'>Compact</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Card rounding</strong><small>Live corner curvature across cards</small></div>"
+      + "<div style='display:flex;align-items:center;gap:10px'>"
+      + "<svg id='cornerRoundingArc' width='34' height='34' viewBox='0 0 34 34' aria-hidden='true'><rect x='4' y='4' width='26' height='26' rx='" + Math.min(13, Math.round(curCorner / 2)) + "' fill='none' stroke='var(--accent)' stroke-width='2.2'/></svg>"
+      + "<span class='mono' id='cornerRoundingVal' style='font-size:13px;font-weight:600;color:var(--head)'>" + curCorner + "px</span></div>"
+      + "<div class='rounding-slider-wrap'>"
+      + "<input type='range' id='cornerRoundingSlider' min='0' max='24' value='" + curCorner + "' style='width:100%;accent-color:var(--accent)'>"
+      + "<div class='rounding-slider-labels'><span>square</span><span>more rounded</span></div>"
+      + "<div class='rounding-live-card' id='roundingLiveCard'><strong style='font-size:13px;color:var(--head);display:block'>Live card preview</strong><small class='muted' style='font-size:13px'>Matches the active corner curvature across cards and panels.</small></div>"
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Density</strong><small>Spacing across cards and pages</small></div>"
       + "<div class='seg-group' role='group' aria-label='Layout density'>"
       + "<button class='seg-btn" + (curD === "comfortable" ? " on" : "") + "' data-set-density='comfortable' type='button' aria-pressed='" + (curD === "comfortable") + "'>Comfortable</button>"
       + "<button class='seg-btn" + (curD === "compact" ? " on" : "") + "' data-set-density='compact' type='button' aria-pressed='" + (curD === "compact") + "'>Compact</button>"
-      + "</div></div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Corner radius</strong><small>Sharpness of cards and controls</small></div>"
-      + "<div class='seg-group' role='group' aria-label='Corner radius'>"
-      + "<button class='seg-btn" + (curRad === "crisp" ? " on" : "") + "' data-set-radius='crisp' type='button' aria-pressed='" + (curRad === "crisp") + "'>Crisp</button>"
-      + "<button class='seg-btn" + (curRad === "balanced" ? " on" : "") + "' data-set-radius='balanced' type='button' aria-pressed='" + (curRad === "balanced") + "'>Balanced</button>"
-      + "<button class='seg-btn" + (curRad === "rounded" ? " on" : "") + "' data-set-radius='rounded' type='button' aria-pressed='" + (curRad === "rounded") + "'>Rounded</button>"
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Card style</strong><small>Border and elevation treatment</small></div>"
       + "<div class='seg-group' role='group' aria-label='Card style'>"
@@ -1051,8 +1221,13 @@
       + "<div class='settings-row'><div class='settings-label'><strong>Auto-collapse Lab sidebar</strong><small>Hide simulator list when launching a storefront</small></div>"
       + "<button class='seg-btn" + (labAutoOn ? " on" : "") + "' id='labAutoCollapseBtn' type='button' aria-pressed='" + labAutoOn + "'>" + (labAutoOn ? "On" : "Off") + "</button></div>"
       + "</div>"
-      + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Typography &amp; Reading</div>"
+      + "<div class='settings-section' data-setting-sec='font typography scale line height'>"
+      + "<div style='display:flex;justify-content:space-between;align-items:center'><div class='settings-sec-title' style='margin-bottom:0'>Font Customizer</div>"
+      + "<button class='settings-action' id='resetFontSecBtn' type='button' title='Reset font section' style='padding:3px 9px;font-size:12px'>&#8634; Reset</button></div>"
+      + "<div class='settings-preview-card' style='margin-top:10px'>"
+      + "<div class='settings-preview-aa'>Aa</div>"
+      + "<div style='flex:1'><strong style='font-size:13.5px;color:var(--head);display:block'>Typeface &amp; number specimen</strong><small class='muted' style='font-size:13px'>How spending is engineered, 0123456789</small></div>"
+      + "</div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Font pairing</strong><small>Display, body, and monospace faces</small></div>"
       + "<div class='seg-group' role='group' aria-label='Font pairing'>"
       + "<button class='seg-btn" + (curF === "sans" ? " on" : "") + "' data-set-font='sans' type='button' aria-pressed='" + (curF === "sans") + "'>Modern Sans</button>"
@@ -1080,19 +1255,53 @@
       + "</div>"
       + "<div class='settings-section'>"
       + "<div class='settings-sec-title'>Accessibility &amp; Telemetry</div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Numeric alignment</strong><small>Tabular figures prevent column jitter</small></div>"
+      + "<div class='seg-group' role='group' aria-label='Numeric alignment'>"
+      + "<button class='seg-btn" + (currentNumStyle() === "tabular" ? " on" : "") + "' data-set-num='tabular' type='button' aria-pressed='" + (currentNumStyle() === "tabular") + "'>Tabular</button>"
+      + "<button class='seg-btn" + (currentNumStyle() === "proportional" ? " on" : "") + "' data-set-num='proportional' type='button' aria-pressed='" + (currentNumStyle() === "proportional") + "'>Proportional</button>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Animate charts</strong><small>Smooth data transitions on Insights and Wrapped</small></div>"
+      + "<button class='studio-switch" + (currentChartAnim() === "on" ? " on" : "") + "' id='chartAnimBtn' type='button' role='switch' aria-checked='" + (currentChartAnim() === "on") + "' aria-label='Animate charts'></button></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Default start page</strong><small>Preferred landing route when opening the app</small></div>"
+      + "<select id='startRouteSelect' aria-label='Default start page' style='padding:6px 10px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--bg);color:var(--head);font:inherit;font-size:13px'>"
+      + "<option value='/'" + (currentStartRoute() === "/" ? " selected" : "") + ">Home</option>"
+      + "<option value='/lab'" + (currentStartRoute() === "/lab" ? " selected" : "") + ">Lab</option>"
+      + "<option value='/catalog'" + (currentStartRoute() === "/catalog" ? " selected" : "") + ">Catalogue</option>"
+      + "<option value='/wrapped'" + (currentStartRoute() === "/wrapped" ? " selected" : "") + ">Wrapped</option>"
+      + "</select></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>High contrast</strong><small>Sharpen borders and text</small></div>"
-      + "<button class='seg-btn" + (hc ? " on" : "") + "' id='hcBtn' type='button' aria-pressed='" + hc + "'>" + (hc ? "On" : "Off") + "</button></div>"
+      + "<button class='studio-switch" + (hc ? " on" : "") + "' id='hcBtn' type='button' role='switch' aria-checked='" + hc + "' aria-label='High contrast'></button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Reduced motion</strong><small>Minimize transitions</small></div>"
-      + "<button class='seg-btn" + (rm ? " on" : "") + "' id='rmBtn' type='button' aria-pressed='" + rm + "'>" + (rm ? "On" : "Off") + "</button></div>"
+      + "<button class='studio-switch" + (rm ? " on" : "") + "' id='rmBtn' type='button' role='switch' aria-checked='" + rm + "' aria-label='Reduced motion'></button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Live Telemetry HUD</strong><small>Show corner exposure and hesitation readout</small></div>"
-      + "<button class='seg-btn" + (hudOn ? " on" : "") + "' id='hudBtn' type='button' aria-pressed='" + hudOn + "'>" + (hudOn ? "On" : "Off") + "</button></div>"
+      + "<button class='studio-switch" + (hudOn ? " on" : "") + "' id='hudBtn' type='button' role='switch' aria-checked='" + hudOn + "' aria-label='Live Telemetry HUD'></button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Frustration prompt</strong><small>Offer neutral mode when hesitation spikes</small></div>"
-      + "<button class='seg-btn" + (frustOn ? " on" : "") + "' id='frustPromptBtn' type='button' aria-pressed='" + frustOn + "'>" + (frustOn ? "On" : "Off") + "</button></div>"
+      + "<button class='studio-switch" + (frustOn ? " on" : "") + "' id='frustPromptBtn' type='button' role='switch' aria-checked='" + frustOn + "' aria-label='Frustration prompt'></button></div>"
       + "</div>"
-      + "<div class='settings-section'>"
-      + "<div class='settings-sec-title'>Onboarding &amp; Local Storage</div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Storage usage</strong><small id='storageMeterTxt'>" + stInfo.kb + " KB used across " + stInfo.keys + " keys (" + stInfo.pct + "% of 5 MB)</small></div>"
-      + "<div class='storage-meter'><div class='storage-meter-fill' id='storageMeterFill' style='width:" + Math.max(2, stInfo.pct) + "%'></div></div></div>"
+      + "<div class='settings-section' data-setting-sec='storage export cache data reset bug'>"
+      + "<div class='settings-sec-title'>Storage &amp; Data Breakdown</div>"
+      + "<div class='settings-row' style='display:block'>"
+      + "<div style='display:flex;justify-content:space-between;align-items:baseline'>"
+      + "<strong style='font-size:14px;color:var(--head)'>Local browser storage</strong>"
+      + "<span class='mono muted' id='storageMeterTxt' style='font-size:13px'>" + stInfo.kb + " KB / 5 MB (" + stInfo.keys + " keys)</span>"
+      + "</div>"
+      + "<div class='storage-seg-bar'>"
+      + "<div class='storage-seg' style='width:" + stBreak.runsPct + "%;background:#f59e0b' title='Simulator runs'></div>"
+      + "<div class='storage-seg' style='width:" + stBreak.progressPct + "%;background:#22c55e' title='Progress & watchlist'></div>"
+      + "<div class='storage-seg' style='width:" + stBreak.queuePct + "%;background:#ef4444' title='Sync queue'></div>"
+      + "<div class='storage-seg' style='width:" + stBreak.prefsPct + "%;background:#6366f1' title='Preferences'></div>"
+      + "</div>"
+      + "<div class='storage-legend'>"
+      + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#f59e0b'></span>Simulator runs &amp; reports</span><span class='mono muted'>" + stBreak.runsKb + " KB</span></div>"
+      + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#22c55e'></span>Progress, quiz &amp; watchlist</span><span class='mono muted'>" + stBreak.progressKb + " KB</span></div>"
+      + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#ef4444'></span>Pending sync queue</span><span class='mono muted'>" + stBreak.queueKb + " KB</span></div>"
+      + "<div class='storage-leg-row'><span class='storage-leg-left'><span class='storage-leg-dot' style='background:#6366f1'></span>Appearance &amp; settings</span><span class='mono muted'>" + stBreak.prefsKb + " KB</span></div>"
+      + "</div></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Cut the junk</strong><small>Prune raw telemetry ticks or clear pending sync queue without losing scores</small></div>"
+      + "<div class='settings-btn-row'>"
+      + "<button class='settings-action' id='pruneRawTicksBtn' type='button'>Prune raw ticks</button>"
+      + "<button class='settings-action' id='cutSyncQueueBtn' type='button'>Clear sync queue</button>"
+      + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Export personal data</strong><small>Download local runs and reading progress</small></div>"
       + "<div class='settings-btn-row'>"
       + "<button class='settings-action' id='exportJsonBtn' type='button'>Export JSON</button>"
@@ -1100,6 +1309,8 @@
       + "</div></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Walkthrough</strong><small>Launch the 3-task randomised calibration</small></div>"
       + "<button class='settings-action' id='replayOnboardingBtn' type='button'>Replay onboarding</button></div>"
+      + "<div class='settings-row'><div class='settings-label'><strong>Feedback &amp; issues</strong><small>Log a UI, wording, or simulator bug with route context</small></div>"
+      + "<button class='settings-action' id='reportBugBtn' type='button'>Report Bug</button></div>"
       + "<div class='settings-row'><div class='settings-label'><strong>Reset &amp; cleanup</strong><small>Clear study progress or restore default appearance</small></div>"
       + "<div class='settings-btn-row'>"
       + "<button class='settings-action' id='resetProgressBtn' type='button'>Reset Progress</button>"
@@ -1114,10 +1325,33 @@
       + "<div class='settings-head'><h2 id='shortcutsTitle'>Keyboard shortcuts</h2>"
       + "<button type='button' class='settings-close' id='shortcutsClose' aria-label='Close keyboard shortcuts'>&times;</button></div>"
       + "<div class='shortcut-row'><span>Open command search</span><span class='kbd'>Ctrl+K</span></div>"
+      + "<div class='shortcut-row'><span>Open or close settings</span><span class='kbd'>Ctrl+,</span></div>"
+      + "<div class='shortcut-row'><span>Toggle light / dark theme</span><span class='kbd'>T</span></div>"
       + "<div class='shortcut-row'><span>Toggle this shortcuts sheet</span><span class='kbd'>?</span></div>"
       + "<div class='shortcut-row'><span>Toggle simulator fullscreen</span><span class='kbd'>F</span></div>"
       + "<div class='shortcut-row'><span>Collapse or expand Lab sidebar</span><span class='kbd'>[</span></div>"
       + "<div class='shortcut-row'><span>Close modal or exit fullscreen</span><span class='kbd'>Esc</span></div>"
+      + "</div></div>";
+    var bugReportModal =
+      "<div class='settings-backdrop' id='bugReportModal' hidden role='dialog' aria-modal='true' aria-labelledby='bugReportTitle'>"
+      + "<div class='settings-panel' style='max-width:480px'>"
+      + "<div class='settings-head'><h2 id='bugReportTitle'>Report Bug</h2>"
+      + "<button type='button' class='settings-close' id='bugReportClose' aria-label='Close bug report'>&times;</button></div>"
+      + "<form id='bugReportForm' style='display:grid;gap:12px;margin-top:8px'>"
+      + "<label style='font-size:13px'>Area<br><select id='bugArea' style='width:100%;margin-top:4px'>"
+      + "<option value='simulator'>Simulator / Checkout flow</option>"
+      + "<option value='catalogue'>Catalogue / Companies</option>"
+      + "<option value='charts'>Insights / Research charts</option>"
+      + "<option value='settings'>Settings / Navigation / Mobile</option>"
+      + "<option value='other'>Other</option>"
+      + "</select></label>"
+      + "<label style='font-size:13px'>What happened?<br><textarea id='bugDesc' rows='4' required placeholder='Describe the unexpected behaviour or visual issue...' style='width:100%;margin-top:4px;font-family:inherit;font-size:13.5px;padding:8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)'></textarea></label>"
+      + "<div class='mono muted' id='bugMetaPreview' style='font-size:11.5px'></div>"
+      + "<div style='display:flex;gap:8px;justify-content:flex-end'>"
+      + "<button type='button' class='settings-action' id='bugCancelBtn'>Cancel</button>"
+      + "<button type='submit' class='btn' style='padding:8px 14px;font-size:13px'>Save &amp; Copy Report</button>"
+      + "</div>"
+      + "</form>"
       + "</div></div>";
     var cmdModal =
       "<div class='cmd-backdrop' id='cmdSearchModal' hidden role='dialog' aria-modal='true' aria-label='Command search'>"
@@ -1133,8 +1367,10 @@
       + "<div class='clarify-bar-body'>"
       + "<div class='clarify-bar-title'>Need a clearer view of this checkout?</div>"
       + "<p class='clarify-bar-msg' id='clarifyBarMsg'>We noticed some back-and-forth on this screen. You can switch to the Neutral control arm or inspect the trap breakdown at any time.</p>"
+      + "<p class='muted' id='clarifyWhyDetail' hidden style='font-size:12px;margin:6px 0 0'>Triggered by hesitation signals (scroll-backs, rapid option changes, or screen dwell spikes). Battery data is never used here.</p>"
       + "<div class='clarify-bar-actions'>"
       + "<a class='settings-action' id='clarifyBarLink' href='/lab' style='text-decoration:none'>View breakdown</a>"
+      + "<button type='button' class='settings-action' id='clarifyWhyBtn'>Why?</button>"
       + "<button type='button' class='settings-action' id='clarifyBarDismiss'>Got it</button>"
       + "</div></div>"
       + "<button type='button' class='clarify-bar-close' id='clarifyBarClose' aria-label='Dismiss'>&times;</button>"
@@ -1151,7 +1387,9 @@
       + "<div class='line'>No names. No emails. The record is a row of numbers, and it can be deleted.</div>"
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
-    return "<div class='" + cls + "'>" + mast + "<main id='main-content' tabindex='-1'>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
+    var sidebarOpenBtn = "<button class='sidebar-open-btn' id='sidebarOpenBtn' type='button' aria-label='Open sidebar' title='Open sidebar'>" + sidebarIconSvg + "<span>Open sidebar</span></button>";
+    var offlineBar = "<div class='ql-offline-bar' id='qlOfflineBar'" + (navigator.onLine === false ? "" : " hidden") + ">You are offline. Showing locally cached pages and runs.</div>";
+    return "<div class='" + cls + "'>" + offlineBar + mast + "<main id='main-content' tabindex='-1'>" + sidebarOpenBtn + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
   }
 
   /* ---- Offline-resilient sync queue (ql_sync_queue) ---- */
@@ -1224,6 +1462,94 @@
   window.addEventListener("offline", function () { updateSyncStatusEls(); });
 
   var DONE_BADGE_HTML = "<span class='done-pill'><svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='20 6 9 17 4 12'/></svg>Done</span>";
+
+  /* ---- QuietPlanner: Dynamic Background Assessment & Adaptive Engine ---- */
+  var QuietPlanner = (function () {
+    function assessViewport() {
+      var w = window.innerWidth || 1280;
+      var bucket = w < 640 ? "mobile" : (w < 1100 ? "tablet" : (w < 1440 ? "desktop" : "wide"));
+      document.documentElement.setAttribute("data-viewport", bucket);
+      return bucket;
+    }
+    function recommendNext() {
+      var exp = typeof visitorExposure === "function" ? visitorExposure() : { runs: [], distinctSims: 0, detectionPct: null, misses: 0 };
+      var runs = exp.runs || [];
+      var qd = lsGet("ql_quiz_v1", {});
+      var sp = lsGet("ql_spot_v1", {});
+      var spotDone = Object.keys((sp && sp.found) || {}).length;
+      if (!runs.length) {
+        return {
+          kicker: "Adaptive Planner - Baseline Calibration",
+          title: "Start with the 90-second Flight Checkout",
+          reason: "No local runs recorded yet. Complete one storefront so the engine can measure your baseline hesitation, tortuosity, and trap detection.",
+          href: "/sim/flight",
+          cta: "Launch Flight Sim"
+        };
+      }
+      if (exp.detectionPct != null && exp.detectionPct < 60 && spotDone < 6) {
+        return {
+          kicker: "Adaptive Planner - Pattern Calibration",
+          title: "Sharpen detection in Spot the Tactic",
+          reason: "Your current detection rate is " + exp.detectionPct + "% (" + exp.misses + " missed). Tagging live mockups trains rapid recognition before your next storefront.",
+          href: "/spot",
+          cta: "Open Spot the Tactic"
+        };
+      }
+      if (!qd.postQuiz && runs.length >= 2) {
+        return {
+          kicker: "Adaptive Planner - Literacy Benchmark",
+          title: qd.preQuiz ? "Take your Post-Lab Literacy Re-test" : "Benchmark your Persuasion Literacy",
+          reason: "You have " + runs.length + " recorded sessions. Measure how much your recognition score improved across the 5-question quiz.",
+          href: "/quiz",
+          cta: qd.preQuiz ? "Take Re-test" : "Open Quiz"
+        };
+      }
+      var doneMap = {};
+      runs.forEach(function (r) { if (r && r.scenario) doneMap[r.scenario] = true; });
+      var nextSim = null;
+      if (typeof SIMS !== "undefined") {
+        for (var i = 0; i < SIMS.length && !nextSim; i++) {
+          for (var j = 0; j < SIMS[i].items.length; j++) {
+            if (!doneMap[SIMS[i].items[j].id]) { nextSim = SIMS[i].items[j]; break; }
+          }
+        }
+      }
+      if (nextSim) {
+        return {
+          kicker: "Adaptive Planner - Next Unvisited Storefront",
+          title: "Try " + nextSim.nm + " next",
+          reason: nextSim.task + ". Comparing Persuasive vs Neutral here expands your coverage (" + exp.distinctSims + " completed so far).",
+          href: "/sim/" + nextSim.id,
+          cta: "Open " + nextSim.nm
+        };
+      }
+      return {
+        kicker: "Adaptive Planner - Debrief Ready",
+        title: "Review Your Quiet Wrapped & Checkout Scorecard",
+        reason: "All storefronts explored. Inspect your 5-axis frustration breakdown and annual quiet cost estimate.",
+        href: "/wrapped",
+        cta: "View Wrapped"
+      };
+    }
+    return { assessViewport: assessViewport, recommendNext: recommendNext };
+  })();
+  QuietPlanner.assessViewport();
+  var _vpTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(_vpTimer);
+    _vpTimer = setTimeout(function () { QuietPlanner.assessViewport(); }, 150);
+  }, { passive: true });
+  function renderPlannerCard() {
+    var rec = QuietPlanner.recommendNext();
+    return "<div class='planner-card' role='region' aria-label='Adaptive next step'>"
+      + "<div class='planner-card-meta'>"
+      + "<div class='planner-kicker'>" + esc(rec.kicker) + "</div>"
+      + "<strong style='font-size:16px;color:var(--head);display:block;margin-bottom:4px'>" + esc(rec.title) + "</strong>"
+      + "<p class='muted' style='font-size:13.5px;margin:0;max-width:62ch'>" + esc(rec.reason) + "</p>"
+      + "</div>"
+      + "<a class='btn' href='" + esc(rec.href) + "' style='flex-shrink:0'>" + esc(rec.cta) + "</a>"
+      + "</div>";
+  }
 
   /* a card, the specimen anatomy. Same on every page. */
   function card(o) {
@@ -1306,6 +1632,7 @@
       + "</div>"
       + authCard
       + "</div>"
+      + renderPlannerCard()
       + "<div class='onboard-steps' aria-label='How it works'>"
       + "<a class='step-card' href='/onboarding' data-step='1'>"
       + "<span class='step-num mono'>01</span>"
@@ -1980,7 +2307,8 @@
         + "<iframe class='simframe' id='simPageFrame' src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " simulation, " + SIM_BRANDS[id] + "'></iframe>"
         + "</div>"
         + "<div class='sim-split-wrap' id='simPageSplit' hidden>"
-        + "<div class='sim-diff-callout'><b>What changed:</b> Left shows the <b>Persuasive</b> arm (default add-ons, urgency cues, asymmetric choices). Right shows the <b>Neutral</b> control arm (flat pricing, equal-weight buttons).</div>"
+        + "<div class='sim-diff-callout' style='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap'><div><b>What changed:</b> Left shows the <b>Persuasive</b> arm (default add-ons, urgency cues, asymmetric choices). Right shows the <b>Neutral</b> control arm (flat pricing, equal-weight buttons).</div><button type='button' class='settings-action' id='simDiffToggleBtn'>Highlight differences</button></div>"
+        + "<div id='simDiffDetail' hidden style='padding:10px 14px;margin-bottom:12px;border:1px solid var(--accent);border-radius:var(--corner);background:var(--tint-accent);font-size:13px'>Key differences: (1) Pre-selected optional add-ons vs unchecked opt-in, (2) Scarcity timers / stock badges vs flat availability, (3) Asymmetric decline copy vs equal-weight buttons.</div>"
         + "<div class='sim-split-grid'>"
         + "<div class='sim-split-pane'><div class='sim-split-label hot'>Persuasive (Tactics Arm)</div>"
         + "<iframe class='simframe simframe-split' data-src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " Persuasive arm'></iframe></div>"
@@ -2419,7 +2747,7 @@
         + "<span class='ev-pill ev-" + evCls + "'>" + esc(evLevel) + "</span>"
         + (isConflict ? "<span class='conflict-badge'>Conflict: IN/EU vs US</span>" : "")
         + "</div>";
-      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-id='" + esc(t.id) + "' data-idx='" + i + "' data-year='" + (Number(t.year) || 0) + "' data-cited='" + citedN + "' data-law-rank='" + lawRank + "' data-name='" + esc((t.name || "").toLowerCase()) + "' data-status='" + esc(st) + "' data-india-enf='" + (isIndiaEnf ? "1" : "0") + "' data-conflict='" + (isConflict ? "1" : "0") + "' data-evidence='" + esc(evLevel) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
+      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-id='" + esc(t.id) + "' data-layer-top='" + esc(t.layer) + "' data-idx='" + i + "' data-year='" + (Number(t.year) || 0) + "' data-cited='" + citedN + "' data-law-rank='" + lawRank + "' data-name='" + esc((t.name || "").toLowerCase()) + "' data-status='" + esc(st) + "' data-india-enf='" + (isIndiaEnf ? "1" : "0") + "' data-conflict='" + (isConflict ? "1" : "0") + "' data-evidence='" + esc(evLevel) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
         + "<div class='top'><span class='grp'>" + LAYERS[t.layer] + ", " + t.year + "</span>"
         + "<span style='display:flex;align-items:center;gap:6px'>" + (isDone ? DONE_BADGE_HTML : "") + "<span class='mono' style='font-size:13px;color:var(--muted)'>" + String(i + 1).padStart(3, "0") + "</span></span></div>"
         + "<div class='nm'>" + esc(t.name) + "</div>"
@@ -2427,7 +2755,6 @@
         + badges
         + "<div class='cfoot'><span class='sq " + sq + "'></span>"
         + "<span class='mono' style='font-size:13px;color:" + col + "'>" + STATUS_WORD[st] + " in India</span>"
-        + "<button type='button' class='tac-cmp-pick' data-tac-pick='" + esc(t.id) + "' aria-label='Select " + esc(t.name) + " for comparison'>+ Compare</button>"
         + "</div>"
         + "</a>";
     }
@@ -2449,7 +2776,10 @@
       }).join("")
       + "</div>";
     var statusChips = "<div class='mfilter'>"
+      + "<div class='search-inp-wrap'>"
+      + "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>"
       + "<input id='mSearch' type='search' placeholder='Search " + ts.length + " methods...' aria-label='Search methods'>"
+      + "</div>"
       + "<select id='mSort' aria-label='Sort methods'>"
       + "<option value='default'>Sort: Default</option>"
       + "<option value='newest'>Sort: Newest</option>"
@@ -2457,6 +2787,10 @@
       + "<option value='cited'>Sort: Most Cited</option>"
       + "<option value='restricted'>Sort: Most Restricted</option>"
       + "<option value='az'>Sort: A-Z</option>"
+      + "</select>"
+      + "<select id='mMobileLayerJump' aria-label='Jump to layer'>"
+      + "<option value=''>Jump to layer...</option>"
+      + LAYER_ORDER.map(function (l) { return "<option value='" + l + "'>" + esc(LAYERS[l]) + "</option>"; }).join("")
       + "</select>"
       + "<div class='chips' id='mStatusChips' style='margin:0'>"
       + "<button class='chip on' type='button' data-status='all'>All statuses</button>"
@@ -2467,6 +2801,7 @@
       + "<button class='chip' type='button' data-status='india-enf'>India Enforcement</button>"
       + "<button class='chip' type='button' data-status='conflict'>Cross-Jurisdiction Conflict</button>"
       + "</div>"
+      + "<button class='settings-action' id='openTacticCompareBtn' type='button'>Compare 2 tactics</button>"
       + "<button class='settings-action' id='copyCatalogFilterBtn' type='button'>Copy Deep Link</button>"
       + "</div>";
     var sortedTactics = ts.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -2474,21 +2809,19 @@
       return "<option value='" + esc(t.id) + "'>" + esc(t.name) + " (" + esc(LAYERS[t.layer] || t.layer) + ")</option>";
     }).join("");
     var tacticCompareBar =
-      "<div class='cmp-bar' id='tacticCompareBar'>"
-      + "<div class='cmp-bar-head'><div><strong style='font-size:15px;color:var(--head)'>Compare two tactics</strong>"
-      + "<span class='muted' style='font-size:13px;margin-left:8px'>Side-by-side mechanism, evidence &amp; law status</span></div>"
-      + "<button class='settings-action' id='cmpTacClearBtn' type='button'>Reset</button></div>"
-      + "<div class='cmp-selects'>"
-      + "<select id='cmpTacA' aria-label='First tactic to compare'><option value=''>Select tactic A...</option>" + tacOpts + "</select>"
-      + "<select id='cmpTacB' aria-label='Second tactic to compare'><option value=''>Select tactic B...</option>" + tacOpts + "</select>"
-      + "<button class='settings-action' id='cmpTacSwapBtn' type='button'>Swap</button>"
-      + "<button class='btn' id='cmpTacOpenBtn' type='button'>Compare</button>"
-      + "</div>"
-      + "</div>"
-      + "<div class='settings-backdrop' id='tacticCompareModal' hidden role='dialog' aria-modal='true' aria-labelledby='tacticCompareTitle'>"
+      "<div class='settings-backdrop' id='tacticCompareModal' hidden role='dialog' aria-modal='true' aria-labelledby='tacticCompareTitle'>"
       + "<div class='settings-panel' style='max-width:780px'>"
       + "<div class='settings-head'><h2 id='tacticCompareTitle'>Side-by-Side Tactic Compare</h2>"
       + "<button type='button' class='settings-close' id='tacticCompareClose' aria-label='Close tactic comparison'>&times;</button></div>"
+      + "<div class='cmp-selects' style='margin-top:8px'>"
+      + "<select id='cmpTacA' aria-label='First tactic to compare'><option value=''>Select tactic A...</option>" + tacOpts + "</select>"
+      + "<select id='cmpTacB' aria-label='Second tactic to compare'><option value=''>Select tactic B...</option>" + tacOpts + "</select>"
+      + "<div style='display:flex;gap:6px'>"
+      + "<button class='settings-action' id='cmpTacSwapBtn' type='button'>Swap</button>"
+      + "<button class='btn' id='cmpTacOpenBtn' type='button' style='padding:8px 14px;font-size:13px'>Compare</button>"
+      + "<button class='settings-action' id='cmpTacClearBtn' type='button'>Reset</button>"
+      + "</div>"
+      + "</div>"
       + "<div id='tacticCompareBody' style='padding:16px 0'></div>"
       + "</div></div>";
     var side = [
@@ -2807,6 +3140,9 @@
       + "<button type='button' class='action-pill" + (isSaved ? " on" : "") + "' data-watch-kind='tactics' data-watch-id='" + esc(t.id) + "' aria-pressed='" + isSaved + "'>"
       + (isSaved ? "Saved to Watchlist" : "Bookmark to Watchlist") + "</button>"
       + "<button type='button' class='action-pill' data-cite-text='" + esc(citeTxt) + "'>Copy citation</button>"
+      + "<select id='citeFormatSelect' aria-label='Citation format' style='padding:5px 9px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--bg);color:var(--head);font:inherit;font-size:12.5px'>"
+      + "<option value='plain'>Plain</option><option value='apa'>APA</option><option value='bibtex'>BibTeX</option>"
+      + "</select>"
       + "</div>";
     var html =
       breadcrumb
@@ -2937,18 +3273,10 @@
       + "</div>"
       + "<div id='cmpOut'></div>"
       + "</div>";
-    var gradeChips = "<div class='chips' id='cGradeChips' style='margin:10px 0 0'>"
-      + "<button class='chip on' type='button' data-grade='all'>All grades</button>"
-      + "<button class='chip' type='button' data-grade='court'>Court</button>"
-      + "<button class='chip' type='button' data-grade='regulatory'>Regulatory</button>"
-      + "<button class='chip' type='button' data-grade='primary'>Primary</button>"
-      + "<button class='chip' type='button' data-grade='observational'>Observational</button>"
-      + "</div>";
     var html =
       "<div class='kicker'>Company audits &middot; <span class='mono'>" + openedCount + " / " + DB.companies.companies.length + " opened</span></div><h1>What the stack looks like from outside</h1>"
       + "<p class='lead'>" + DB.companies.companies.length + " companies, " + nf + " findings across 12 macro sectors. Evidence is graded, and the weak ones are labelled rather than mixed in.</p>"
       + sectorChips
-      + gradeChips
       + "<div class='mfilter' style='margin:16px 0'>"
       + "<input id='cSearch' type='search' placeholder='Search " + DB.companies.companies.length + " companies by name, sector or market...' aria-label='Search companies'>"
       + "<button class='settings-action' id='copyCompanyFilterBtn' type='button'>Copy filter link</button>"
@@ -2962,14 +3290,11 @@
     var inp = document.getElementById("cSearch");
     var grid = document.getElementById("cGrid");
     var chips = document.getElementById("cSectorChips");
-    var gradeChips = document.getElementById("cGradeChips");
     var copyBtn = document.getElementById("copyCompanyFilterBtn");
     if (!inp || !grid) return;
 
     var params = new URLSearchParams(location.search);
     var activeSector = params.get("sector") || "all";
-    var activeGrade = (params.get("grade") || "all").toLowerCase();
-    if (["all", "court", "regulatory", "primary", "observational"].indexOf(activeGrade) === -1) activeGrade = "all";
     if (params.get("q")) inp.value = params.get("q");
 
     function refresh(syncUrl) {
@@ -2983,9 +3308,7 @@
         }
         var anyVis = false;
         [].forEach.call(sec.querySelectorAll(".ccard"), function (card) {
-          var qOk = !q || (card.getAttribute("data-cq") || "").indexOf(q) !== -1;
-          var gOk = activeGrade === "all" || (card.getAttribute("data-grades") || "").indexOf("," + activeGrade + ",") !== -1;
-          var show = qOk && gOk;
+          var show = !q || (card.getAttribute("data-cq") || "").indexOf(q) !== -1;
           card.style.display = show ? "" : "none";
           if (show) anyVis = true;
         });
@@ -2996,15 +3319,9 @@
           c.classList.toggle("on", c.getAttribute("data-sector") === activeSector);
         });
       }
-      if (gradeChips) {
-        [].forEach.call(gradeChips.querySelectorAll(".chip"), function (c) {
-          c.classList.toggle("on", c.getAttribute("data-grade") === activeGrade);
-        });
-      }
       if (syncUrl) {
         var p = new URLSearchParams();
         if (activeSector !== "all") p.set("sector", activeSector);
-        if (activeGrade !== "all") p.set("grade", activeGrade);
         if (q) p.set("q", q);
         var qs = p.toString();
         history.replaceState({}, "", qs ? ("/companies?" + qs) : "/companies");
@@ -3020,17 +3337,19 @@
         refresh(true);
       });
     }
-    if (gradeChips) {
-      gradeChips.addEventListener("click", function (e) {
-        var b = e.target.closest(".chip");
-        if (!b) return;
-        activeGrade = b.getAttribute("data-grade") || "all";
-        refresh(true);
-      });
-    }
     if (copyBtn) {
       copyBtn.addEventListener("click", function () {
         copyText(location.href, "Company filter link copied");
+      });
+    }
+    var mobJump = document.getElementById("mMobileLayerJump");
+    if (mobJump) {
+      mobJump.addEventListener("change", function () {
+        if (!this.value) return;
+        activeLayer = this.value;
+        refresh(true);
+        var targetSec = grid.querySelector(".msec[data-layer='" + activeLayer + "']");
+        if (targetSec && targetSec.scrollIntoView) targetSec.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     }
     refresh(false);
@@ -3147,20 +3466,32 @@
       + "<div style='border:1px solid var(--rule);border-radius:4px;background:var(--raised);padding:4px 16px'>" + frows + "</div>"
       + "<h2 style='margin:40px 0 8px'>The reading</h2>"
       + "<p style='background:var(--raised);padding:18px;border-left:2px solid var(--head);border-radius:4px;color:var(--ink);font-size:15px;max-width:66ch'>" + esc(c.reading) + "</p>"
-      + (c.perspectives ? (
-        "<h2 style='margin:40px 0 8px'>Perspectives on this commercial stack</h2>"
-        + "<div style='display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px'>"
-        + "<div class='card' style='border-left:3px solid var(--cool);padding:14px'>"
-        + "<div class='top'><span class='grp' style='color:var(--cool)'>Seller commercial rationale</span></div>"
-        + "<p style='margin:6px 0 0;font-size:14px'>" + esc(typeof c.perspectives.seller === "string" ? c.perspectives.seller : (c.perspectives.seller && c.perspectives.seller.rationale) || "") + "</p></div>"
-        + "<div class='card' style='border-left:3px solid var(--amber);padding:14px'>"
-        + "<div class='top'><span class='grp' style='color:var(--amber)'>Buyer choice architecture</span></div>"
-        + "<p style='margin:6px 0 0;font-size:14px'>" + esc(typeof c.perspectives.buyer === "string" ? c.perspectives.buyer : (c.perspectives.buyer && c.perspectives.buyer.experience) || "") + "</p></div>"
-        + "<div class='card' style='border-left:3px solid var(--hot);padding:14px'>"
-        + "<div class='top'><span class='grp' style='color:var(--hot)'>Author synthesis</span></div>"
-        + "<p style='margin:6px 0 0;font-size:14px'>" + esc(typeof c.perspectives.author === "string" ? c.perspectives.author : (c.perspectives.author && c.perspectives.author.synthesis) || "") + "</p></div>"
-        + "</div>"
-      ) : "")
+      + (c.perspectives && Object.keys(c.perspectives).length > 0 ? (function () {
+        var pKeys = Object.keys(c.perspectives);
+        var isLegacy = pKeys.every(function (k) { return k === "seller" || k === "buyer" || k === "author"; });
+        var legacyMeta = {
+          seller: { label: "Seller commercial rationale", color: "var(--cool)" },
+          buyer: { label: "Buyer choice architecture", color: "var(--amber)" },
+          author: { label: "Author synthesis", color: "var(--hot)" }
+        };
+        var pColors = ["var(--cool)", "var(--amber)", "var(--hot)", "#8b5cf6"];
+        return "<h2 style='margin:40px 0 8px'>Perspectives on this commercial stack</h2>"
+          + "<div style='display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px'>"
+          + pKeys.map(function (k, idx) {
+            var val = c.perspectives[k] || {};
+            var meta = legacyMeta[k];
+            var color = meta ? meta.color : pColors[idx % pColors.length];
+            var label = meta ? meta.label : esc(k);
+            var mainText = typeof val === "string" ? val : (val.summary || val.rationale || val.experience || val.synthesis || "");
+            var detailText = typeof val === "string" ? "" : (val.detail || val.tradeoffs || val.cognitive_effect || "");
+            return "<div class='card' style='border-left:3px solid " + color + ";padding:14px'>"
+              + "<div class='top'><span class='grp' style='color:" + color + "'>" + label + "</span></div>"
+              + "<p style='margin:6px 0 0;font-size:14px'>" + esc(mainText) + "</p>"
+              + (detailText ? "<p class='muted' style='margin:4px 0 0;font-size:12.5px'>" + esc(detailText) + "</p>" : "")
+              + "</div>";
+          }).join("")
+          + "</div>";
+      })() : "")
       + "<div class='card' style='position:relative;max-width:280px;margin-top:22px'>"
       + "<div class='top'><span class='grp'>Company badge, earned</span></div>"
       + "<div class='nm serif'>" + esc(c.name) + "</div>"
@@ -3581,15 +3912,10 @@
       }
     }
 
-    if (window.Chart) {
+    ensureChartLibs(true, function () {
       drawCharts();
-    } else {
-      var s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js";
-      s.onload = drawCharts;
-      document.head.appendChild(s);
-    }
-    drawHeatmap();
+      drawHeatmap();
+    });
   }
 
   function researchChartsHtml(n) {
@@ -3729,21 +4055,11 @@
 
   /* ---- /study. The participant lane. No sidebar by design. ---- */
   function study() {
-    var params = new URLSearchParams(location.search);
-    var cohort = (params.get("cohort") || "").trim();
-    if (cohort) {
-      try { sessionStorage.setItem("ql_cohort", cohort); } catch (e) {}
-    }
-    var simHref = cohort ? ("/sim/flight?cohort=" + encodeURIComponent(cohort)) : "/sim/flight";
-    var cohortBanner = cohort
-      ? "<p class='mono' style='font-size:13px;color:var(--cool);margin:0 0 14px'>Cohort: " + esc(cohort) + "</p>"
-      : "";
     var html =
       "<div class='kicker'>Participant lane</div><h1>Before you start</h1>"
-      + cohortBanner
       + "<p class='lead'>This lane has no map on purpose. A participant who sees the catalogue is a participant who is primed. You will be given one task, you will complete it, and then you will be asked what you noticed.</p>"
       + "<p style='font-size:14px;color:var(--ink);max-width:56ch'>A study run is not linked to an account, and it is not the same as a visit. The consent card, the token, and the No path are the W4 build on this lane.</p>"
-      + "<a class='btn ghost' href='" + simHref + "'>The flight sim, pilot lane</a>"
+      + "<a class='btn ghost' href='/sim/flight'>The flight sim, pilot lane</a>"
       + "<p class='muted' style='font-size:13px;margin-top:20px'>If you are a visitor, not a participant, the lab is at /lab, and the two do not mix.</p>";
     return shell({ active: "", center: true, html: html });
   }
@@ -3945,13 +4261,6 @@
       var d = Number(r.durationMs || 0);
       return d > 0 && d < 3000;
     }).length;
-    var cohorts = {};
-    runs.forEach(function (r) {
-      if (r && r.cohort) cohorts[String(r.cohort)] = true;
-    });
-    var cohortOpts = Object.keys(cohorts).sort().map(function (c) {
-      return "<option value='" + esc(c) + "'>" + esc(c) + "</option>";
-    }).join("");
     var rows = runs.length
       ? runs.map(function (r, idx) {
         var b = r.battery || (r.telemetryExt && r.telemetryExt.battery) || null;
@@ -3959,10 +4268,8 @@
         var dMs = Number(r.durationMs || 0);
         var isSpeed = dMs > 0 && dMs < 3000;
         var durTxt = dMs > 0 ? (" / " + (dMs / 1000).toFixed(1) + "s") : "";
-        var coh = r.cohort ? String(r.cohort) : "";
-        return "<div class='row" + (isSpeed ? " is-speedrun" : "") + "' data-speedrun='" + (isSpeed ? "1" : "0") + "' data-cohort='" + esc(coh) + "' data-adm-idx='" + idx + "'>"
+        return "<div class='row" + (isSpeed ? " is-speedrun" : "") + "' data-speedrun='" + (isSpeed ? "1" : "0") + "' data-adm-idx='" + idx + "'>"
           + "<div class='cap'>" + esc(r.scenario || "run") + ", " + esc(r.condition || "tactics") + " arm"
-          + (coh ? " <span class='mono muted' style='font-size:11px'>[" + esc(coh) + "]</span>" : "")
           + (isSpeed ? " <span class='adm-speed-badge'>SPEED-RUN &lt;3s</span>" : "") + "</div>"
           + "<div class='v' style='display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap'>"
           + "<span>" + money(r.total) + " / sat " + (r.satisfaction != null ? r.satisfaction : "n/a") + durTxt + batTxt + "</span>"
@@ -3985,9 +4292,6 @@
       + "<span>Flag &lt;3s speed-runs</span>"
       + "</label>"
       + "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap'>"
-      + "<select id='admCohortFilter' aria-label='Filter by cohort'>"
-      + "<option value='all'>All cohorts</option>" + cohortOpts
-      + "</select>"
       + "<button class='settings-action' id='admExportCsvBtn' type='button'>Export CSV</button>"
       + "</div>"
       + "<span class='mono muted' id='admSpeedCount' style='font-size:12px'>" + speedCount + " speed-run" + (speedCount === 1 ? "" : "s") + " (&lt;3s) detected locally</span>"
@@ -4085,57 +4389,31 @@
     var wipe = document.getElementById("admWipe");
     if (wipe && window.__qlAdminWithdraw) wipe.addEventListener("click", window.__qlAdminWithdraw);
     var sf = document.getElementById("admSpeedFilter");
-    var cf = document.getElementById("admCohortFilter");
     var ledger = document.getElementById("admLedger");
     var expBtn = document.getElementById("admExportCsvBtn");
     var runs = store("pp_sessions_v1").slice(-50).reverse();
 
-    var params = new URLSearchParams(location.search);
-    var initCohort = params.get("cohort") || "all";
-    if (cf) {
-      if (initCohort !== "all" && !cf.querySelector("option[value='" + initCohort.replace(/'/g, "\\'") + "']")) {
-        var opt = document.createElement("option");
-        opt.value = initCohort;
-        opt.textContent = initCohort;
-        cf.appendChild(opt);
-      }
-      cf.value = initCohort;
-    }
-
-    function applyAdminFilters(syncUrl) {
+    function applyAdminFilters() {
       if (!ledger) return;
       var onlySpeed = !!(sf && sf.checked);
-      var coh = cf ? cf.value : "all";
       ledger.classList.toggle("flag-speedruns", onlySpeed);
       [].forEach.call(ledger.querySelectorAll(".row[data-speedrun]"), function (row) {
         var speedOk = !onlySpeed || row.getAttribute("data-speedrun") === "1";
-        var cohOk = coh === "all" || (row.getAttribute("data-cohort") || "") === coh;
-        row.style.display = (speedOk && cohOk) ? "" : "none";
+        row.style.display = speedOk ? "" : "none";
       });
-      if (syncUrl) {
-        var p = new URLSearchParams(location.search);
-        if (coh && coh !== "all") p.set("cohort", coh);
-        else p.delete("cohort");
-        var qs = p.toString();
-        history.replaceState({}, "", qs ? ("/admin?" + qs) : "/admin");
-      }
     }
 
-    if (sf) sf.addEventListener("change", function () { applyAdminFilters(false); });
-    if (cf) cf.addEventListener("change", function () { applyAdminFilters(true); });
-    applyAdminFilters(false);
+    if (sf) sf.addEventListener("change", applyAdminFilters);
+    applyAdminFilters();
 
     if (expBtn) {
       expBtn.addEventListener("click", function () {
-        var coh = cf ? cf.value : "all";
         var onlySpeed = !!(sf && sf.checked);
         var filtered = runs.filter(function (r) {
           var dMs = Number((r && r.durationMs) || 0);
-          var speedOk = !onlySpeed || (dMs > 0 && dMs < 3000);
-          var cohOk = coh === "all" || String((r && r.cohort) || "") === coh;
-          return speedOk && cohOk;
+          return !onlySpeed || (dMs > 0 && dMs < 3000);
         });
-        var headers = ["run", "cohort", "timestamp", "scenario", "condition", "total", "optimal", "satisfaction", "durationMs", "hits", "misses"];
+        var headers = ["run", "timestamp", "scenario", "condition", "total", "optimal", "satisfaction", "durationMs", "hits", "misses"];
         var lines = [headers.map(escapeCsvCell).join(",")].concat(filtered.map(function (r) {
           return headers.map(function (h) {
             return escapeCsvCell(r && r[h] != null ? r[h] : "");
@@ -4470,11 +4748,13 @@
         + chartDataTableHtml("tblInsPlot", ["Decade", "Tactics"], decRows.length ? decRows : [["None", 0]]) + "</div>";
       wireChartTableToggles(chartsHost);
 
-      var isDark = currentTheme() === "dark";
-      var inkCol = isDark ? "#d8d0c2" : "#4a453d";
-      var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
+      ensureChartLibs(true, function () {
+        if (!document.getElementById("chLayerBar")) return;
+        var isDark = currentTheme() === "dark";
+        var inkCol = isDark ? "#d8d0c2" : "#4a453d";
+        var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
 
-      if (typeof Chart !== "undefined") {
+        if (typeof Chart !== "undefined") {
         var chAnim = chartAnimOption();
         registerChart(new Chart(document.getElementById("chLayerBar"), {
           type: "bar",
@@ -4554,6 +4834,7 @@
           plotEl.innerHTML = "<p class='muted' style='font-size:13px'>Observable Plot unavailable offline.</p>";
         }
       }
+      });
     }
   }
 
@@ -4655,18 +4936,54 @@
       + renderSyncBadge()
       + "</div>"
       + "<h1 style='margin:4px 0 8px'>Your Quiet Wrapped</h1>"
-      + "<p class='lead' style='margin:0'>A zero-PII debrief of your checkout attention, trap detection, and estimated quiet cost across " + runs.length + " local session" + (runs.length === 1 ? "" : "s") + ".</p>"
+      + "<p class='lead' style='margin:0 0 14px'>A zero-PII debrief of your checkout attention, trap detection, and estimated quiet cost across " + runs.length + " local session" + (runs.length === 1 ? "" : "s") + ".</p>"
+      + "<div style='display:flex;gap:8px;flex-wrap:wrap'>"
+      + "<button type='button' class='settings-action' id='wrappedCopyMdBtn'>Copy Summary (Markdown)</button>"
+      + "<button type='button' class='settings-action' id='wrappedDownloadJsonBtn'>Download Wrapped JSON</button>"
       + "</div>"
+      + "</div>"
+      + renderPlannerCard()
 
       + "<h2>1. Session &amp; Attention KPIs</h2>"
       + "<div class='wrapped-grid'>"
       + "<div class='wrapped-card'><div class='wk'>Simulators completed</div><div class='wv'>" + exp.distinctSims + " / " + totalSims + "</div><div class='ws'>" + runs.length + " total runs recorded locally</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Active vs hidden tab</div><div class='wv'>" + esc(activeRatioTxt) + "</div><div class='ws'>" + (hasDwell ? "Measured from active dwell telemetry" : "Run a storefront to record dwell ratio") + "</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Avg decision speed</div><div class='wv'>" + esc(avgSpeedTxt) + "</div><div class='ws'>Mean checkout completion time</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>" + annotateGlossaryText("Frustration score") + "</div><div class='wv'>" + avgFrust + " / 100</div><div class='ws'>Composite hesitation and friction index</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>Cursor " + annotateGlossaryText("tortuosity") + "</div><div class='wv'>" + esc(avgTort) + "</div><div class='ws'>Path length vs straight-line distance</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Frustration score</div><div class='wv'>" + avgFrust + " / 100</div><div class='ws'>Composite hesitation and friction index</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Cursor tortuosity</div><div class='wv'>" + esc(avgTort) + "</div><div class='ws'>Path length vs straight-line distance</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Scroll-backs</div><div class='wv'>" + scrollBacksTotal + "</div><div class='ws'>Upward re-reads across checkout steps</div></div>"
       + "</div>"
+      + (function () {
+        var dead = 0, rage = 0, osc = 0, stalls = 0;
+        runs.forEach(function (r) {
+          var h = (r && r.telemetryExt && r.telemetryExt.hesitation) || {};
+          dead += Number(h.deadClicks || 0);
+          rage += Number(h.rageClicks || 0);
+          stalls += Number(h.decisionStalls || 0);
+          if (h.optionChangesByScreen && typeof h.optionChangesByScreen === "object") {
+            Object.keys(h.optionChangesByScreen).forEach(function (k) { osc += Number(h.optionChangesByScreen[k] || 0); });
+          }
+        });
+        var axes = [
+          { lbl: "Dead clicks", val: dead, max: 10 },
+          { lbl: "Rage bursts", val: rage, max: 6 },
+          { lbl: "Option changes", val: osc, max: 12 },
+          { lbl: "Scroll-backs", val: scrollBacksTotal, max: 12 },
+          { lbl: "Decision stalls", val: stalls, max: 6 }
+        ];
+        return "<div class='wrapped-card' style='margin-bottom:24px'>"
+          + "<div class='wk'>5-Axis Frustration Breakdown</div>"
+          + "<div class='frust-grid'>"
+          + axes.map(function (ax) {
+            var pct = Math.min(100, Math.round((ax.val / ax.max) * 100));
+            var lvlCls = ax.val === 0 ? "lvl-0" : (pct >= 60 ? "lvl-high" : "lvl-mid");
+            return "<div class='frust-axis'>"
+              + "<div class='frust-axis-top'><span style='color:var(--head);font-weight:600'>" + ax.lbl + "</span><span class='mono muted'>" + ax.val + "</span></div>"
+              + "<div class='frust-axis-bar'><div class='frust-axis-fill " + lvlCls + "' style='width:" + pct + "%'></div></div>"
+              + "</div>";
+          }).join("")
+          + "</div></div>";
+      })()
 
       + "<h2>2. Spend &amp; Detection Impact</h2>"
       + "<div class='wrapped-grid-2'>"
@@ -4745,49 +5062,6 @@
       + "</div>"
 
       + "<div class='wrapped-grid-2'>"
-      + (function () {
-        var qd = {};
-        try { qd = JSON.parse(localStorage.getItem("ql_quiz_v1") || "{}"); } catch (e) {}
-        var pre = qd.preQuiz && typeof qd.preQuiz.score === "number" ? qd.preQuiz.score : null;
-        var post = qd.postQuiz && typeof qd.postQuiz.score === "number" ? qd.postQuiz.score : null;
-        var scoreHtml = "";
-        var subTxt = "";
-        if (pre != null && post != null) {
-          var diff = post - pre;
-          var sign = diff > 0 ? "+" : "";
-          scoreHtml = post + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(" + sign + diff + " vs baseline " + pre + "/5)</span>";
-          subTxt = diff > 0 ? "Measurable literacy gain after running the lab." : "Baseline and post-lab re-test recorded.";
-        } else if (pre != null) {
-          scoreHtml = pre + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(baseline)</span>";
-          subTxt = "Run storefronts in /lab, then take the post-lab re-test to measure your gain.";
-        } else if (post != null) {
-          scoreHtml = post + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(post-lab)</span>";
-          subTxt = "Post-lab literacy score recorded.";
-        } else {
-          scoreHtml = "Not taken";
-          subTxt = "Take the 5-question quiz to benchmark your persuasion literacy.";
-        }
-        return "<div class='wrapped-card' style='margin-bottom:20px'>"
-          + "<div class='wk'>Persuasion Literacy Quiz</div>"
-          + "<div class='wv'>" + scoreHtml + "</div>"
-          + "<div class='ws' style='margin-bottom:10px'>" + subTxt + "</div>"
-          + "<a class='btn ghost' href='/quiz' style='padding:7px 14px;font-size:13px'>" + (pre != null && post == null ? "Take Post-Lab Re-test" : "Open Literacy Quiz") + "</a>"
-          + "</div>";
-      })()
-      + "<div class='wrapped-card' style='margin-bottom:20px'>"
-      + "<div class='wk'>Spot the Tactic Challenge</div>"
-      + (function () {
-        var sp = {};
-        try { sp = JSON.parse(localStorage.getItem("ql_spot_v1") || "{}"); } catch (e) {}
-        var foundCount = Object.keys(sp.found || {}).length;
-        return "<div class='wv'>" + foundCount + " / 9 <span class='muted' style='font-size:15px;font-weight:400'>tactics tagged</span></div>"
-          + "<div class='ws' style='margin-bottom:10px'>Practice spotting hidden nudges in mock Quick-Commerce, SaaS, and AI screens.</div>"
-          + "<a class='btn ghost' href='/spot' style='padding:7px 14px;font-size:13px'>Open Spot the Tactic</a>";
-      })()
-      + "</div>"
-      + "</div>"
-
-      + "<div class='wrapped-grid-2'>"
       + "<div class='wrapped-card'>"
       + "<div class='wk'>Annual Quiet Cost Estimator</div>"
       + "<div class='wv' id='quietCostAnnual'>" + money(avgOverspend * 8 * 12) + " / yr</div>"
@@ -4844,6 +5118,7 @@
       }
     }).catch(function () {});
 
+    ensureChartLibs(false, function () {
     var canvas = document.getElementById("wrappedSparkline");
     if (!canvas) return;
     if (typeof Chart === "undefined") {
@@ -4940,6 +5215,7 @@
         }
       }));
     }
+    });
   }
 
   /* ---- /spot. Interactive "Spot the Tactic" Challenge ---- */
@@ -5350,6 +5626,62 @@
     [new RegExp("^/wrapped$"), function () { return wrapped(); }]
   ];
 
+  var _chartLibQueue = null;
+  function loadScriptOnce(src, checkFn) {
+    return new Promise(function (resolve) {
+      try { if (checkFn()) { resolve(); return; } } catch (e) {}
+      var existing = document.querySelector('script[src="' + src + '"]');
+      if (existing) {
+        if (existing.getAttribute("data-ql-loaded") === "1") { resolve(); return; }
+        existing.addEventListener("load", function () { resolve(); });
+        existing.addEventListener("error", function () { resolve(); });
+        return;
+      }
+      var s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      var done = false;
+      var finish = function () { if (done) return; done = true; s.setAttribute("data-ql-loaded", "1"); resolve(); };
+      s.addEventListener("load", finish);
+      s.addEventListener("error", finish);
+      setTimeout(finish, 6000);
+      document.head.appendChild(s);
+    });
+  }
+
+  function ensureChartLibs(needPlot, cb) {
+    var tasks = [
+      loadScriptOnce("https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js", function () { return typeof window.Chart !== "undefined"; })
+    ];
+    if (needPlot) {
+      tasks.push(
+        loadScriptOnce("https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js", function () { return typeof window.d3 !== "undefined"; })
+          .then(function () {
+            return loadScriptOnce("https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6/dist/plot.umd.min.js", function () { return typeof window.Plot !== "undefined"; });
+          })
+      );
+    }
+    Promise.all(tasks).then(function () { if (cb) cb(); });
+  }
+
+  function findSimMeta(id) {
+    for (var i = 0; i < SIMS.length; i++) {
+      var items = SIMS[i].items || [];
+      for (var j = 0; j < items.length; j++) {
+        if (items[j].id === id) return items[j];
+      }
+    }
+    return null;
+  }
+
+  function findCompanyMeta(id) {
+    if (!DB.companies || !DB.companies.companies) return null;
+    for (var i = 0; i < DB.companies.companies.length; i++) {
+      if (DB.companies.companies[i].id === id) return DB.companies.companies[i];
+    }
+    return null;
+  }
+
   function titleFor(path) {
     var exact = {
       "/": "The Quiet Layer, how spending is engineered",
@@ -5373,9 +5705,25 @@
       "/wrapped": "Your Quiet Wrapped, The Quiet Layer"
     };
     if (exact[path]) return exact[path];
-    if (path.indexOf("/sim/") === 0) return "Simulator, The Quiet Layer";
-    if (path.indexOf("/catalog/") === 0) return "Method, The Quiet Layer";
-    if (path.indexOf("/companies/") === 0) return "Audit, The Quiet Layer";
+    if (path.indexOf("/sim/") === 0) {
+      var isXray = /\/xray$/.test(path);
+      var sid = path.replace(/^\/sim\//, "").replace(/\/xray$/, "");
+      var s = findSimMeta(sid);
+      if (s && s.nm) return s.nm + (isXray ? " X-Ray" : " Simulator") + ", The Quiet Layer";
+      return "Simulator, The Quiet Layer";
+    }
+    if (path.indexOf("/catalog/") === 0) {
+      var tid = path.replace(/^\/catalog\//, "");
+      var t = typeof byId === "function" && DB.tactics ? byId(tid) : null;
+      if (t && t.name) return t.name + ", The Quiet Layer";
+      return "Method, The Quiet Layer";
+    }
+    if (path.indexOf("/companies/") === 0) {
+      var cid = path.replace(/^\/companies\//, "");
+      var c = findCompanyMeta(cid);
+      if (c && c.name) return c.name + " Audit, The Quiet Layer";
+      return "Audit, The Quiet Layer";
+    }
     return "The Quiet Layer";
   }
 
@@ -5405,15 +5753,111 @@
       "/wrapped": "Your Quiet Wrapped: a privacy-safe summary of your checkout attention, trap detection, and estimated annual quiet cost."
     };
     if (exact[path]) return exact[path];
-    if (path.indexOf("/sim/") === 0) return "The X ray of one storefront: each trap, its law status, and whether your last run noticed it.";
-    if (path.indexOf("/catalog/") === 0) return "One method: the mechanism, the figure measured, the origin, the examples, and the law across four jurisdictions.";
-    if (path.indexOf("/companies/") === 0) return "One company audit: its findings, each graded, and the reading.";
+    if (path.indexOf("/sim/") === 0) {
+      var sid = path.replace(/^\/sim\//, "").replace(/\/xray$/, "");
+      var s = findSimMeta(sid);
+      if (s && s.nm) return s.nm + " storefront simulation: " + (s.task || "test what the checkout interface notices and charges") + ".";
+      return "The X ray of one storefront: each trap, its law status, and whether your last run noticed it.";
+    }
+    if (path.indexOf("/catalog/") === 0) {
+      var tid = path.replace(/^\/catalog\//, "");
+      var t = typeof byId === "function" && DB.tactics ? byId(tid) : null;
+      if (t && t.mechanism) return t.name + ": " + String(t.mechanism).slice(0, 145);
+      return "One method: the mechanism, the figure measured, the origin, the examples, and the law across four jurisdictions.";
+    }
+    if (path.indexOf("/companies/") === 0) {
+      var cid = path.replace(/^\/companies\//, "");
+      var c = findCompanyMeta(cid);
+      if (c && c.name) return c.name + " audit: " + (c.findings ? c.findings.length : 0) + " graded dark-pattern findings, regulatory status, and checkout reading.";
+      return "One company audit: its findings, each graded, and the reading.";
+    }
     return "The Quiet Layer studies the persuasion hidden in ordinary checkout screens.";
   }
 
+  function updateRouteJsonLd(cleanPath) {
+    var existing = document.getElementById("qlRouteLd");
+    var base = "https://project-773ba.web.app";
+    var crumbs = null;
+    if (cleanPath.indexOf("/catalog/") === 0) {
+      var tid = cleanPath.replace(/^\/catalog\//, "");
+      var t = typeof byId === "function" && DB.tactics ? byId(tid) : null;
+      crumbs = [
+        { name: "Home", url: base + "/" },
+        { name: "Catalogue", url: base + "/catalog" },
+        { name: (t && t.name) ? t.name : tid, url: base + cleanPath }
+      ];
+    } else if (cleanPath.indexOf("/companies/") === 0) {
+      var cid = cleanPath.replace(/^\/companies\//, "");
+      var c = findCompanyMeta(cid);
+      crumbs = [
+        { name: "Home", url: base + "/" },
+        { name: "Companies", url: base + "/companies" },
+        { name: (c && c.name) ? c.name : cid, url: base + cleanPath }
+      ];
+    } else if (cleanPath.indexOf("/sim/") === 0) {
+      var isXray = /\/xray$/.test(cleanPath);
+      var sid = cleanPath.replace(/^\/sim\//, "").replace(/\/xray$/, "");
+      var s = findSimMeta(sid);
+      crumbs = [
+        { name: "Home", url: base + "/" },
+        { name: "Lab", url: base + "/lab" },
+        { name: ((s && s.nm) ? s.nm : sid) + (isXray ? " X-Ray" : ""), url: base + cleanPath }
+      ];
+    }
+    if (!crumbs) {
+      if (existing) existing.remove();
+      return;
+    }
+    var ld = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": crumbs.map(function (item, idx) {
+        return { "@type": "ListItem", "position": idx + 1, "name": item.name, "item": item.url };
+      })
+    };
+    if (!existing) {
+      existing = document.createElement("script");
+      existing.type = "application/ld+json";
+      existing.id = "qlRouteLd";
+      document.head.appendChild(existing);
+    }
+    existing.textContent = JSON.stringify(ld);
+  }
+
+  function setMetaTag(attr, name, content) {
+    var selector = "meta[" + attr + '="' + name + '"]';
+    var el = document.querySelector(selector);
+    if (!el) {
+      el = document.createElement("meta");
+      el.setAttribute(attr, name);
+      document.head.appendChild(el);
+    }
+    el.setAttribute("content", content);
+  }
+
   function setMeta() {
-    var m = document.querySelector('meta[name="description"]');
-    if (m) m.setAttribute("content", descFor(location.pathname.replace(/#.*$/, "")));
+    var cleanPath = location.pathname.replace(/[#?].*$/, "") || "/";
+    var canonicalUrl = "https://project-773ba.web.app" + (cleanPath === "/" ? "/" : cleanPath);
+    var pageDesc = descFor(cleanPath);
+    var pageTitle = document.title;
+    var noindex = (cleanPath === "/admin" || cleanPath === "/study" || cleanPath === "/login" || cleanPath === "/withdrawal");
+
+    setMetaTag("name", "description", pageDesc);
+    setMetaTag("name", "robots", noindex ? "noindex, nofollow" : "index, follow");
+    setMetaTag("property", "og:title", pageTitle);
+    setMetaTag("property", "og:description", pageDesc);
+    setMetaTag("property", "og:url", canonicalUrl);
+    setMetaTag("name", "twitter:title", pageTitle);
+    setMetaTag("name", "twitter:description", pageDesc);
+
+    var canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute("href", canonicalUrl);
+    updateRouteJsonLd(cleanPath);
   }
 
   function render(path) {
@@ -5432,8 +5876,6 @@
     app.classList.add("swap");
     document.title = titleFor(clean);
     setMeta();
-    var ra = document.getElementById("routeAnnouncer");
-    if (ra) ra.textContent = "Navigated to " + document.title;
     document.documentElement.setAttribute("aria-busy", "false");
     var tb = document.getElementById("themeBtn");
     if (tb) tb.addEventListener("click", toggleTheme);
@@ -5472,6 +5914,19 @@
         });
       }
     }
+    wireSeg("data-set-navicons", function (v) { applyNavIcons(v); });
+    wireSeg("data-set-num", function (v) { applyNumStyle(v); });
+    wireSeg("data-set-design", function (v) {
+      applyDesign(v);
+      var defPx = v === "studio" ? 14 : 4;
+      applyCornerPx(defPx);
+      var rSl = document.getElementById("cornerRoundingSlider");
+      var rVl = document.getElementById("cornerRoundingVal");
+      var rArc = document.querySelector("#cornerRoundingArc rect");
+      if (rSl) rSl.value = String(defPx);
+      if (rVl) rVl.textContent = defPx + "px";
+      if (rArc) rArc.setAttribute("rx", String(Math.min(13, Math.round(defPx / 2))));
+    });
     wireSeg("data-set-surface", function (v) { applySurface(v); });
     wireSeg("data-set-accent", function (v) { applyAccent(v); });
     wireSeg("data-set-nav", function (v) { applyNav(v); });
@@ -5483,6 +5938,97 @@
     wireSeg("data-set-card", function (v) { applyCardStyle(v); });
     wireSeg("data-set-width", function (v) { applyLayoutWidth(v); });
     wireSeg("data-set-lang", function (v) { applyLangMode(v); });
+    var sbToggle = document.getElementById("sidebarToggleBtn");
+    if (sbToggle) sbToggle.addEventListener("click", function () {
+      applySidebarState("collapsed");
+    });
+    var sbOpen = document.getElementById("sidebarOpenBtn");
+    if (sbOpen) sbOpen.addEventListener("click", function () {
+      applySidebarState("open");
+    });
+    var setSearch = document.getElementById("settingsSearchInput");
+    var setSearchEmpty = document.getElementById("settingsSearchEmpty");
+    var setSearchClear = document.getElementById("settingsSearchClearBtn");
+    function filterSettingsSections() {
+      if (!setSearch) return;
+      var q = (setSearch.value || "").trim().toLowerCase();
+      var shown = 0;
+      document.querySelectorAll("#settingsModal .settings-section").forEach(function (sec) {
+        var hay = ((sec.getAttribute("data-setting-sec") || "") + " " + (sec.textContent || "")).toLowerCase();
+        var vis = !q || hay.indexOf(q) !== -1;
+        sec.style.display = vis ? "" : "none";
+        if (vis) shown++;
+      });
+      if (setSearchEmpty) setSearchEmpty.hidden = shown > 0 || !q;
+    }
+    if (setSearch) setSearch.addEventListener("input", filterSettingsSections);
+    if (setSearchClear && setSearch) setSearchClear.addEventListener("click", function () {
+      setSearch.value = "";
+      filterSettingsSections();
+      setSearch.focus();
+    });
+    var rSlider = document.getElementById("cornerRoundingSlider");
+    if (rSlider) rSlider.addEventListener("input", function () {
+      var px = Number(rSlider.value || 0);
+      applyCornerPx(px);
+      var rVal = document.getElementById("cornerRoundingVal");
+      var rArc = document.querySelector("#cornerRoundingArc rect");
+      if (rVal) rVal.textContent = px + "px";
+      if (rArc) rArc.setAttribute("rx", String(Math.min(13, Math.round(px / 2))));
+    });
+    var rstLayBtn = document.getElementById("resetLayoutSecBtn");
+    if (rstLayBtn) rstLayBtn.addEventListener("click", function () {
+      applyNav("top");
+      applyNavIcons("labels");
+      applyDensity("comfortable");
+      applyCardStyle("elevated");
+      applyLayoutWidth("balanced");
+      var px = currentDesign() === "studio" ? 14 : 4;
+      applyCornerPx(px);
+      syncSettingsButtons();
+      qlToast("Layout section reset", "cool");
+    });
+    var rstFontBtn = document.getElementById("resetFontSecBtn");
+    if (rstFontBtn) rstFontBtn.addEventListener("click", function () {
+      applyFont("sans");
+      applyLangMode("plain");
+      applyScale("default");
+      applyLineHeight("1.6");
+      applyNumStyle("tabular");
+      syncSettingsButtons();
+      qlToast("Font section reset", "cool");
+    });
+    var caBtn = document.getElementById("chartAnimBtn");
+    if (caBtn) caBtn.addEventListener("click", function () {
+      var next = currentChartAnim() === "on" ? "off" : "on";
+      applyChartAnim(next);
+      this.classList.toggle("on", next === "on");
+      this.setAttribute("aria-checked", next === "on" ? "true" : "false");
+    });
+    var srSel = document.getElementById("startRouteSelect");
+    if (srSel) srSel.addEventListener("change", function () {
+      applyStartRoute(this.value);
+      qlToast("Default start page updated", "cool");
+    });
+    var pruneTicksBtn = document.getElementById("pruneRawTicksBtn");
+    if (pruneTicksBtn) pruneTicksBtn.addEventListener("click", function () {
+      var arr = store("pp_sessions_v1");
+      var trimmed = arr.map(function (r) {
+        if (!r || typeof r !== "object") return r;
+        var copy = Object.assign({}, r);
+        delete copy.secondTicks;
+        return copy;
+      });
+      lsSet("pp_sessions_v1", trimmed);
+      qlToast("Pruned raw second-by-second ticks; scores kept", "cool");
+      render(clean);
+    });
+    var cutQueueBtn = document.getElementById("cutSyncQueueBtn");
+    if (cutQueueBtn) cutQueueBtn.addEventListener("click", function () {
+      try { localStorage.removeItem("ql_sync_queue"); } catch (e) {}
+      qlToast("Cleared pending sync queue", "cool");
+      render(clean);
+    });
     var acBtn = document.getElementById("labAutoCollapseBtn");
     if (acBtn) acBtn.addEventListener("click", function () {
       var next = currentLabAutoCollapse() === "on" ? "off" : "on";
@@ -5496,8 +6042,7 @@
       var next = currentFrustrationPrompt() === "on" ? "off" : "on";
       applyFrustrationPrompt(next);
       this.classList.toggle("on", next === "on");
-      this.setAttribute("aria-pressed", next === "on" ? "true" : "false");
-      this.textContent = next === "on" ? "On" : "Off";
+      this.setAttribute("aria-checked", next === "on" ? "true" : "false");
       if (next === "off") {
         var cB = document.getElementById("clarifyBar");
         if (cB) cB.setAttribute("hidden", "");
@@ -5506,6 +6051,47 @@
     var scBtn = document.getElementById("shortcutsBtn");
     var scModal = document.getElementById("shortcutsModal");
     var scClose = document.getElementById("shortcutsClose");
+    var rbBtn = document.getElementById("reportBugBtn");
+    var rbModal = document.getElementById("bugReportModal");
+    var rbClose = document.getElementById("bugReportClose");
+    var rbCancel = document.getElementById("bugCancelBtn");
+    var rbForm = document.getElementById("bugReportForm");
+    if (rbBtn && rbModal) {
+      function closeBugModal() { rbModal.setAttribute("hidden", ""); }
+      rbBtn.addEventListener("click", function () {
+        if (sModal) sModal.setAttribute("hidden", "");
+        if (sBtn) sBtn.setAttribute("aria-expanded", "false");
+        var metaEl = document.getElementById("bugMetaPreview");
+        if (metaEl) metaEl.textContent = "Route: " + location.pathname + " | Viewport: " + window.innerWidth + "x" + window.innerHeight;
+        rbModal.removeAttribute("hidden");
+        var desc = document.getElementById("bugDesc");
+        if (desc) desc.focus();
+      });
+      if (rbClose) rbClose.addEventListener("click", closeBugModal);
+      if (rbCancel) rbCancel.addEventListener("click", closeBugModal);
+      rbModal.addEventListener("click", function (e) { if (e.target === rbModal) closeBugModal(); });
+      if (rbForm) rbForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var areaEl = document.getElementById("bugArea");
+        var descEl = document.getElementById("bugDesc");
+        var descVal = (descEl && descEl.value || "").trim();
+        if (!descVal) return;
+        var entry = {
+          ts: new Date().toISOString(),
+          area: areaEl ? areaEl.value : "other",
+          route: location.pathname,
+          viewport: window.innerWidth + "x" + window.innerHeight,
+          description: descVal
+        };
+        var list = lsGet("ql_bug_reports_v1", []);
+        if (!Array.isArray(list)) list = [];
+        list.push(entry);
+        lsSet("ql_bug_reports_v1", list.slice(-25));
+        if (descEl) descEl.value = "";
+        closeBugModal();
+        copyText("[The Quiet Layer Bug Report]\nArea: " + entry.area + "\nRoute: " + entry.route + "\nViewport: " + entry.viewport + "\nDetails: " + entry.description, "Bug report saved locally & copied");
+      });
+    }
     if (scBtn && scModal) {
       scBtn.addEventListener("click", function () {
         if (scModal.hasAttribute("hidden")) scModal.removeAttribute("hidden");
@@ -5519,24 +6105,21 @@
       var next = currentContrast() === "high" ? "normal" : "high";
       applyContrast(next);
       this.classList.toggle("on", next === "high");
-      this.setAttribute("aria-pressed", next === "high" ? "true" : "false");
-      this.textContent = next === "high" ? "On" : "Off";
+      this.setAttribute("aria-checked", next === "high" ? "true" : "false");
     });
     var rmBtn = document.getElementById("rmBtn");
     if (rmBtn) rmBtn.addEventListener("click", function () {
       var next = currentMotion() === "reduced" ? "normal" : "reduced";
       applyMotion(next);
       this.classList.toggle("on", next === "reduced");
-      this.setAttribute("aria-pressed", next === "reduced" ? "true" : "false");
-      this.textContent = next === "reduced" ? "On" : "Off";
+      this.setAttribute("aria-checked", next === "reduced" ? "true" : "false");
     });
     var hudBtn = document.getElementById("hudBtn");
     if (hudBtn) hudBtn.addEventListener("click", function () {
       var next = currentHud() === "on" ? "off" : "on";
       applyHud(next);
       this.classList.toggle("on", next === "on");
-      this.setAttribute("aria-pressed", next === "on" ? "true" : "false");
-      this.textContent = next === "on" ? "On" : "Off";
+      this.setAttribute("aria-checked", next === "on" ? "true" : "false");
       updateTelemetryHud();
       qlToast("Live Telemetry HUD " + (next === "on" ? "enabled" : "hidden"));
     });
@@ -5568,10 +6151,17 @@
     var resetSetBtn = document.getElementById("resetSettingsBtn");
     if (resetSetBtn) resetSetBtn.addEventListener("click", function () {
       try {
-        ["pp_surface", "pp_theme", "quietlayer-theme", "pp_accent", "pp_font", "pp_nav", "pp_density", "pp_scale", "pp_font_scale", "pp_lineheight", "pp_contrast", "pp_motion", "pp_hud", "pp_radius", "pp_card", "pp_width", "pp_lab_autocollapse", "pp_frustration_prompt", "pp_lang"].forEach(function (k) {
+        ["pp_design", "pp_corner_px", "pp_nav_icons", "pp_num_style", "pp_chart_anim", "pp_sidebar_state", "pp_start_route", "pp_surface", "pp_theme", "quietlayer-theme", "pp_accent", "pp_font", "pp_nav", "pp_density", "pp_scale", "pp_font_scale", "pp_lineheight", "pp_contrast", "pp_motion", "pp_hud", "pp_radius", "pp_card", "pp_width", "pp_lab_autocollapse", "pp_frustration_prompt", "pp_lang"].forEach(function (k) {
           localStorage.removeItem(k);
         });
       } catch (e) {}
+      applyDesign("editorial", true);
+      applyCornerPx(4, true);
+      applyNavIcons("labels", true);
+      applyNumStyle("tabular", true);
+      applyChartAnim("on", true);
+      applySidebarState("open", true);
+      applyStartRoute("/", true);
       applySurface("system", true);
       applyAccent("coral", true);
       applyFont("sans", true);
@@ -5620,9 +6210,86 @@
     updateTelemetryHud();
     var cDismiss = document.getElementById("clarifyBarDismiss");
     var cClose = document.getElementById("clarifyBarClose");
+    var cWhyBtn = document.getElementById("clarifyWhyBtn");
+    var cWhyDet = document.getElementById("clarifyWhyDetail");
     var cBar = document.getElementById("clarifyBar");
     if (cBar && cDismiss) cDismiss.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
     if (cBar && cClose) cClose.addEventListener("click", function () { cBar.setAttribute("hidden", ""); });
+    if (cWhyBtn && cWhyDet) cWhyBtn.addEventListener("click", function () {
+      if (cWhyDet.hasAttribute("hidden")) cWhyDet.removeAttribute("hidden");
+      else cWhyDet.setAttribute("hidden", "");
+    });
+    var diffBtn = document.getElementById("simDiffToggleBtn");
+    var diffDet = document.getElementById("simDiffDetail");
+    if (diffBtn && diffDet) diffBtn.addEventListener("click", function () {
+      var show = diffDet.hasAttribute("hidden");
+      if (show) diffDet.removeAttribute("hidden");
+      else diffDet.setAttribute("hidden", "");
+      diffBtn.textContent = show ? "Hide differences" : "Highlight differences";
+    });
+    if ("IntersectionObserver" in window) {
+      var tocLinks = document.querySelectorAll("aside.side a[href^='#']");
+      if (tocLinks.length) {
+        var tocObs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (ent) {
+            if (!ent.isIntersecting || !ent.target.id) return;
+            tocLinks.forEach(function (lnk) {
+              lnk.classList.toggle("toc-active", lnk.getAttribute("href") === "#" + ent.target.id);
+            });
+          });
+        }, { rootMargin: "-20% 0px -65% 0px" });
+        tocLinks.forEach(function (lnk) {
+          var targetEl = document.getElementById((lnk.getAttribute("href") || "").slice(1));
+          if (targetEl) tocObs.observe(targetEl);
+        });
+        _cleanupFns.push(function () { tocObs.disconnect(); });
+      }
+    }
+    if (clean.indexOf("/catalog/") === 0) {
+      var citeSel = document.getElementById("citeFormatSelect");
+      var citeBtn = document.querySelector("[data-cite-text]");
+      if (citeSel && citeBtn) {
+        var slug = clean.split("/")[2] || "";
+        var tObj = byId(slug);
+        citeSel.addEventListener("change", function () {
+          if (!tObj) return;
+          var url = "https://project-773ba.web.app/catalog/" + tObj.id;
+          var fmt = this.value;
+          var txt = "The Quiet Layer (2026). " + tObj.name + " [" + (LAYERS[tObj.layer] || tObj.layer) + "]. " + url;
+          if (fmt === "apa") txt = "Bysani, P. K. (2026). " + tObj.name + ". The Quiet Layer. " + url;
+          else if (fmt === "bibtex") txt = "@misc{ql_" + tObj.id.replace(/[^a-z0-9]/gi, "_") + ", title={" + tObj.name + "}, author={Bysani, Panav K}, year={2026}, url={" + url + "}}";
+          citeBtn.setAttribute("data-cite-text", txt);
+          qlToast("Citation format: " + fmt.toUpperCase());
+        });
+      }
+    }
+    if (clean === "/wrapped") {
+      var mdBtn = document.getElementById("wrappedCopyMdBtn");
+      var dlBtn = document.getElementById("wrappedDownloadJsonBtn");
+      if (mdBtn) mdBtn.addEventListener("click", function () {
+        var exp = visitorExposure();
+        var runs = exp.runs || [];
+        var md = "# Your Quiet Wrapped (Privacy-Safe Summary)\n"
+          + "- Sessions completed: " + runs.length + "\n"
+          + "- Distinct simulators: " + exp.distinctSims + "\n"
+          + "- Tactics spotted: " + exp.hits + " / " + exp.traps + " (" + (exp.detectionPct != null ? exp.detectionPct : 0) + "%)\n"
+          + "- Extra spend vs optimal: " + money(exp.overspend) + "\n";
+        copyText(md, "Wrapped Markdown copied");
+      });
+      if (dlBtn) dlBtn.addEventListener("click", function () {
+        var exp = visitorExposure();
+        downloadTextFile("quiet-wrapped.json", "application/json", JSON.stringify({
+          generatedAt: new Date().toISOString(),
+          distinctSims: exp.distinctSims,
+          runsCount: (exp.runs || []).length,
+          hits: exp.hits,
+          misses: exp.misses,
+          traps: exp.traps,
+          overspend: exp.overspend
+        }, null, 2));
+        qlToast("Wrapped JSON downloaded", "cool");
+      });
+    }
     if (clean === "/") { fillFacts(); wireHome(); }
     if (clean === "/onboarding") wireOnboarding();
     if (clean === "/lab") wireLab();
@@ -5887,42 +6554,37 @@
       }
       var ta = byId(a), tb = byId(b);
       if (!ta || !tb) return;
-      function tacCol(t) {
-        var lawRows = ["india", "eu", "uk", "us"].map(function (j) {
+      function citesFor(t) {
+        return (DB.companies && DB.companies.companies)
+          ? DB.companies.companies.filter(function (c) { return (c.findings || []).some(function (f) { return f && f.tactic === t.id; }); }).length
+          : 0;
+      }
+      function lawCell(t) {
+        return ["india", "eu", "uk", "us"].map(function (j) {
           var st = (t.law && t.law[j] && t.law[j].status) || "legal";
           return "<div><span class='mono' style='font-size:11.5px;text-transform:uppercase'>" + j + ":</span> " + esc(STATUS_WORD[st] || st) + "</div>";
         }).join("");
-        var citesN = (DB.companies && DB.companies.companies)
-          ? DB.companies.companies.filter(function (c) { return (c.findings || []).some(function (f) { return f && f.tactic === t.id; }); }).length
-          : 0;
-        return "<div style='border:1px solid var(--rule);border-radius:var(--corner);padding:14px;background:var(--bg)'>"
-          + "<div class='mono muted' style='font-size:11.5px;margin-bottom:4px'>" + esc(LAYERS[t.layer] || t.layer) + " &middot; " + esc(t.year) + "</div>"
-          + "<h3 style='margin:0 0 8px;font-size:17px'>" + esc(t.name) + "</h3>"
-          + "<p style='font-size:13.5px;margin:0 0 10px'>" + esc(t.how) + "</p>"
-          + "<div style='font-size:12.5px;margin-bottom:8px'><strong>Evidence:</strong> " + esc(tacticEvidenceLevel(t)) + "</div>"
-          + "<div style='font-size:12.5px;margin-bottom:8px'><strong>Cited by:</strong> " + citesN + " companies</div>"
-          + "<div style='font-size:12.5px'><strong>Jurisdictions:</strong>" + lawRows + "</div>"
-          + "<div style='margin-top:10px'><a href='/catalog/" + esc(t.id) + "'>Open full entry</a></div>"
-          + "</div>";
       }
-      tacBody.innerHTML = "<div class='cmp-selects' style='grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch'>"
-        + tacCol(ta) + tacCol(tb) + "</div>";
+      tacBody.innerHTML = "<div class='table-scroll'><table class='cmp-table'><tbody>"
+        + "<tr><th>Method</th><td><strong><a href='/catalog/" + esc(ta.id) + "'>" + esc(ta.name) + "</a></strong></td><td><strong><a href='/catalog/" + esc(tb.id) + "'>" + esc(tb.name) + "</a></strong></td></tr>"
+        + "<tr><th>Layer &amp; Year</th><td>" + esc(LAYERS[ta.layer] || ta.layer) + " (" + esc(ta.year) + ")</td><td>" + esc(LAYERS[tb.layer] || tb.layer) + " (" + esc(tb.year) + ")</td></tr>"
+        + "<tr><th>Mechanism</th><td>" + esc(ta.how) + "</td><td>" + esc(tb.how) + "</td></tr>"
+        + "<tr><th>Evidence</th><td>" + esc(tacticEvidenceLevel(ta)) + "</td><td>" + esc(tacticEvidenceLevel(tb)) + "</td></tr>"
+        + "<tr><th>Company Audits</th><td>" + citesFor(ta) + " companies</td><td>" + citesFor(tb) + " companies</td></tr>"
+        + "<tr><th>Jurisdictions</th><td>" + lawCell(ta) + "</td><td>" + lawCell(tb) + "</td></tr>"
+        + "</tbody></table></div>";
       tacModal.removeAttribute("hidden");
     }
 
-    grid.addEventListener("click", function (e) {
-      var pick = e.target.closest("[data-tac-pick]");
-      if (!pick) return;
-      e.preventDefault();
-      e.stopPropagation();
-      var tid = pick.getAttribute("data-tac-pick");
-      if (!tid || !selA || !selB) return;
-      if (!selA.value || selA.value === tid) selA.value = tid;
-      else if (!selB.value || selB.value === tid) selB.value = tid;
-      else selB.value = tid;
-      qlToast("Selected for comparison", "cool");
-      if (selA.value && selB.value) renderTacticCompareModal();
-    });
+    var openCmpModalBtn = document.getElementById("openTacticCompareBtn");
+    if (openCmpModalBtn && tacModal) {
+      openCmpModalBtn.addEventListener("click", function () {
+        tacModal.removeAttribute("hidden");
+        if (selA && !selA.value && selA.options.length > 2) selA.selectedIndex = 1;
+        if (selB && !selB.value && selB.options.length > 2) selB.selectedIndex = 2;
+        if (selA && selB && selA.value && selB.value) renderTacticCompareModal();
+      });
+    }
     if (swapBtn && selA && selB) {
       swapBtn.addEventListener("click", function () {
         var tmp = selA.value; selA.value = selB.value; selB.value = tmp;
@@ -5938,6 +6600,16 @@
     if (tacClose && tacModal) tacClose.addEventListener("click", function () { tacModal.setAttribute("hidden", ""); });
     if (tacModal) tacModal.addEventListener("click", function (e) { if (e.target === tacModal) tacModal.setAttribute("hidden", ""); });
 
+    var mobJump = document.getElementById("mMobileLayerJump");
+    if (mobJump) {
+      mobJump.addEventListener("change", function () {
+        if (!this.value) return;
+        activeLayer = this.value;
+        refresh(true);
+        var targetSec = grid.querySelector(".msec[data-layer='" + activeLayer + "']");
+        if (targetSec && targetSec.scrollIntoView) targetSec.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
     refresh(false);
   }
 
@@ -5982,6 +6654,16 @@
         });
       });
       out = out.concat(sHits.slice(0, term ? 8 : 4));
+      if (!term) {
+        var wCount = getWatchlist("tactics").length + getWatchlist("companies").length;
+        if (wCount > 0) out.unshift({ type: "Watchlist", title: "Your Watchlist (" + wCount + " saved)", sub: "Jump to bookmarked methods & audits in Wrapped", href: "/wrapped" });
+        var rec = lsGet("ql_recent_searches_v1", []);
+        if (Array.isArray(rec)) {
+          rec.slice(0, 3).forEach(function (qOld) {
+            if (qOld) out.unshift({ type: "Recent", title: qOld, sub: "Recent search query", href: "/catalog?q=" + encodeURIComponent(qOld) });
+          });
+        }
+      }
       return out;
     }
 
@@ -6033,6 +6715,13 @@
       if (e.target === modal) modal.setAttribute("hidden", "");
     });
     list.addEventListener("click", function () {
+      var qSave = (inp.value || "").trim();
+      if (qSave.length >= 2) {
+        var prev = lsGet("ql_recent_searches_v1", []);
+        if (!Array.isArray(prev)) prev = [];
+        prev = [qSave].concat(prev.filter(function (x) { return x !== qSave; })).slice(0, 5);
+        lsSet("ql_recent_searches_v1", prev);
+      }
       modal.setAttribute("hidden", "");
     });
     inp.addEventListener("input", function () {
@@ -6114,6 +6803,28 @@
   }
 
   window.addEventListener("keydown", function (e) {
+    if (e.key === "Tab") {
+      var openModal = ["shortcutsModal", "cmdSearchModal", "bugReportModal", "settingsModal", "tacticCompareModal"]
+        .map(function (id) { return document.getElementById(id); })
+        .filter(function (el) { return el && !el.hasAttribute("hidden"); })[0];
+      if (openModal) {
+        var focusables = Array.prototype.slice.call(
+          openModal.querySelectorAll("a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])")
+        ).filter(function (el) { return el.offsetParent !== null; });
+        if (focusables.length) {
+          var first = focusables[0], last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+      e.preventDefault();
+      var sb = document.getElementById("settingsBtn");
+      if (sb) sb.click();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === "k") {
       e.preventDefault();
       var cmd = document.getElementById("cmdSearchModal");
@@ -6134,6 +6845,8 @@
       if (scM && !scM.hasAttribute("hidden")) { scM.setAttribute("hidden", ""); return; }
       var cmdM = document.getElementById("cmdSearchModal");
       if (cmdM && !cmdM.hasAttribute("hidden")) { cmdM.setAttribute("hidden", ""); return; }
+      var bugM = document.getElementById("bugReportModal");
+      if (bugM && !bugM.hasAttribute("hidden")) { bugM.setAttribute("hidden", ""); return; }
       var setM = document.getElementById("settingsModal");
       var setB = document.getElementById("settingsBtn");
       if (setM && !setM.hasAttribute("hidden")) {
@@ -6158,6 +6871,9 @@
         if (sc.hasAttribute("hidden")) sc.removeAttribute("hidden");
         else sc.setAttribute("hidden", "");
       }
+    } else if (e.key === "t" || e.key === "T") {
+      e.preventDefault();
+      toggleTheme();
     } else if (e.key === "[" && location.pathname === "/lab") {
       var colB = document.getElementById("labCollapseBtn");
       if (colB) { e.preventDefault(); colB.click(); }
@@ -6171,6 +6887,15 @@
     var btt = document.getElementById("backToTopBtn");
     if (btt) btt.classList.toggle("show", window.scrollY > 360);
   }, { passive: true });
+  window.addEventListener("online", function () {
+    var ob = document.getElementById("qlOfflineBar");
+    if (ob) ob.setAttribute("hidden", "");
+    qlToast("Back online", "cool");
+  });
+  window.addEventListener("offline", function () {
+    var ob = document.getElementById("qlOfflineBar");
+    if (ob) ob.removeAttribute("hidden");
+  });
 
   window.addEventListener("message", function (e) {
     var d = e && e.data;
@@ -6212,8 +6937,17 @@
   });
 
   if ("serviceWorker" in navigator) {
+    var _hadController = !!navigator.serviceWorker.controller;
+    var _swReloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!_hadController || _swReloading) return;
+      _swReloading = true;
+      window.location.reload();
+    });
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("/sw.js").catch(function () {});
+      navigator.serviceWorker.register("/sw.js").then(function (reg) {
+        if (reg && reg.update) reg.update().catch(function () {});
+      }).catch(function () {});
     });
   }
 
