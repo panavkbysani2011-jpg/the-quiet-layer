@@ -616,6 +616,7 @@ main th:nth-child(n+3){text-align:right}
   .lab .list{max-height:calc(100vh - 200px);overflow-y:auto;overscroll-behavior:contain;position:sticky;top:84px}
 }
 .lab.collapsed .grid{grid-template-columns:minmax(0,1fr);gap:0}
+.lab.collapsed .lab-list-column{display:contents}
 .lab.collapsed .list{display:none}
 .simSlot:fullscreen,.simSlot:-webkit-full-screen{background:var(--bg);padding:20px;overflow-y:auto}
 .simSlot:fullscreen .simframe,.simSlot:-webkit-full-screen .simframe{height:calc(100vh - 140px)}
@@ -867,11 +868,12 @@ button:active,.btn:active,.toggle:active,.pill:active,.a11y-btn:active{transform
 .clarify-bar-close:hover{color:var(--head)}
 
 .lab .grid{position:relative}
-.lab-collapse-btn{position:absolute;top:8px;left:248px;z-index:5;width:30px;height:30px;display:grid;place-items:center;background:var(--raised);border:1px solid var(--rule);border-radius:4px;color:var(--muted);cursor:pointer;transition:color .15s,border-color .15s}
+.lab-list-column{min-width:0}
+.lab-collapse-btn{width:100%;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin:0 0 8px;text-align:left;background:var(--raised);border:1px solid var(--rule);border-radius:var(--corner);color:var(--ink);font:600 13px var(--sans);cursor:pointer;transition:color .15s,border-color .15s}
 .lab-collapse-btn:hover{color:var(--head);border-color:var(--ink)}
-.lab.collapsed .lab-collapse-btn{left:0}
+.lab-collapse-label{font-size:13px}
+.lab.collapsed .lab-collapse-btn{width:auto;justify-self:start;margin-bottom:10px}
 .lab.collapsed .lab-collapse-btn svg{transform:rotate(180deg)}
-@media (max-width:960px){.lab-collapse-btn{display:none}}
 
 .sim-frame-wrap{position:relative;width:100%}
 .sim-fs-btn{position:absolute;top:10px;right:10px;z-index:4;width:32px;height:32px;display:grid;place-items:center;background:var(--raised);border:1px solid var(--rule);border-radius:4px;color:var(--muted);cursor:pointer;opacity:.9;font-size:16px;line-height:1;transition:opacity .15s,color .15s,border-color .15s}

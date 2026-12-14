@@ -2088,21 +2088,37 @@
       + "</div>";
     var html =
       "<div class='kicker'>The lab</div><h1>The storefronts</h1>"
-      + "<p class='lead'>Each one is a real checkout, and each one records what it did to you. Pick one and it opens in the panel. Switching keeps the last one running, and nothing reloads, so a half run is still there when you come back.</p>"
+      + "<p class='lead'>Choose a storefront to open its simulator beside this list. On desktop, the list and simulation scroll independently; switching storefronts keeps unfinished runs open.</p>"
       + "<div style='display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px'>"
       + "<a class='btn' href='/spot'>Spot the Tactic Challenge</a>"
       + "<a class='btn ghost' href='/quiz'>5-Question Literacy Quiz</a>"
       + "</div>"
       + exposureStrip
       + "<div class='lab'><div class='grid'>"
-      + "<button type='button' class='lab-collapse-btn' id='labCollapseBtn' aria-label='Collapse sidebar' title='Collapse sidebar'>"
+      + "<div class='lab-list-column'>"
+      + "<button type='button' class='lab-collapse-btn' id='labCollapseBtn' aria-controls='labList' aria-expanded='true' aria-label='Hide storefront list' title='Hide storefront list'>"
       + "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='3' width='18' height='18' rx='2'/><line x1='9' y1='3' x2='9' y2='21'/><polyline points='15 9 12 12 15 15'/></svg>"
-      + "</button>"
+      + "<span class='lab-collapse-label'>Hide storefront list</span></button>"
       + "<div class='list' id='labList'>"
       + "<div class='labSearch'><input id='labSearch' type='search' placeholder='Filter " + totalSims + " storefronts...' aria-label='Filter storefronts'></div>"
       + labCats + rows + "</div>"
+      + "</div>"
       + "<div id='labDetail'></div></div></div>";
     return shell({ active: "/lab", html: html });
+  }
+
+  function setLabListCollapsed(collapsed) {
+    var labEl = document.querySelector(".lab");
+    var button = document.getElementById("labCollapseBtn");
+    if (!labEl) return;
+    labEl.classList.toggle("collapsed", collapsed);
+    if (!button) return;
+    var action = collapsed ? "Show" : "Hide";
+    button.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    button.setAttribute("aria-label", action + " storefront list");
+    button.setAttribute("title", action + " storefront list");
+    var label = button.querySelector(".lab-collapse-label");
+    if (label) label.textContent = action + " storefront list";
   }
 
   /* ---- the lab panel. One picker, one panel, no reload. Each sim
@@ -2167,7 +2183,7 @@
         var tog = e.target.closest("[data-lab-toggle]");
         if (tog) {
           var labEl = document.querySelector(".lab");
-          if (labEl) labEl.classList.toggle("collapsed");
+          if (labEl) setLabListCollapsed(!labEl.classList.contains("collapsed"));
           return;
         }
         var fsBtn = e.target.closest("[data-lab-fs]");
@@ -2248,8 +2264,7 @@
       if (!b) return;
       openSim(b.getAttribute("data-sim"), true);
       if (currentLabAutoCollapse() === "on") {
-        var labEl = document.querySelector(".lab");
-        if (labEl) labEl.classList.add("collapsed");
+        setLabListCollapsed(true);
       }
     });
     if (search) {
@@ -2271,9 +2286,7 @@
       colBtn.addEventListener("click", function () {
         var labEl = document.querySelector(".lab");
         if (!labEl) return;
-        var collapsed = labEl.classList.toggle("collapsed");
-        colBtn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
-        colBtn.setAttribute("title", collapsed ? "Expand sidebar" : "Collapse sidebar");
+        setLabListCollapsed(!labEl.classList.contains("collapsed"));
       });
     }
     var q = location.search.match(/[?&]sim=([^&]+)/);
