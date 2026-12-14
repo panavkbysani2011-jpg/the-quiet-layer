@@ -1746,9 +1746,21 @@
     try { localStorage.setItem("pp_onboarding_state", JSON.stringify(st)); } catch (e) {}
   }
 
+  function onboardingStartReady(st) {
+    return !!(st.consent && st.confidence && st.habit);
+  }
+
+  function onboardingStartHint(st) {
+    if (!st.consent) return "Confirm consent to continue.";
+    if (!st.confidence) return "Choose your confidence level.";
+    if (!st.habit) return "Choose the checkout type you use most.";
+    return "Ready. Begin your three tasks.";
+  }
+
   function onboarding() {
     var st = getOnboardingState();
     var step = st.step || 1;
+    var startReady = onboardingStartReady(st);
     var stepper =
       "<div class='ob-stepper'>"
       + "<div class='ob-step-pill" + (step === 1 ? " active" : (step > 1 ? " done" : "")) + "'><span class='mono'>01</span> Consent &amp; Calibration</div>"
@@ -1785,10 +1797,10 @@
         + "</div>"
         + "<div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap'>"
         + "<div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap'>"
-        + "<button type='button' class='btn-primary' id='obStartBtn'>Begin 3-task sequence</button>"
+        + "<button type='button' class='btn-primary' id='obStartBtn'" + (startReady ? "" : " disabled") + ">Begin 3-task sequence</button>"
         + "<button type='button' class='btn-ghost' id='obReshuffleBtn'>Randomise tasks</button>"
         + "</div>"
-        + "<span class='muted' style='font-size:12.5px'>Select consent + both options above to begin</span>"
+        + "<span id='obStartHint' class='muted' aria-live='polite' style='font-size:12.5px'>" + onboardingStartHint(st) + "</span>"
         + "</div></div>";
     } else if (step === 2) {
       var idx = Math.min(2, Math.max(0, st.taskIdx || 0));
@@ -1871,12 +1883,24 @@
   function wireOnboarding() {
     var st = getOnboardingState();
     var chk = document.getElementById("obConsentChk");
-    if (chk) chk.addEventListener("change", function () { st.consent = !!this.checked; saveOnboardingState(st); });
+    var startBtn = document.getElementById("obStartBtn");
+    var startHint = document.getElementById("obStartHint");
+    function updateStartAvailability() {
+      var ready = onboardingStartReady(st);
+      if (startBtn) startBtn.disabled = !ready;
+      if (startHint) startHint.textContent = onboardingStartHint(st);
+    }
+    if (chk) chk.addEventListener("change", function () {
+      st.consent = !!this.checked;
+      saveOnboardingState(st);
+      updateStartAvailability();
+    });
     [].forEach.call(document.querySelectorAll("[data-ob-conf]"), function (b) {
       b.addEventListener("click", function () {
         st.confidence = this.getAttribute("data-ob-conf");
         saveOnboardingState(st);
         [].forEach.call(document.querySelectorAll("[data-ob-conf]"), function (x) { x.classList.toggle("on", x === b); });
+        updateStartAvailability();
       });
     });
     [].forEach.call(document.querySelectorAll("[data-ob-habit]"), function (b) {
@@ -1884,9 +1908,9 @@
         st.habit = this.getAttribute("data-ob-habit");
         saveOnboardingState(st);
         [].forEach.call(document.querySelectorAll("[data-ob-habit]"), function (x) { x.classList.toggle("on", x === b); });
+        updateStartAvailability();
       });
     });
-    var startBtn = document.getElementById("obStartBtn");
     if (startBtn) startBtn.addEventListener("click", function () {
       if (!st.consent) { qlToast("Please confirm consent to begin", "hot"); return; }
       if (!st.confidence || !st.habit) { qlToast("Pick both calibration options (2 clicks)", "hot"); return; }
@@ -1895,6 +1919,7 @@
       saveOnboardingState(st);
       render("/onboarding");
     });
+    updateStartAvailability();
     var reshuffleBtn = document.getElementById("obReshuffleBtn");
     if (reshuffleBtn) reshuffleBtn.addEventListener("click", function () {
       try { localStorage.removeItem("pp_onboarding_state"); } catch (e) {}

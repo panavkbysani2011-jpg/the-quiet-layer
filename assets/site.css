@@ -456,6 +456,7 @@ aside.side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto
   transition:opacity .15s var(--ease-out),transform 100ms var(--ease-out);
 }
 .btn-primary:hover{opacity:.88}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .btn-primary:active{transform:scale(0.97)}
 .btn-ghost{
   display:inline-flex;align-items:center;justify-content:center;
