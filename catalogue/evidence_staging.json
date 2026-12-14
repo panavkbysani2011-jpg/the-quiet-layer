@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T05:15:30.635317+00:00",
+  "generated_at": "2026-12-14T18:31:48.062394+00:00",
   "count": 5,
   "errors": [
     "CFPB: The read operation timed out"
@@ -9,45 +9,45 @@
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "Do Vowels Last Longer in Older Speakers? A Cross-Sectional Study Across Languages",
-      "finding": "Prior studies on age group differences in speech timing come from small-scale analysis of individual languages, leaving it unclear whether the same patterns appear across languages. Public multilingual speech collections make broader comparisons possible. To examine this question more broadly, we analyze speech from...",
-      "url": "http://arxiv.org/abs/2612.10371v1",
+      "title": "SCHetch: Benchmarking VLMs for Verifiable PCB Schematic Reconstruction from Images",
+      "finding": "Vision-language models (VLMs) have made promising progress in visual understanding, but it remains under-explored how well they can understand complex visual artifacts and construct practical engineering designs. We introduce SCHetch, a benchmark for verifiable printed circuit board (PCB) schematic reconstruction fr...",
+      "url": "http://arxiv.org/abs/2612.19037v1",
       "grade": "audit"
     },
     {
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "Arbitrary Spectral Synthesis with Neural-Network-Controlled Photonic Integrated Circuits: A Numerical Study",
-      "finding": "We numerically investigate arbitrary spectral processing with programmable photonic integrated circuits, focusing on the highly degenerate inverse problem of finding modulator settings that reproduce a desired response. We simulate six circuit architectures over 1540-1560 nm, using 1,024 target spectra in the style...",
-      "url": "http://arxiv.org/abs/2612.10367v1",
+      "title": "Visual Thought Action Model: Grounding Video Foundation Models for Generalizable Robot Manipulation",
+      "finding": "Powerful general-purpose video foundation models offer a promising source of transferable manipulation knowledge beyond costly robot demonstrations. Yet visual instruction following does not directly translate into effective closed-loop robot control. We introduce Visual Thought Action (VTA), an agentic framework th...",
+      "url": "http://arxiv.org/abs/2612.19032v1",
       "grade": "audit"
     },
     {
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "Aligning LLMs with Strategic Human Feedback: Truthful Aggregation without Monetary Incentives",
-      "finding": "To better serve users' demands, it is crucial to tightly align LLM-generated content with user preferences. Modern LLM systems (e.g., ChatGPT and Gemini) crowdsource preference feedback from massive users through unpaid channels, where hundreds of strategic votes suffice to shift model rankings. Existing works rely...",
-      "url": "http://arxiv.org/abs/2612.10364v1",
+      "title": "Paradifferential Neural Operators: Better Call Bony for Non-Linear PDEs",
+      "finding": "Neural Operators have emerged as powerful architectures for learning mappings between infinite-dimensional function spaces. While predominantly deployed as PDE surrogates, their broader promise in data-driven AI for Science requires models capable of rigorously resolving complex non-linear interactions. To address t...",
+      "url": "http://arxiv.org/abs/2612.19029v1",
       "grade": "audit"
     },
     {
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "GRGreP: Pruning Gene Modification Strategies for Growth-Coupled Production via Tseitin Transformation and Rank-Guided Greedy Search",
-      "finding": "Growth-coupled production (GCP) linking cellular growth to target synthesis is able to enhance strain stability and productivity. Constraint-based computational methods can identify gene deletions for GCP, but often yield large intervention sets that increase experimental cost and complexity. While existing tools ca...",
-      "url": "http://arxiv.org/abs/2612.10363v1",
+      "title": "Multifractality meets Quantum Designs",
+      "finding": "Ensembles of random states that reproduce the first $k$ moments of the Haar measure, known as quantum state $k$-designs, are a central resource in quantum information and a hallmark of ergodicity. In this work, we ask whether multifractal (MF) states can be Haar-like, and show that the answer is controlled by their...",
+      "url": "http://arxiv.org/abs/2612.19025v1",
       "grade": "audit"
     },
     {
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "CARIO: Coding Agents for Long-Horizon Mobile Manipulation",
-      "finding": "Coding agents built on multimodal large models pursue a goal over many turns by inspecting state, calling tools, and writing programs. Robot systems that use such agents usually add extra structure around them, such as staged workflows, skill libraries, or separate agents that build tools, and it remains unclear how...",
-      "url": "http://arxiv.org/abs/2612.10357v1",
+      "title": "HarnessKG: Evolving Hypergraph Memory for LLM Context Engineering",
+      "finding": "Large language models (LLMs) have demonstrated remarkable capabilities, but continue to exhibit structural limitations. They do not inherently learn continuously or maintain persistent memory, and their reasoning can be limited and difficult to audit. The performance of LLM-based systems depends both on model weight...",
+      "url": "http://arxiv.org/abs/2612.19018v1",
       "grade": "audit"
     }
   ]
