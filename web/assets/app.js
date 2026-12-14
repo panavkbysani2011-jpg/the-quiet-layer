@@ -1384,7 +1384,7 @@
       "<footer class='foot'>"
       + "<nav aria-label='Footer'><a href='/lab'>Lab</a><a href='/catalog'>Catalogue</a>"
       + "<a href='/ethics'>Ethics</a><a href='/login'>Account</a></nav>"
-      + "<div class='line'>No names. No emails. The record is a row of numbers, and it can be deleted.</div>"
+      + "<div class='line'>Participant-study records use run codes and stay separate. Run-summary sync is optional and off by default.</div>"
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
     var sidebarOpenBtn = "<button class='sidebar-open-btn' id='sidebarOpenBtn' type='button' aria-label='Open sidebar' title='Open sidebar'>" + sidebarIconSvg + "<span>Open sidebar</span></button>";
@@ -1394,23 +1394,52 @@
 
   /* ---- Offline-resilient sync queue (ql_sync_queue) ---- */
   var SYNC_QUEUE_KEY = "ql_sync_queue";
+  var RUN_SYNC_KEY = "pp_run_summary_sync_uid";
+  var _syncError = false;
   function getSyncQueue() {
     var q = lsGet(SYNC_QUEUE_KEY, []);
     return Array.isArray(q) ? q : [];
   }
   function saveSyncQueue(q) {
-    lsSet(SYNC_QUEUE_KEY, q.slice(-100));
+    return lsSet(SYNC_QUEUE_KEY, q);
+  }
+  function currentRunSummarySync() {
+    var acc = getStoredAccount();
+    return !!(acc.uid && lsGet(RUN_SYNC_KEY, "") === acc.uid);
+  }
+  function setRunSummarySync(enabled) {
+    var acc = getStoredAccount();
+    if (!acc.uid) return Promise.resolve(false);
+    if (!enabled) {
+      var disabledSaved = lsSet(RUN_SYNC_KEY, "");
+      if (disabledSaved) updateSyncStatusEls();
+      return Promise.resolve(disabledSaved);
+    }
+    if (!hasFb()) return Promise.resolve(false);
+    return fbAuth().then(function (auth) {
+      if (!auth || !auth.currentUser || auth.currentUser.uid !== acc.uid) return false;
+      var saved = lsSet(RUN_SYNC_KEY, acc.uid);
+      if (saved) updateSyncStatusEls();
+      return saved;
+    });
   }
   function getSyncStatus() {
     var q = getSyncQueue();
-    if (q.length > 0) {
-      return { state: "pending", count: q.length, label: "Pending sync (" + q.length + ")" };
-    }
     var acc = getStoredAccount();
-    if (hasFb() && acc && acc.email && navigator.onLine !== false) {
-      return { state: "synced", count: 0, label: "Synced to cloud" };
+    var uid = acc && acc.uid;
+    var enabled = !!(uid && currentRunSummarySync());
+    var eligible = enabled ? q.filter(function (item) { return item && item.accountUid === uid; }).length : 0;
+    if (eligible > 0) {
+      return {
+        state: "pending",
+        count: eligible,
+        label: (_syncError ? "Run sync failed; retry pending (" : "Pending run sync (") + eligible + ")"
+      };
     }
-    return { state: "local", count: 0, label: "Saved locally" };
+    if (enabled && hasFb() && acc.email && navigator.onLine !== false) {
+      return { state: "synced", count: 0, label: "Run sync enabled" };
+    }
+    return { state: "local", count: 0, label: enabled ? "Run sync enabled; waiting" : "Saved locally" };
   }
   function renderSyncBadge() {
     var st = getSyncStatus();
@@ -1424,14 +1453,30 @@
       if (sp) sp.textContent = st.label;
     });
   }
+  function updateRunSyncNotice(message) {
+    var status = document.getElementById("runSummarySyncStatus");
+    if (status) status.textContent = message;
+  }
   function flushSyncQueue() {
     var q = getSyncQueue();
-    if (!q.length || navigator.onLine === false) { updateSyncStatusEls(); return Promise.resolve(); }
+    if (!q.length) { updateSyncStatusEls(); return Promise.resolve(); }
+    if (navigator.onLine === false) {
+      if (currentRunSummarySync()) updateRunSyncNotice("Offline. Eligible summaries remain queued locally.");
+      updateSyncStatusEls();
+      return Promise.resolve();
+    }
+    if (!currentRunSummarySync()) { updateSyncStatusEls(); return Promise.resolve(); }
     if (!hasFb() || !_fw) { updateSyncStatusEls(); return Promise.resolve(); }
     return fbAuth().then(function (auth) {
       var u = auth && auth.currentUser;
-      if (!u) { updateSyncStatusEls(); return; }
-      var batch = q.slice(0, 10);
+      var acc = getStoredAccount();
+      if (!u || !acc.uid || u.uid !== acc.uid || !currentRunSummarySync()) {
+        if (currentRunSummarySync()) updateRunSyncNotice("No matching signed-in account. Eligible summaries remain queued locally.");
+        updateSyncStatusEls();
+        return;
+      }
+      var batch = getSyncQueue().filter(function (item) { return item && item.accountUid === u.uid; }).slice(0, 10);
+      if (!batch.length) { updateSyncStatusEls(); return; }
       var col = _fw.collection("users").doc(u.uid).collection("sync_events");
       return Promise.all(batch.map(function (item) {
         return col.doc(String(item.id)).set({
@@ -1440,21 +1485,44 @@
           ts: item.ts || Date.now()
         }, { merge: true });
       })).then(function () {
-        var remaining = getSyncQueue().slice(batch.length);
-        saveSyncQueue(remaining);
+        var sent = {};
+        batch.forEach(function (item) { sent[String(item.id)] = true; });
+        var remaining = getSyncQueue().filter(function (item) {
+          return !(item && item.accountUid === u.uid && sent[String(item.id)]);
+        });
+        if (!saveSyncQueue(remaining)) {
+          qlToast("Sync completed, but the local queue could not be updated. A retry may send the same summary again.", "hot");
+        }
+        _syncError = false;
+        updateRunSyncNotice(currentRunSummarySync()
+          ? "Queued summaries synced to this account."
+          : "Run sync is off. An upload already in progress may have completed.");
         updateSyncStatusEls();
       });
-    }).catch(function () { updateSyncStatusEls(); });
+    }).catch(function () {
+      _syncError = true;
+      updateRunSyncNotice(currentRunSummarySync()
+        ? "Sync failed. Eligible summaries remain queued locally; retry when online."
+        : "Run sync is off. An upload already in progress may have completed.");
+      updateSyncStatusEls();
+    });
   }
   function enqueueSyncItem(type, payload) {
+    var acc = getStoredAccount();
+    if (!currentRunSummarySync() || !acc.uid) { updateSyncStatusEls(); return; }
     var q = getSyncQueue();
     q.push({
       id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      accountUid: acc.uid,
       type: type || "session",
       payload: payload || {},
       ts: Date.now()
     });
-    saveSyncQueue(q);
+    if (!saveSyncQueue(q)) {
+      qlToast("Run saved on this device, but its optional sync summary could not be queued.", "hot");
+      updateSyncStatusEls();
+      return;
+    }
     updateSyncStatusEls();
     flushSyncQueue();
   }
@@ -1601,9 +1669,10 @@
         + "<div><strong style='display:block;font-size:14px;color:var(--head)'>" + esc(acc.displayName || acc.email) + "</strong>"
         + "<span class='mono muted' style='font-size:12px'>" + esc(acc.email) + "</span></div>"
         + "</div>"
-        + "<p class='muted' style='font-size:13px;margin:0'>Your badges and display preferences stay synced across sessions. Study runs remain separate.</p>"
+        + "<p class='muted' style='font-size:13px;margin:0'>Badges and display preferences sync to your account. Run summaries stay on this device unless you opt in from Account.</p>"
         + "<div style='display:flex;gap:8px;flex-wrap:wrap'>"
         + "<a class='btn-primary' href='/badges' style='padding:9px 14px;font-size:13px'>View badges</a>"
+        + "<a class='btn-ghost' href='/login' style='padding:9px 14px;font-size:13px'>Account sync settings</a>"
         + "<button class='btn-ghost' id='homeSignOutBtn' type='button' style='padding:9px 14px;font-size:13px'>Sign out</button>"
         + "</div></div>"
       : "<div class='bento-auth'>"
@@ -1775,7 +1844,7 @@
         + "<div class='kicker' style='margin-bottom:8px'>Plain-English Consent</div>"
         + "<h3 style='margin:0 0 10px'>What happens in this 3-task check</h3>"
         + "<p style='font-size:14.5px;margin:0 0 12px'>You will walk through three short, realistic checkout storefronts drawn from different persuasion layers. Some are Persuasive and some are Neutral control arms, blinded so your attention stays natural.</p>"
-        + "<p class='muted' style='font-size:13.5px;margin:0 0 14px'>No names, emails, or IP addresses are collected. All telemetry stays in your browser unless you choose to withdraw or export it.</p>"
+        + "<p class='muted' style='font-size:13.5px;margin:0 0 14px'>Runs are saved on this device by default. Account sync is a separate, optional choice. It sends only a small run summary; participant-study records remain separate.</p>"
         + "<label style='display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--head);font-weight:500'>"
         + "<input type='checkbox' id='obConsentChk'" + (st.consent ? " checked" : "") + " style='width:18px;height:18px;accent-color:var(--accent)'>"
         + "<span>I understand and want to run the 3-task calibration</span>"
@@ -2621,8 +2690,8 @@
     }
   }
 
-  /* ---- /cookies. The register, the set is the list, T26. Three entries,
-     and the count is the check: a register that does not say what is not a
+  /* ---- /cookies. The register separates cookie use from local storage,
+     study records, and optional account summaries, T26. A register that does not say what is not a
      cookie will be asked, and the line is the answer, written ahead. ---- */
   function cookies() {
     var row = function (cap, v, note) {
@@ -2635,11 +2704,11 @@
       + "<p class='lead'>The register is three entries, and the three is the list. A cookie that is not on it is a cookie that is not here.</p>"
       + "<div class='ledger'>"
       + row("The Firebase auth cookie. The one the account uses, Secure, SameSite Lax. Lax is the right value for a non-session credential, and the two flags are the check, not a promise.", "1")
-      + row("The localStorage flags. Badges, theme, the device runs. Not a cookie, and the policy says so, because a register that does not say what is not a cookie will be asked.", "0")
+      + row("The localStorage flags. Badges, theme, device runs, and the run-sync choice and queue. Not cookies. If you opt in, the queue sends only scenario, condition, total, and time to your account.", "0")
       + row("The study record. One row of numbers, PII free, in the Firestore, not a cookie and not a join to the account.", "0")
       + "</div>"
       + "<p class='muted' style='font-size:13px;max-width:56ch'>The decline path records nothing and counts as a refusal, and the refusal is on the ethics page. An account that is not signed in sets no cookie at all, because the only cookie is the one the session makes.</p>";
-    var side = { label: "Register, 3", items: [
+    var side = { label: "Register", items: [
       { txt: "The Firebase auth cookie, 1" },
       { txt: "The localStorage flags, 0" },
       { txt: "The study record, 0" }
@@ -2647,26 +2716,25 @@
     return shell({ active: "", side: [side], html: html });
   }
 
-  /* ---- /privacy. No names, no IPs, the device class is the viewport, and
-     the two stores are not joined, and the not joined is on both the policy
-     and the login card, because a policy that says it and a card that does
-     not is a policy that is not read. ---- */
+  /* ---- /privacy. Participant-study records and optional visitor summaries
+     have different storage paths and must be described separately. ---- */
   function privacy() {
     var html =
-      "<div class='kicker'>The privacy policy</div><h1>What is not kept</h1>"
-      + "<p class='lead'>No names. No IPs. The device class is the viewport, and the two stores are not joined.</p>"
+      "<div class='kicker'>The privacy policy</div><h1>What is stored, and where</h1>"
+      + "<p class='lead'>Participant-study records use run codes. Visitor run-summary sync is optional and off by default.</p>"
       + "<div class='ledger'>"
-      + "<div class='row'><div class='cap'>The name and the email</div><div class='v'>None, on the study path</div></div>"
+      + "<div class='row'><div class='cap'>Participant name and email</div><div class='v'>Not included in study records</div></div>"
       + "<div class='row'><div class='cap'>The study record</div><div class='v'>A row of numbers</div></div>"
-      + "<div class='row'><div class='cap'>The account</div><div class='v'>Two fields, badges and theme</div></div>"
-      + "<div class='row'><div class='cap'>The join</div><div class='v'>Not possible by design</div></div>"
+      + "<div class='row'><div class='cap'>The account</div><div class='v'>Badges, preferences, optional run summaries</div></div>"
+      + "<div class='row'><div class='cap'>Visitor run-summary sync</div><div class='v'>Scenario, condition, total, and time, only after opt-in</div></div>"
+      + "<div class='row'><div class='cap'>The join</div><div class='v'>Study records are not joined to accounts</div></div>"
       + "</div>"
-      + "<p style='max-width:56ch'>The account stores the badges and the theme, and it does not store the study runs. A run has no account attached, and an account has no run attached, and the two cannot be joined, which is the design, not a limit. The device class is the viewport width, and it is the coarsest of the two, and it is named here, and it is not a person.</p>"
+      + "<p style='max-width:56ch'>If you enable run-summary sync in Account, the signed-in account can store the scenario, condition, total, and timestamp for completed visitor runs. The full visitor run record stays on this device. Turning sync off stops future uploads but does not delete summaries already in the account. Participant-study records use a separate run code and are not linked to the account.</p>"
       + "<p class='muted' style='font-size:13px;max-width:56ch'>The withdrawal is by the run code, and the code is on the X-ray, and it deletes one record, and it does not ask for a name.</p>";
     var side = { label: "The policy", items: [
-      { txt: "No names, no IPs" },
-      { txt: "The device class is the viewport" },
-      { txt: "Two stores, not joined" },
+      { txt: "Study records stay separate" },
+      { txt: "Visitor sync is optional" },
+      { txt: "Only a small summary syncs" },
       { txt: "Withdrawal by code" }
     ]};
     return shell({ active: "", side: [side], html: html });
@@ -4118,6 +4186,7 @@
       { txt: "The one cookie, Firebase auth" },
       { txt: "The localStorage flags, not a cookie" },
       { txt: "The study record, PII free" },
+      { txt: "Optional visitor run-summary sync" },
       { txt: "The declined count" },
       { txt: "Withdrawal, by run code" }
     ]};
@@ -4126,11 +4195,12 @@
     };
     var html =
       "<div class='kicker'>Data policy</div><h1>What is kept, and who it is</h1>"
-      + "<p class='lead'>One cookie, one set of localStorage flags, one study record per run. The split is the design.</p>"
+      + "<p class='lead'>One sign-in cookie, local device data, separate participant-study records, and optional visitor summaries.</p>"
       + "<div class='ledger'>"
       + row("The cookie. The Firebase auth token, Secure, SameSite Lax. The only cookie on the site.", "1")
-      + row("The localStorage flags. Badges and theme. Not a cookie, and the policy says so, because a register that does not say what is not a cookie will be asked.", "0")
+      + row("LocalStorage. Badges, theme, device runs, and the run-sync choice and queue. These are not cookies.", "0")
       + row("The study record. One document per run, PII free. No name, no email, no join to an account. The split is the design, not a limit.", "0")
+      + row("Visitor run-summary sync. Off by default. If enabled from Account, scenario, condition, total, and timestamp are stored with that account.", "opt-in")
       + row("The declined count. A study that only lists its yeses has not read its own numbers. Refusals are recorded, and they will be shown here.", "0")
       + row("Withdrawal, by run code. Each run has a code. The code deletes its row. No account needed.", "")
       + "</div>"
@@ -4222,13 +4292,23 @@
     } catch (e) {}
   };
 
-  /* ---- /login. One card, two fields, not linked to the study. ---- */
+  /* ---- /login. Account access and explicit run-summary sync consent. ---- */
   function login() {
-    // T65, the account holds two fields. In Firebase mode the document
-    // is the account, in device mode it is the localStorage flag.
+    // Account sync and visitor run-summary sync use separate, explicit controls.
     var mode = hasFb() ? "firebase" : "device";
     var acc = getStoredAccount();
     var signed = acc.email || "";
+    var canManageRunSync = mode === "firebase" && !!signed && !!acc.uid;
+    var runSyncEnabled = canManageRunSync && currentRunSummarySync();
+    var heldQueueCount = getSyncQueue().filter(function (item) {
+      return !item || item.accountUid !== acc.uid;
+    }).length;
+    var runSyncStatus = !hasFb()
+      ? "Cloud sync is unavailable in this device-only build."
+      : !signed
+        ? "Sign in first. Sign-in alone does not turn run sync on."
+        : (runSyncEnabled ? "Enabled for this account." : "Off. Run summaries stay on this device.");
+    if (heldQueueCount) runSyncStatus += " " + heldQueueCount + " older or other-account queued summaries will stay local.";
     var googleLogo = "<svg width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><path fill='#4285F4' d='M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z'/><path fill='#34A853' d='M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z'/><path fill='#FBBC05' d='M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z'/><path fill='#EA4335' d='M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z'/></svg>";
     var html =
       "<div class='account'>"
@@ -4241,8 +4321,15 @@
           + "<div class='field'><label for='lgEmail'>Email</label><input id='lgEmail' type='email' placeholder='you@example.com' autocomplete='email' style='max-width:none'></div>"
           + "<div class='field'><label for='lgPass'>Password</label><input id='lgPass' type='password' placeholder='your password' autocomplete='current-password' style='max-width:none'></div>")
       + "<button class='btn' id='lgBtn' style='width:100%' type='button'>" + (signed ? "Sign out" : "Sign in") + "</button>"
+      + "<div style='margin-top:20px;padding-top:16px;border-top:1px solid var(--line)'>"
+      + "<label for='runSummarySyncChk' style='display:flex;align-items:flex-start;gap:10px;font-weight:600;color:var(--head)'>"
+      + "<input id='runSummarySyncChk' type='checkbox'" + (runSyncEnabled ? " checked" : "") + (canManageRunSync ? "" : " disabled") + " style='width:18px;height:18px;margin-top:2px;accent-color:var(--accent)'>"
+      + "<span>Sync visitor run summaries for this account</span></label>"
+      + "<p class='muted' style='font-size:12.5px;margin:9px 0'>Off by default. When enabled, scenario, condition, total and time for completed runs may upload to this signed-in account. Turning it on may upload summaries already queued for this account; untagged and other-account queue entries stay local. Turning it off stops future uploads but does not delete summaries already uploaded. Full run records and participant-study records do not sync through this control.</p>"
+      + "<p id='runSummarySyncStatus' class='muted' aria-live='polite' style='font-size:12.5px;margin:0'>" + esc(runSyncStatus) + "</p>"
       + "</div>"
-      + "<p class='muted' style='max-width:380px;margin:18px auto 0;font-size:13px;text-align:center'>Two fields: the badges and the theme. It does not store your study runs. The two cannot be joined, and that is the design, not a limit."
+      + "</div>"
+      + "<p class='muted' style='max-width:380px;margin:18px auto 0;font-size:13px;text-align:center'>Your account stores badges and display preferences. Visitor run summaries stay local unless you opt in above. Participant-study records remain separate."
       + (mode === "firebase" ? "" : " This build runs on the device store; the account is local, and the live table is on.")
       + "</p></div>";
     return shell({ active: "", center: true, html: html });
@@ -4253,11 +4340,46 @@
     if (!b) return;
     var acc = getStoredAccount();
     var signed = !!acc.email;
+    var canManageRunSync = hasFb() && signed && !!acc.uid;
+    var syncChk = document.getElementById("runSummarySyncChk");
+    var syncStatus = document.getElementById("runSummarySyncStatus");
+    if (syncChk) {
+      syncChk.addEventListener("change", function () {
+        var enabled = syncChk.checked;
+        syncChk.disabled = true;
+        if (syncStatus) syncStatus.textContent = enabled ? "Checking the signed-in account…" : "Saving your choice…";
+        setRunSummarySync(enabled).then(function (saved) {
+          syncChk.disabled = !canManageRunSync;
+          if (!saved) {
+            var stillEnabled = currentRunSummarySync();
+            syncChk.checked = stillEnabled;
+            if (syncStatus) syncStatus.textContent = stillEnabled
+              ? "Could not turn sync off. The saved setting is still enabled for this account."
+              : "Could not verify or save this choice. Run summaries remain on this device.";
+            return;
+          }
+          if (syncStatus) {
+            syncStatus.textContent = enabled
+              ? "Enabled for this account. Eligible queued summaries may upload now."
+              : "Off. New summaries stay on this device. Previously uploaded summaries remain in your account.";
+          }
+          if (enabled) flushSyncQueue();
+        }).catch(function () {
+          syncChk.disabled = !canManageRunSync;
+          var stillEnabled = currentRunSummarySync();
+          syncChk.checked = stillEnabled;
+          if (syncStatus) syncStatus.textContent = stillEnabled
+            ? "Could not turn sync off. The saved setting is still enabled for this account."
+            : "Could not verify or save this choice. Run summaries remain on this device.";
+        });
+      });
+    }
     var gBtn = document.getElementById("lgGoogleBtn");
     if (gBtn) {
       gBtn.addEventListener("click", function () {
         gBtn.disabled = true;
         signInWithGoogle().then(function () {
+            flushSyncQueue();
           history.pushState({}, "", "/badges");
           render("/badges");
         }).catch(function () {
@@ -4286,6 +4408,7 @@
         window.__qlAuth().then(function (a) {
           a.signInWithEmailAndPassword(em, pw).then(function (res) {
             setStoredAccount((res && res.user) ? res.user : { email: em, provider: "email" });
+            flushSyncQueue();
             history.pushState({}, "", "/badges");
             render("/badges");
           }).catch(function (err) {
@@ -5783,12 +5906,12 @@
       "/companies": "75 company audits, evidence graded and the weak findings labelled rather than mixed in.",
       "/research": "The study of 30 people: a trap arm, a control arm, and the honest zero until the first run.",
       "/study": "The participant lane: the consent, the runs, and the withdrawal code that unrecords them.",
-      "/ethics": "The data policy: no names, no emails, the record is a row of numbers that can be deleted.",
+      "/ethics": "The data policy: participant-study records stay separate; visitor run-summary sync is optional.",
       "/badges": "The badges you earn by attention, not by completion.",
-      "/login": "The account: one card, two fields, the badges and the theme, and nothing that joins them.",
+      "/login": "The account: badges and preferences, plus an optional control for syncing small visitor run summaries.",
       "/withdrawal": "Withdrawal: the run code that deletes one record, with no name and no email.",
       "/cookies": "The cookie policy: one session cookie, and only when the study is signed in.",
-      "/privacy": "The privacy policy: what is not kept, and who it is.",
+      "/privacy": "The privacy policy: what is stored, where it goes, and which records stay separate.",
       "/admin": "Admin: the key-gated runs table, nothing more.",
       "/scorecard": "The checkout scorecard: what a run paid against what it should have.",
       "/insights": "Data portraits of the catalogue: regulatory status, company reach, year of origin, and jurisdictional enforcement.",
@@ -6182,7 +6305,7 @@
     var resetProgBtn = document.getElementById("resetProgressBtn");
     if (resetProgBtn) resetProgBtn.addEventListener("click", function () {
       try {
-        ["pp_sessions_v1", "ql_read", "ql_companies", "quietlayer-read", "quietlayer-opened", "pp_onboarding_done", "pp_onboarding_state", "ql_watchlist_tactics", "ql_watchlist_companies", "ql_sync_queue"].forEach(function (k) {
+        ["pp_sessions_v1", "ql_read", "ql_companies", "quietlayer-read", "quietlayer-opened", "pp_onboarding_done", "pp_onboarding_state", "ql_watchlist_tactics", "ql_watchlist_companies", "ql_sync_queue", RUN_SYNC_KEY].forEach(function (k) {
           localStorage.removeItem(k);
         });
       } catch (e) {}
@@ -6234,6 +6357,7 @@
         localStorage.removeItem("ql_read");
         localStorage.removeItem("ql_companies");
         localStorage.removeItem("ql_sync_queue");
+        localStorage.removeItem(RUN_SYNC_KEY);
       } catch (e) {}
       if (sModal) sModal.setAttribute("hidden", "");
       qlToast("Local device data cleared", "hot");
