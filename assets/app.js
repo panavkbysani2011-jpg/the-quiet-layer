@@ -1090,7 +1090,10 @@
         }
         return out;
       }).join("");
-      side = "<aside class='side' aria-label='On this page'>" + blocks + "</aside>";
+      var sideOpen = window.matchMedia && window.matchMedia("(min-width: 961px)").matches;
+      side = "<aside class='side' aria-label='On this page'><details class='side-disclosure'"
+        + (sideOpen ? " open" : "") + "><summary>On this page</summary>"
+        + "<div class='side-content'>" + blocks + "</div></details></aside>";
     }
     var curT = currentTheme();
     var curSurf = currentSurface();

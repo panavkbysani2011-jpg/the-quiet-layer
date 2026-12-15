@@ -410,6 +410,8 @@ main h2{margin:56px 0 18px}
 main > section{margin-bottom:var(--section)}
 
 aside.side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto}
+.side-disclosure>summary{display:none}
+.side-disclosure>summary::-webkit-details-marker{display:none}
 .side .shead{font-size:13px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);
   font-weight:600;margin:20px 0 8px}
 .side .shead:first-child{margin-top:0}
@@ -436,10 +438,15 @@ aside.side{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto
   nav.main{order:3;flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;gap:4px 2px}
   nav.main a{font-size:13px;padding:6px 6px}
   .toggle{order:2;margin-left:auto}
-  .app > main,.app > .side{padding:24px 20px 40px}
-  .app > .side{order:-1}
+  .app > main{order:2;padding:24px 20px 40px}
+  .app > .masthead{order:0}
+  .app > .side{order:1;padding:0 20px}
+  .app > footer.foot{order:3}
   aside.side{position:static;max-height:none;
     border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);padding:14px}
+  .side-disclosure>summary{display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;color:var(--head);font-size:13px;font-weight:600}
+  .side-disclosure>summary::after{content:"+";font:600 16px var(--mono);color:var(--muted)}
+  .side-disclosure[open]>summary::after{content:"-"}
   .masthead{padding:14px 20px}
   .masthead .name{font-size:20px}
   .figrow{grid-template-columns:repeat(2,1fr)}
