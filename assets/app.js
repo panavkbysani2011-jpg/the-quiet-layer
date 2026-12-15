@@ -2268,7 +2268,7 @@
         var inner = "<span class='sq " + s.sq + "'></span>"
           + "<div><div class='nm'>" + s.nm + "</div><div class='task'>" + s.task + "</div></div>"
           + "<span class='row-meta'>" + rightMeta + "</span>";
-        rows += "<button type='button' class='row" + (s.live ? "" : " addrow") + (isDone ? " is-done" : "") + "' data-sim='" + s.id + "' data-group='" + esc(g.group) + "' data-cats='" + simCategory(s) + "' data-q='" + esc((s.nm + " " + s.task).toLowerCase()) + "'>" + inner + "</button>";
+        rows += "<button type='button' class='row" + (s.live ? "" : " addrow") + (isDone ? " is-done" : "") + "' aria-pressed='false' data-sim='" + s.id + "' data-group='" + esc(g.group) + "' data-cats='" + simCategory(s) + "' data-q='" + esc((s.nm + " " + s.task).toLowerCase()) + "'>" + inner + "</button>";
       });
     });
     var labCats =
@@ -2363,7 +2363,7 @@
       + armBar + body + ctas + scr;
   }
 
-  function openSim(id, markSelected) {
+  function openSim(id) {
     var detail = document.getElementById("labDetail");
     var list = document.getElementById("labList");
     var meta = SIM_META[id];
@@ -2421,9 +2421,11 @@
     [].forEach.call(detail.querySelectorAll(".simSlot"), function (s) {
       s.style.display = (s === slot) ? "" : "none";
     });
-    if (markSelected && list) {
+    if (list) {
       [].forEach.call(list.querySelectorAll(".row"), function (r) {
-        r.classList.toggle("sel", r.getAttribute("data-sim") === id);
+        var selected = r.getAttribute("data-sim") === id;
+        r.classList.toggle("sel", selected);
+        r.setAttribute("aria-pressed", selected ? "true" : "false");
       });
     }
     if (history.replaceState) {
@@ -2458,7 +2460,7 @@
     list.addEventListener("click", function (e) {
       var b = e.target.closest(".row[data-sim]");
       if (!b) return;
-      openSim(b.getAttribute("data-sim"), true);
+      openSim(b.getAttribute("data-sim"));
       if (mobileLayout || currentLabAutoCollapse() === "on") {
         setLabListCollapsed(true);
       }
@@ -2486,7 +2488,7 @@
       });
     }
     var q = location.search.match(/[?&]sim=([^&]+)/);
-    openSim(q && SIM_META[q[1]] ? q[1] : "flight", true);
+    openSim(q && SIM_META[q[1]] ? q[1] : "flight");
     if (mobileLayout) setLabListCollapsed(true);
   }
 

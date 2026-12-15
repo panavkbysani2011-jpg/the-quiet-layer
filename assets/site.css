@@ -642,15 +642,14 @@ main th:nth-child(n+3){text-align:right}
   color:var(--ink)}
 .lab .row:last-child{border-bottom:0}
 .lab .row:hover{background:var(--tint-cool)}
-.lab .row.sel{background:var(--tint-cool);border-left:2px solid var(--cool)}
+.lab .row.sel{background:var(--tint-cool)}
+.lab .row.sel .nm{font-weight:600}
 .lab .row .nm{font-size:14.5px;font-weight:500;color:var(--head)}
 .lab .row .task{font-size:13px;color:var(--muted);grid-column:2}
 .lab .row .dur{font-family:var(--mono);font-size:13px;color:var(--muted)}
 .lab .row .sq{grid-row:span 2;align-self:start;margin-top:4px}
 .lab .row .add{font-family:var(--mono);font-size:13px;color:var(--amber);text-transform:uppercase;letter-spacing:.06em}
-/* the row is a button now, not a link, because a pick is an action,
-   not a page. The reset keeps the house grid; the hover is the same
-   cool tint, and the selected row is the two-pixel cool rule. */
+/* The row is an action button; selection uses a subtle tint and weight. */
 .lab .row{width:100%;text-align:left;background:transparent;border:0;font:inherit;
   color:inherit;box-sizing:border-box}
 .lab .row.addrow{opacity:.6}
@@ -928,7 +927,7 @@ button:active,.btn:active,.toggle:active,.pill:active,.a11y-btn:active{transform
 /* Gentle Frustration Clarification Bar */
 .clarify-bar{
   position:fixed;bottom:18px;right:18px;z-index:900;max-width:400px;
-  background:var(--raised);border:1px solid var(--rule);border-left:3px solid var(--cool);
+  background:var(--raised);border:1px solid var(--rule);
   border-radius:6px;padding:14px 16px;box-shadow:0 12px 30px rgba(0,0,0,.22);
   display:flex;align-items:flex-start;gap:12px;
 }
@@ -990,8 +989,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .accent-btn.on,.accent-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--tint-accent);color:var(--head);font-weight:600}
 .accent-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
 
-.storage-meter{width:100%;height:7px;background:var(--bg);border:1px solid var(--rule);border-radius:99px;overflow:hidden;margin-top:8px}
-.storage-meter-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .2s var(--ease-out)}
 .settings-btn-row{display:flex;gap:8px;flex-wrap:wrap}
 
 /* Command Search Modal (Ctrl+K / Cmd+K) */
@@ -1144,8 +1141,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .wrapped-card .wv{font-size:28px;line-height:1.15;letter-spacing:-.02em}
 .bench-bar-bg{height:8px;border-radius:2px}
 .bench-bar-fill{border-radius:2px}
-.sim-split-label.hot{border-top:3px solid var(--hot)}
-.sim-split-label.cool{border-top:3px solid var(--cool)}
 .storage-seg-bar{gap:2px;height:12px;background:transparent;border:0}
 .design-mini-card:active{transform:scale(0.97)}
 .frust-axis{transition:border-color 150ms var(--ease-out)}
@@ -1288,9 +1283,9 @@ html,body{overflow-x:clip}
   font-size:12px;color:var(--cool);font-weight:600;
 }
 .lab .row .row-meta{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
-.lab .row.is-done{background:var(--tint-cool);border-left:3px solid var(--cool)}
-.lab .row.is-done.sel{background:var(--tint-cool);border-left:3px solid var(--cool);box-shadow:inset 0 0 0 1px rgba(13,122,111,.22)}
-.card.is-done{background:var(--tint-cool);border-color:var(--cool);border-left:3px solid var(--cool)}
+.lab .row.is-done{background:var(--tint-cool)}
+.lab .row.is-done.sel{background:var(--tint-cool)}
+.card.is-done{background:var(--tint-cool)}
 
 .sync-pill{
   display:inline-flex;align-items:center;gap:6px;
@@ -1600,7 +1595,7 @@ html,body{overflow-x:clip}
   display:flex;width:100%;height:10px;border-radius:var(--corner);overflow:hidden;
   background:var(--bg);border:1px solid var(--rule);margin:10px 0 12px;
 }
-.storage-seg{height:100%;min-width:2px;transition:width .25s var(--ease-out)}
+.storage-seg{height:100%;min-width:2px}
 .storage-legend{display:grid;gap:7px;width:100%}
 .storage-leg-row{display:flex;align-items:center;justify-content:space-between;font-size:13px}
 .storage-leg-left{display:inline-flex;align-items:center;gap:8px;color:var(--head)}
@@ -1686,8 +1681,6 @@ html[data-surface="midnight"] .settings-section[data-setting-sec~="storage"]{
 .wrapped-card .wv{font-size:28px;line-height:1.15;letter-spacing:-.02em}
 .bench-bar-bg{height:8px;border-radius:2px}
 .bench-bar-fill{border-radius:2px}
-.sim-split-label.hot{border-top:3px solid var(--hot)}
-.sim-split-label.cool{border-top:3px solid var(--cool)}
 .storage-seg-bar{gap:2px;height:12px;background:transparent;border:0}
 .design-mini-card:active{transform:scale(0.97)}
 .frust-axis{transition:border-color 150ms var(--ease-out)}
