@@ -5058,6 +5058,18 @@
 
         if (typeof Chart !== "undefined") {
         var chAnim = chartAnimOption();
+        function companyChartLabel(name) {
+          var words = String(name || "").split(/\s+/);
+          var lines = [""];
+          words.forEach(function (word) {
+            var last = lines.length - 1;
+            var next = lines[last] ? lines[last] + " " + word : word;
+            if (next.length > 18 && last === 0 && lines[last]) lines.push(word);
+            else lines[last] = next;
+          });
+          if (lines.length > 1 && lines[1].length > 18) lines[1] = lines[1].slice(0, 17).trim() + "…";
+          return lines.length > 1 ? lines : lines[0];
+        }
         registerChart(new Chart(document.getElementById("chLayerBar"), {
           type: "bar",
           data: {
@@ -5079,7 +5091,7 @@
         registerChart(new Chart(document.getElementById("chTopCo"), {
           type: "bar",
           data: {
-            labels: cos.map(function (c) { return c.name; }),
+            labels: cos.map(function (c) { return companyChartLabel(c.name); }),
             datasets: [{ label: "Findings", data: cos.map(function (c) { return c.findings ? c.findings.length : 0; }), backgroundColor: "#0d7a6f" }]
           },
           options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, animation: chAnim, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: inkCol }, grid: { color: gridCol } }, y: { ticks: { color: inkCol }, grid: { color: gridCol } } } }
@@ -5122,7 +5134,7 @@
           var svg = Plot.plot({
             height: 260,
             width: Math.max(300, plotEl.clientWidth || 640),
-            marginLeft: window.innerWidth < 520 ? 90 : 130,
+            marginLeft: window.innerWidth < 520 ? 120 : 130,
             style: { background: "transparent", color: inkCol },
             x: { label: "Year introduced", grid: true },
             y: { label: null },
