@@ -4878,7 +4878,7 @@
 
     var maxComp = topComps.length && topComps[0].n > 0 ? topComps[0].n : 1;
     var compBars = topComps.map(function (c, i) {
-      var link = "<a href='/companies/" + esc(c.id) + "' style='text-decoration:none'>" + esc(c.nm) + "</a>";
+      var link = "<a class='insights-company-link' href='/companies/" + esc(c.id) + "'>" + esc(c.nm) + "</a>";
       return barRow(link, c.n, maxComp, INSIGHTS_LAYER_COLOURS[i % INSIGHTS_LAYER_COLOURS.length]);
     }).join("");
 
@@ -4932,9 +4932,9 @@
       + "<div id='insightsLayers'></div></section>"
 
       + "<section id='map'><h2 style='margin:0 0 18px'>Method map</h2>"
-      + "<p class='muted' style='font-size:13.5px;margin-bottom:12px'>Each cell is one method. Colour indicates layer; full opacity marks explored methods. Click any cell to open it.</p>"
+      + "<p class='muted' style='font-size:13.5px;margin-bottom:12px'>Each cell is one method. Colour indicates layer; full opacity marks explored methods. Select a cell to open that method.</p>"
       + mapLegend
-      + "<div id='insightsMap' style='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:36px'></div></section>"
+      + "<div id='insightsMap' class='insights-map'></div></section>"
 
       + "<p class='muted' style='font-size:13px'>All calculations run client-side from /assets/catalogue/tactics.json and /assets/catalogue/companies.json at page load.</p>";
 
@@ -4993,7 +4993,7 @@
         var col = layerCol[t.layer] || "var(--muted)";
         var explored = readSet[t.id] ? "1" : "0.35";
         var nm = esc(t.name);
-        frag += "<a href='/catalog/" + esc(t.id) + "' title='" + nm + "' style='display:inline-block;width:14px;height:14px;border-radius:3px;background:" + col + ";opacity:" + explored + "' aria-label='" + nm + "'></a>";
+        frag += "<a class='insights-map-link' href='/catalog/" + esc(t.id) + "' title='" + nm + "' style='--map-color:" + col + ";--map-opacity:" + explored + "' aria-label='" + nm + "'></a>";
       });
       map.innerHTML = frag;
     }
