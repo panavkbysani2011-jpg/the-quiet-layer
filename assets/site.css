@@ -858,23 +858,28 @@ button:active,.btn:active,.toggle:active,.pill:active,.a11y-btn:active{transform
 .nav-account{display:inline-flex;align-items:center;justify-content:center}
 
 .settings-backdrop{
-  position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.64);overflow-y:auto;
-  display:grid;place-items:center;padding:24px 20px;
+  position:fixed;inset:0;width:100vw;z-index:1000;background:rgba(0,0,0,.64);overflow:visible;
+  display:flex;justify-content:flex-end;align-items:stretch;padding:0;
   opacity:1;transition:opacity 200ms var(--ease-out),display 200ms allow-discrete,overlay 200ms allow-discrete;
 }
 .settings-backdrop[hidden]{display:none;opacity:0}
 @starting-style{.settings-backdrop:not([hidden]){opacity:0}}
 .settings-panel{
   position:relative;z-index:1;
-  width:100%;max-width:540px;max-height:88vh;overflow-y:auto;overscroll-behavior:contain;
-  background:var(--raised);border:1px solid var(--rule);border-radius:10px;
-  padding:22px 24px 26px;box-shadow:0 18px 44px rgba(0,0,0,.35);
-  transform:translateY(0) scale(1);opacity:1;
+  width:min(560px,100%);max-width:560px;height:100vh;height:100dvh;max-height:100dvh;
+  overflow-y:auto;overscroll-behavior:contain;
+  background:var(--raised);border:1px solid var(--rule);border-top:0;border-right:0;border-bottom:0;border-radius:0;
+  padding:0 24px 26px;box-shadow:-18px 0 44px rgba(0,0,0,.28);
+  transform:translateX(0);opacity:1;
   transition:transform 220ms var(--ease-out),opacity 200ms var(--ease-out);
 }
-@starting-style{.settings-backdrop:not([hidden]) .settings-panel{opacity:0;transform:translateY(8px) scale(0.98)}}
-.settings-backdrop[hidden] .settings-panel{opacity:0;transform:translateY(6px) scale(0.98)}
-.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+@starting-style{.settings-backdrop:not([hidden]) .settings-panel{opacity:0;transform:translateX(24px)}}
+.settings-backdrop[hidden] .settings-panel{opacity:0;transform:translateX(12px)}
+.settings-top{
+  position:sticky;top:0;z-index:5;background:inherit;
+  padding:22px 0 12px;margin:0 0 14px;border-bottom:1px solid var(--rule);
+}
+.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:0;border-bottom:0}
 .settings-head h2{margin:0;font-family:var(--serif);font-size:21px;font-weight:600;text-transform:none;letter-spacing:-.01em;border:0;padding:0;color:var(--head)}
 .settings-close{
   background:var(--bg);border:1px solid var(--rule);color:var(--muted);
@@ -1328,18 +1333,17 @@ html,body{overflow-x:clip}
   .settings-close,.sim-fs-btn,.back-to-top{min-width:44px}
   .lab .row{min-height:48px;padding:12px 14px}
 
-  .settings-backdrop{padding:0;align-items:end}
+  .settings-backdrop{padding:0;align-items:stretch}
   .settings-panel{
-    max-width:100%;max-height:92vh;border-radius:16px 16px 0 0;border-bottom:0;
-    padding:18px 16px 28px;
+    width:100%;max-width:100%;height:100vh;height:100dvh;max-height:100dvh;
+    border:0;border-radius:0;padding:0 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:none;
   }
+  .settings-top{padding:16px 0 26px;margin:0}
   @media (max-width:520px){
     .masthead .name small{display:none}
     :root:not([data-nav-icons="compact"]) nav.main a svg{display:none}
   }
-  @starting-style{.settings-backdrop:not([hidden]) .settings-panel{opacity:0;transform:translateY(24px)}}
-  .settings-backdrop[hidden] .settings-panel{opacity:0;transform:translateY(20px)}
-
   .cmd-backdrop{padding:0;align-items:start}
   .cmd-panel{max-width:100%;border-radius:0 0 14px 14px;border-top:0}
   .cmd-list{max-height:65vh}
@@ -1538,7 +1542,7 @@ html,body{overflow-x:clip}
 }
 [data-design="studio"] .settings-section:last-child{margin-bottom:0;border-bottom:1px solid var(--rule)}
 .settings-search-input{
-  width:100%;padding:11px 14px;margin-bottom:14px;
+  width:100%;padding:11px 14px;margin-bottom:0;
   border:1px solid var(--rule);border-radius:var(--corner);
   background:var(--raised);color:var(--head);font:inherit;font-size:14px;
 }

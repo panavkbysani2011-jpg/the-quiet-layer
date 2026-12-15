@@ -1186,9 +1186,11 @@
     var settingsModal =
       "<div class='settings-backdrop' id='settingsModal' hidden role='dialog' aria-modal='true' aria-labelledby='settingsTitle'>"
       + "<div class='settings-panel'>"
+      + "<div class='settings-top'>"
       + "<div class='settings-head'><h2 id='settingsTitle'>Settings</h2>"
       + "<button type='button' class='settings-close' id='settingsClose' aria-label='Close settings'>&times;</button></div>"
       + "<input type='search' id='settingsSearchInput' class='settings-search-input' placeholder='Search settings...' aria-label='Search settings'>"
+      + "</div>"
       + "<div id='settingsSearchEmpty' hidden style='padding:18px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);text-align:center;margin-bottom:14px'><p class='muted' style='margin:0 0 10px'>No matching settings found.</p><button class='settings-action' id='settingsSearchClearBtn' type='button'>Clear search</button></div>"
       + "<div class='settings-welcome'>"
       + "<div class='settings-welcome-meta'>"
