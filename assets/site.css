@@ -1326,6 +1326,8 @@ html,body{overflow-x:clip}
   nav.main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;justify-content:initial}
   nav.main a{justify-content:center;white-space:normal;padding:8px 4px}
   nav.main a{min-height:44px;display:inline-flex;align-items:center}
+  .masthead .name{display:inline-flex;align-items:center;min-height:44px}
+  footer.foot nav a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}
   .toggle{min-width:44px;min-height:44px}
   .btn,.btn-primary,.btn-ghost,.btn-google,.settings-action,.settings-danger,.action-pill,.chip,.seg-btn,.accent-btn,.ob-choice,.settings-close,.sim-fs-btn,.back-to-top{
     min-height:44px;
