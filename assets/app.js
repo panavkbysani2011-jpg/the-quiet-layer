@@ -103,7 +103,6 @@
     var clean = normalize(window.location.pathname || "/");
     destroyAllCharts();
     if (clean === "/insights") wireInsights();
-    else if (clean === "/wrapped") wireWrapped();
     else if (clean === "/research" && DB.tactics && DB.tactics.tactics) renderResearchCharts(DB.tactics.tactics);
   }
 
@@ -227,11 +226,11 @@
   function currentAccent() {
     try {
       var a = localStorage.getItem("pp_accent");
-      return ["coral", "teal", "indigo", "amber", "mono"].indexOf(a) >= 0 ? a : "coral";
-    } catch (e) { return "coral"; }
+      return ["blue", "coral", "teal", "indigo", "amber", "mono"].indexOf(a) >= 0 ? a : "blue";
+    } catch (e) { return "blue"; }
   }
   function applyAccent(accent, silent) {
-    var a = ["coral", "teal", "indigo", "amber", "mono"].indexOf(accent) >= 0 ? accent : "coral";
+    var a = ["blue", "coral", "teal", "indigo", "amber", "mono"].indexOf(accent) >= 0 ? accent : "blue";
     document.documentElement.setAttribute("data-accent", a);
     try { localStorage.setItem("pp_accent", a); } catch (e) {}
     if (!silent) {
@@ -394,12 +393,12 @@
   function currentCornerPx() {
     try {
       var raw = localStorage.getItem("pp_corner_px");
-      if (raw != null && !isNaN(Number(raw))) return Math.max(0, Math.min(24, Number(raw)));
+      if (raw != null && !isNaN(Number(raw))) return Math.max(0, Math.min(8, Number(raw)));
     } catch (e) {}
-    return currentDesign() === "studio" ? 14 : 4;
+    return currentDesign() === "studio" ? 8 : 4;
   }
   function applyCornerPx(px, silent) {
-    var v = Math.max(0, Math.min(24, Math.round(Number(px) || 0)));
+    var v = Math.max(0, Math.min(8, Math.round(Number(px) || 0)));
     document.documentElement.style.setProperty("--corner", v + "px");
     try { localStorage.setItem("pp_corner_px", String(v)); } catch (e) {}
     if (!silent) broadcastPref("pp_corner_px", String(v));
@@ -594,6 +593,12 @@
       else if (key === "pp_scale") applyScale(value, true);
       else if (key === "pp_lineheight") applyLineHeight(value, true);
       else if (key === "pp_nav") applyNav(value, true);
+      else if (key === "pp_sidebar_state") applySidebarState(value, true);
+      else if (key === "pp_nav_icons") applyNavIcons(value, true);
+      else if (key === "pp_num_style") applyNumStyle(value, true);
+      else if (key === "pp_chart_anim") applyChartAnim(value, true);
+      else if (key === "pp_design") applyDesign(value, true);
+      else if (key === "pp_corner_px") applyCornerPx(value, true);
       else if (key === "pp_density") applyDensity(value, true);
       else if (key === "pp_contrast") applyContrast(value, true);
       else if (key === "pp_motion") applyMotion(value, true);
@@ -647,16 +652,21 @@
         return res;
       }).catch(function (err) {
         if (err && (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          try { sessionStorage.setItem("ql_google_return", "1"); } catch (e) {}
           return auth.signInWithRedirect(provider);
         }
         throw err;
       });
     });
   }
-  if (hasFb()) {
+  function returningFromGoogle() {
+    try { return sessionStorage.getItem("ql_google_return") === "1"; } catch (e) { return true; }
+  }
+  if (hasFb() && returningFromGoogle()) {
     fbAuth().then(function (auth) {
       if (auth && auth.getRedirectResult) {
         auth.getRedirectResult().then(function (res) {
+          try { sessionStorage.removeItem("ql_google_return"); } catch (e) {}
           if (res && res.user) {
             setStoredAccount(res.user);
             flushSyncQueue();
@@ -686,33 +696,48 @@
     if (appEl && !appEl.innerHTML.trim()) {
       appEl.innerHTML = "<div class='ql-skeleton' aria-hidden='true'><div class='ql-skel-bar w40'></div><div class='ql-skel-bar w75'></div><div class='ql-skel-bar h120'></div></div>";
     }
+    DB.failed = false;
+    function fetchCatalogue(name) {
+      return fetch("/assets/catalogue/" + name + ".json").then(function (response) {
+        if (!response.ok) throw new Error("Catalogue unavailable");
+        return response.json();
+      }).then(function (payload) {
+        if (!payload || !Array.isArray(payload[name])) throw new Error("Incomplete catalogue");
+        return payload;
+      });
+    }
     DB.ready = Promise.all([
-      fetch("/assets/catalogue/tactics.json").then(function (r) { return r.json(); }),
-      fetch("/assets/catalogue/companies.json").then(function (r) { return r.json(); })
+      fetchCatalogue("tactics"), fetchCatalogue("companies")
     ]).then(function (p) {
       DB.tactics = p[0]; DB.companies = p[1];
       // a view that computes from the JSON recomputes here. The fetch
       // is cached, so a re-render is instant.
       var p2 = window.location.pathname;
       if (p2 === "/" || p2 === "/index.html") fillFacts();
-      if (p2.indexOf("/catalog") === 0 || p2.indexOf("/companies") === 0 || p2.indexOf("/sim/") === 0
+      if (p2.indexOf("/catalog") === 0 || p2.indexOf("/companies") === 0 || p2.endsWith("/xray")
         || p2.indexOf("/insights") === 0 || p2.indexOf("/badges") === 0 || p2.indexOf("/research") === 0) {
         render(p2);
       }
       return DB;
-    }).catch(function (e) {
-      // a fetch that fails is not an unhandled rejection, it is a state.
-      // The full error is the console, the one sentence is the page, T61.
-      console.error("the catalogue did not load", e);
+    }, function () {
       DB.failed = true;
-      var el = document.getElementById("app");
-      if (el) el.innerHTML =
-        "<div class='wrap' style='padding:48px var(--gutter)'>"
-        + "<h1>The catalogue did not load</h1>"
-        + "<p class='lead'>The numbers on this site are computed from two data files, and they could not be fetched, so there is nothing to compute yet. "
-        + "If the site is hosted, reload the page; the files are static and they should be there.</p></div>";
+      showCatalogueFailure();
     });
     return DB.ready;
+  }
+  function showCatalogueFailure() {
+    var main = document.getElementById("main-content");
+    if (!main || document.getElementById("retryCatalogue")) return;
+    var path = window.location.pathname;
+    var needsData = /^\/(catalog|companies|insights)(\/|$)/.test(path);
+    if (!needsData && ["/", "/index.html", "/research", "/badges"].indexOf(path) < 0 && !path.endsWith("/xray")) return;
+    if (needsData) main.innerHTML = "<h1>Catalogue unavailable</h1>";
+    main.insertAdjacentHTML("afterbegin", "<div class='ob-result' role='status'><span>Could not load the catalogue. Check your connection and try again.</span><button type='button' class='btn-ghost' id='retryCatalogue'>Try again</button></div>");
+    document.getElementById("retryCatalogue").onclick = function () {
+      this.parentElement.remove();
+      DB.ready = null;
+      loadDB();
+    };
   }
   loadDB();
 
@@ -753,12 +778,12 @@
   // Badges and visitor engagement metrics are in localStorage, visitor layer only.
   // A run that carries a token (r.run) is a participant run and stays separate.
   function visitorRuns() {
-    return store("pp_sessions_v1").filter(function (r) { return r && r.run == null; });
+    return store("pp_sessions_v1").filter(function (r) { return r && r.run == null && !(r.meta && r.meta.isTestRun); });
   }
-  function visitorExposure() {
+  function visitorExposure(selectedRuns) {
     var readIds = store("quietlayer-read");
     var openedIds = store("quietlayer-opened");
-    var runs = visitorRuns();
+    var runs = selectedRuns || visitorRuns();
     var tacticsRuns = runs.filter(function (r) { return r.condition === "tactics"; });
     var hits = 0, misses = 0, overspend = 0;
     var lastByScenario = {}, seenSims = {};
@@ -1108,28 +1133,31 @@
     var mast =
       "<div class='masthead'>"
       + "<div class='masthead-head'>"
-      + "<a class='name' href='/'>The Quiet Layer<small>how spending is engineered</small></a>"
-      + "<button class='sidebar-toggle-btn' id='sidebarToggleBtn' type='button' aria-label='Close sidebar' title='Close sidebar'>" + sidebarIconSvg + "</button>"
+      + "<button class='sidebar-toggle-btn' id='sidebarToggleBtn' type='button' aria-controls='primaryNav' aria-expanded='true' aria-label='Collapse sidebar' title='Collapse sidebar'>" + sidebarIconSvg + "</button>"
+      + "<button class='sidebar-open-btn' id='sidebarOpenBtn' type='button' aria-controls='primaryNav' aria-expanded='false' aria-label='Open sidebar' title='Open sidebar'>" + sidebarIconSvg + "</button>"
+      + "<a class='name' href='/'>The Quiet Layer</a>"
       + "</div>"
-      + "<nav class='main' aria-label='Primary'>"
+      + "<nav class='main' id='primaryNav' aria-label='Primary'>"
       + "<a href='/' aria-label='Home'" + (opts.active === "/" || opts.active === "" ? " class='on'" : "") + ">" + iconHome + "<span>Home</span></a>"
       + "<a href='/lab' aria-label='Lab'" + (opts.active === "/lab" ? " class='on'" : "") + ">" + iconLab + "<span>Lab</span></a>"
       + "<a href='/catalog' aria-label='Catalogue'" + (opts.active === "/catalog" ? " class='on'" : "") + ">" + iconCatalog + "<span>Catalogue</span></a>"
       + "<a href='/companies' aria-label='Companies'" + (opts.active === "/companies" ? " class='on'" : "") + ">" + iconCompanies + "<span>Companies</span></a>"
-      + "<span class='nav-sep'>Analyse</span>"
+
       + "<a href='/insights' aria-label='Insights'" + (opts.active === "/insights" ? " class='on'" : "") + ">" + iconInsights + "<span>Insights</span></a>"
       + "<a href='/wrapped' aria-label='Wrapped'" + (opts.active === "/wrapped" ? " class='on'" : "") + ">" + iconWrapped + "<span>Wrapped</span></a>"
       + "<a href='/research' aria-label='Research'" + (opts.active === "/research" ? " class='on'" : "") + ">" + iconResearch + "<span>Research</span></a>"
       + "</nav>"
       + "<div class='header-tools'>"
       + "<button class='toggle' id='cmdSearchBtn' type='button' aria-label='Search catalogue, companies, and simulators (Ctrl+K)' title='Search (Ctrl+K)'>" + searchSvg + "</button>"
+      + "<button class='toggle' id='settingsBtn' type='button' aria-label='Settings' aria-haspopup='dialog' aria-expanded='false' title='Settings'>" + gearSvg + "</button>"
+      + "<button class='toggle' type='button' id='moreToolsBtn' aria-label='More tools' aria-expanded='false' aria-controls='shortcutsBtn themeBtn accountLink' title='More tools'><svg width='18' height='18' viewBox='0 0 18 18' fill='currentColor' aria-hidden='true'><circle cx='3' cy='9' r='1.5'/><circle cx='9' cy='9' r='1.5'/><circle cx='15' cy='9' r='1.5'/></svg></button>"
       + "<button class='toggle' id='shortcutsBtn' type='button' aria-label='Keyboard shortcuts (?)' title='Keyboard shortcuts (?)'>" + helpSvg + "</button>"
       + "<button class='toggle' id='themeBtn' type='button' aria-label='Switch to " + (curT === "dark" ? "light" : "dark") + " theme' title='Toggle theme'>" + themeIconSvg(curT) + "</button>"
-      + "<button class='toggle' id='settingsBtn' type='button' aria-label='Settings' aria-haspopup='dialog' aria-expanded='false' title='Settings'>" + gearSvg + "</button>"
-      + "<a href='/login' class='toggle nav-account" + (opts.active === "/login" ? " on" : "") + "' aria-label='" + (acc.email ? "Account: " + esc(acc.email) : "Account sign in") + "' title='" + (acc.email ? esc(acc.email) : "Account") + "'>" + avatarSvg + "</a>"
+      + "<a id='accountLink' href='/login' class='toggle nav-account" + (opts.active === "/login" ? " on" : "") + "' aria-label='" + (acc.email ? "Account: " + esc(acc.email) : "Account sign in") + "' title='" + (acc.email ? esc(acc.email) : "Account") + "'>" + avatarSvg + "</a>"
       + "</div>"
       + "</div>";
     var accentMeta = [
+      { id: "blue", label: "Blue", dot: "#0070f3" },
       { id: "coral", label: "Coral", dot: "#c2410c" },
       { id: "teal", label: "Teal", dot: "#0d7a6f" },
       { id: "indigo", label: "Indigo", dot: "#4338ca" },
@@ -1197,7 +1225,7 @@
       + "<svg id='cornerRoundingArc' width='34' height='34' viewBox='0 0 34 34' aria-hidden='true'><rect x='4' y='4' width='26' height='26' rx='" + Math.min(13, Math.round(curCorner / 2)) + "' fill='none' stroke='var(--accent)' stroke-width='2.2'/></svg>"
       + "<span class='mono' id='cornerRoundingVal' style='font-size:13px;font-weight:600;color:var(--head)'>" + curCorner + "px</span></div>"
       + "<div class='rounding-slider-wrap'>"
-      + "<input type='range' id='cornerRoundingSlider' min='0' max='24' value='" + curCorner + "' style='width:100%;accent-color:var(--accent)'>"
+      + "<input type='range' id='cornerRoundingSlider' min='0' max='8' value='" + curCorner + "' style='width:100%;accent-color:var(--accent)'>"
       + "<div class='rounding-slider-labels'><span>square</span><span>more rounded</span></div>"
       + "<div class='rounding-live-card' id='roundingLiveCard'><strong style='font-size:13px;color:var(--head);display:block'>Live card preview</strong><small class='muted' style='font-size:13px'>Matches the active corner curvature across cards and panels.</small></div>"
       + "</div></div>"
@@ -1385,11 +1413,11 @@
       + "<nav aria-label='Footer'><a href='/lab'>Lab</a><a href='/catalog'>Catalogue</a>"
       + "<a href='/ethics'>Ethics</a><a href='/login'>Account</a></nav>"
       + "<div class='line'>Participant-study records use run codes and stay separate. Run-summary sync is optional and off by default.</div>"
+      + backTopBtn
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
-    var sidebarOpenBtn = "<button class='sidebar-open-btn' id='sidebarOpenBtn' type='button' aria-label='Open sidebar' title='Open sidebar'>" + sidebarIconSvg + "<span>Open sidebar</span></button>";
     var offlineBar = "<div class='ql-offline-bar' id='qlOfflineBar'" + (navigator.onLine === false ? "" : " hidden") + ">You are offline. Showing locally cached pages and runs.</div>";
-    return "<div class='" + cls + "'>" + offlineBar + mast + "<main id='main-content' tabindex='-1'>" + sidebarOpenBtn + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + backTopBtn + telemetryHud + "</div>";
+    return "<div class='" + cls + "'>" + offlineBar + mast + "<main id='main-content' tabindex='-1'>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + telemetryHud + "</div>";
   }
 
   /* ---- Offline-resilient sync queue (ql_sync_queue) ---- */
@@ -1547,27 +1575,24 @@
       var spotDone = Object.keys((sp && sp.found) || {}).length;
       if (!runs.length) {
         return {
-          kicker: "Adaptive Planner - Baseline Calibration",
-          title: "Start with the 90-second Flight Checkout",
-          reason: "No local runs recorded yet. Complete one storefront so the engine can measure your baseline hesitation, tortuosity, and trap detection.",
+          title: "Try booking a flight",
+          reason: "Choose a fare, check the final cost and see which extras you noticed.",
           href: "/sim/flight",
-          cta: "Launch Flight Sim"
+          cta: "Try flight booking"
         };
       }
       if (exp.detectionPct != null && exp.detectionPct < 60 && spotDone < 6) {
         return {
-          kicker: "Adaptive Planner - Pattern Calibration",
-          title: "Sharpen detection in Spot the Tactic",
-          reason: "Your current detection rate is " + exp.detectionPct + "% (" + exp.misses + " missed). Tagging live mockups trains rapid recognition before your next storefront.",
+          title: "Practise spotting tactics",
+          reason: "You spotted " + exp.hits + " of " + exp.traps + " tactics. Try finding the remaining cues in sample checkouts.",
           href: "/spot",
           cta: "Open Spot the Tactic"
         };
       }
       if (!qd.postQuiz && runs.length >= 2) {
         return {
-          kicker: "Adaptive Planner - Literacy Benchmark",
-          title: qd.preQuiz ? "Take your Post-Lab Literacy Re-test" : "Benchmark your Persuasion Literacy",
-          reason: "You have " + runs.length + " recorded sessions. Measure how much your recognition score improved across the 5-question quiz.",
+          title: qd.preQuiz ? "Retake the five-question quiz" : "Try the five-question quiz",
+          reason: "You have " + runs.length + " saved runs. Test what you recognise outside the simulator.",
           href: "/quiz",
           cta: qd.preQuiz ? "Take Re-test" : "Open Quiz"
         };
@@ -1578,23 +1603,21 @@
       if (typeof SIMS !== "undefined") {
         for (var i = 0; i < SIMS.length && !nextSim; i++) {
           for (var j = 0; j < SIMS[i].items.length; j++) {
-            if (!doneMap[SIMS[i].items[j].id]) { nextSim = SIMS[i].items[j]; break; }
+            if (SIM_SCREENS[SIMS[i].items[j].id] && !doneMap[SIMS[i].items[j].id]) { nextSim = SIMS[i].items[j]; break; }
           }
         }
       }
       if (nextSim) {
         return {
-          kicker: "Adaptive Planner - Next Unvisited Storefront",
           title: "Try " + nextSim.nm + " next",
-          reason: nextSim.task + ". Comparing Persuasive vs Neutral here expands your coverage (" + exp.distinctSims + " completed so far).",
+          reason: nextSim.task + ". You have tried " + exp.distinctSims + " different simulators.",
           href: "/sim/" + nextSim.id,
           cta: "Open " + nextSim.nm
         };
       }
       return {
-        kicker: "Adaptive Planner - Debrief Ready",
-        title: "Review Your Quiet Wrapped & Checkout Scorecard",
-        reason: "All storefronts explored. Inspect your 5-axis frustration breakdown and annual quiet cost estimate.",
+        title: "Review your checkout history",
+        reason: "Compare the choices and costs recorded during your visits.",
         href: "/wrapped",
         cta: "View Wrapped"
       };
@@ -1609,9 +1632,8 @@
   }, { passive: true });
   function renderPlannerCard() {
     var rec = QuietPlanner.recommendNext();
-    return "<div class='planner-card' role='region' aria-label='Adaptive next step'>"
+    return "<div class='planner-card' role='region' aria-label='Suggested next step'>"
       + "<div class='planner-card-meta'>"
-      + "<div class='planner-kicker'>" + esc(rec.kicker) + "</div>"
       + "<strong style='font-size:16px;color:var(--head);display:block;margin-bottom:4px'>" + esc(rec.title) + "</strong>"
       + "<p class='muted' style='font-size:13.5px;margin:0;max-width:62ch'>" + esc(rec.reason) + "</p>"
       + "</div>"
@@ -1658,6 +1680,9 @@
   function home() {
     var acc = getStoredAccount();
     var signed = !!(acc && acc.email);
+    var guided = lsGet("pp_onboarding_state", null);
+    var guidedLabel = guided && guided.step === 2 ? "Resume guided tasks" :
+      guided && guided.step === 3 ? "Review your results" : "Try three checkouts";
     var googleLogo = "<svg width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><path fill='#4285F4' d='M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z'/><path fill='#34A853' d='M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z'/><path fill='#FBBC05' d='M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z'/><path fill='#EA4335' d='M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z'/></svg>";
     var avatarEl = acc.photoURL
       ? "<img src='" + esc(acc.photoURL) + "' alt='Account photo' referrerpolicy='no-referrer'>"
@@ -1676,52 +1701,43 @@
         + "<button class='btn-ghost' id='homeSignOutBtn' type='button' style='padding:9px 14px;font-size:13px'>Sign out</button>"
         + "</div></div>"
       : "<div class='bento-auth'>"
-        + "<div><div class='kicker' style='margin-bottom:8px'>Optional account</div>"
+        + "<div>"
         + "<h3 style='font-size:20px;margin:0 0 6px'>Save your badges</h3>"
         + "<p class='muted' style='font-size:13.5px;margin:0'>Sign in with Google to keep your unlocked method badges and preferences, or continue locally without an account.</p></div>"
         + "<div>"
         + "<button class='btn-google' id='homeGoogleBtn' type='button'>" + googleLogo + "<span>Continue with Google</span></button>"
         + "<div id='homeAuthMsg' class='muted' style='font-size:13px;margin-top:8px;text-align:center'>"
-        + (hasFb() ? "Uses popup with automatic redirect fallback." : "Static preview mode: use <a href='/login'>email sign in</a>.")
+        + (hasFb() ? "Sign-in opens in a separate window." : "<a href='/login'>Other sign-in options</a>")
         + "</div></div></div>";
     var html =
       "<div class='home'>"
       + "<div class='bento-hero'>"
       + "<div class='bento-main'>"
       + "<div>"
-      + "<p class='kicker'>The Quiet Layer</p>"
-      + "<h1 class='thesis'>Ads that stopped being loud did not stop working. They just stopped being visible.</h1>"
-      + "<p class='lead'>A working catalogue of 143 behavioural methods, live checkout simulators that measure what you notice, and a study of 30 people.</p>"
+      + "<h1 class='thesis'>What changed your mind at checkout?</h1>"
+      + "<p class='lead'>Try three simulated checkouts. See which fees, defaults and offers you noticed, then compare your choices with the design behind them.</p>"
       + "</div>"
       + "<div class='onboard-cta'>"
-      + "<a class='btn-primary' href='/onboarding'>Start 3-task calibration</a>"
-      + "<a class='btn-ghost' href='/lab'>Open /lab</a>"
-      + "<a class='btn-ghost' href='/catalog'>Explore 143 methods</a>"
+      + "<a class='btn-primary' href='/onboarding'>" + guidedLabel + "</a>"
+      + "<a class='btn-ghost' href='/lab'>Choose a simulator</a>"
       + "</div>"
+      + "<p class='home-note'>No purchases. No account required.</p>"
+      + "</div>"
+      + "<div class='home-example' aria-label='Example checkout' role='group'>"
+      + "<h2>Order summary</h2>"
+      + "<div><span>Ticket</span><span>₹500</span></div>"
+      + "<div><span>Booking fee</span><span>₹40</span></div>"
+      + "<label><input type='checkbox' checked id='exampleCover'> Ticket protection <span>₹60</span></label>"
+      + "<div class='example-total'><span>Total</span><output for='exampleCover' id='exampleTotal'>₹600</output></div>"
+      + "<p id='exampleHint'>Try removing the preselected extra.</p></div>"
+      + "</div>"
+      + (visitorRuns().length ? renderPlannerCard() : "")
+      + "<div class='onboard-steps' aria-label='Explore the project'>"
+      + "<a class='step-card' href='/catalog'><span class='step-title'>Catalogue</span><span class='step-desc'>Look up a strategy and see how to recognise it.</span></a>"
+      + "<a class='step-card' href='/companies'><span class='step-title'>Companies</span><span class='step-desc'>Check the evidence behind each company audit.</span></a>"
+      + "<a class='step-card' href='/research'><span class='step-title'>Research</span><span class='step-desc'>See the study design and current collection status.</span></a>"
       + "</div>"
       + authCard
-      + "</div>"
-      + renderPlannerCard()
-      + "<div class='onboard-steps' aria-label='How it works'>"
-      + "<a class='step-card' href='/onboarding' data-step='1'>"
-      + "<span class='step-num mono'>01</span>"
-      + "<div class='step-title'>10s calibration &amp; 3 blinded tasks</div>"
-      + "<p class='step-desc'>Consent in plain English, rate your confidence, and walk 3 randomised checkouts across distinct layers.</p>"
-      + "<span class='step-link mono'>Start /onboarding</span>"
-      + "</a>"
-      + "<a class='step-card' href='/badges' data-step='2'>"
-      + "<span class='step-num mono'>02</span>"
-      + "<div class='step-title'>See what your behaviour revealed</div>"
-      + "<p class='step-desc'>Review the exact traps you caught, missed, or paid for during the flow.</p>"
-      + "<span class='step-link mono'>Open /badges</span>"
-      + "</a>"
-      + "<a class='step-card' href='/catalog' data-step='3'>"
-      + "<span class='step-num mono'>03</span>"
-      + "<div class='step-title'>Explore 143 documented methods</div>"
-      + "<p class='step-desc'>Read the legal status, court findings, and 75 company audits behind each tactic.</p>"
-      + "<span class='step-link mono'>Open /catalog</span>"
-      + "</a>"
-      + "</div>"
       + "<div id='factRow' style='visibility:hidden'><div class='figrow onboard-facts'>"
       + "<a class='fig' href='/catalog'><span class='n'>0</span><span>methods in the catalogue</span></a>"
       + "<a class='fig' href='/companies'><span class='n'>0</span><span>company audits</span></a>"
@@ -1733,6 +1749,12 @@
   }
 
   function wireHome() {
+    var cover = document.getElementById("exampleCover");
+    if (cover) cover.addEventListener("change", function () {
+      document.getElementById("exampleTotal").textContent = cover.checked ? "₹600" : "₹540";
+      document.getElementById("exampleHint").textContent = cover.checked ?
+        "Try removing the preselected extra." : "You removed ₹60 by changing one default.";
+    });
     var gBtn = document.getElementById("homeGoogleBtn");
     var msg = document.getElementById("homeAuthMsg");
     if (gBtn) {
@@ -1740,9 +1762,8 @@
         gBtn.disabled = true;
         if (msg) msg.textContent = "Opening Google sign-in...";
         signInWithGoogle().then(function () {
-          try { localStorage.setItem("pp_onboarding_done", "1"); } catch (e) {}
           flushSyncQueue();
-  route();
+          route();
         }).catch(function (err) {
           gBtn.disabled = false;
           if (msg) msg.textContent = (err && err.message) ? err.message : "Google sign-in unavailable. Try /login.";
@@ -1781,20 +1802,25 @@
   }
 
   /* ---- /onboarding. Randomised 3-task calibration & debrief ---- */
+  // Independent demos in the Lab do not save a scored checkout record.
+  var guidedPools = [
+    { layer: "Pricing & Booking", ids: ["flight", "hotel", "ticket", "car"] },
+    { layer: "Subscriptions", ids: ["subscription", "streaming", "meal", "fitness"] },
+    { layer: "Interface & Retail", ids: ["handset", "food", "fashion", "grocery"] }
+  ];
   function getOnboardingState() {
-    try {
-      var raw = localStorage.getItem("pp_onboarding_state");
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.tasks) && parsed.tasks.length === 3) return parsed;
-      }
-    } catch (e) {}
-    var pools = [
-      { layer: "Pricing & Booking", ids: ["flight", "hotel", "ticket", "car"] },
-      { layer: "Structure & Consent", ids: ["subscription", "streaming", "consent_maze", "ai_assistant"] },
-      { layer: "Interface & Retail", ids: ["handset", "food", "fashion", "seat_creep"] }
-    ];
-    var picked = pools.map(function (p) {
+    var parsed = lsGet("pp_onboarding_state", null);
+    if (parsed && Array.isArray(parsed.tasks) && parsed.tasks.length === 3 &&
+        [1, 2, 3].indexOf(parsed.step) >= 0 && [0, 1, 2].indexOf(parsed.taskIdx) >= 0 &&
+        (parsed.step === 1 || onboardingStartReady(parsed)) &&
+        parsed.tasks.every(function (t) {
+          return t && (t.arm === "tactics" || t.arm === "control") &&
+            guidedPools.some(function (pool) { return pool.ids.indexOf(t.id) >= 0; });
+        })) return parsed;
+    return newOnboardingState();
+  }
+  function newOnboardingState(previous) {
+    var picked = guidedPools.map(function (p) {
       var id = p.ids[Math.floor(Math.random() * p.ids.length)];
       var meta = SIM_META[id] || { id: id, nm: id, task: "Complete the checkout flow" };
       return { id: id, nm: meta.nm, task: meta.task, layerLabel: p.layer, arm: "tactics" };
@@ -1803,16 +1829,29 @@
       var j = Math.floor(Math.random() * (i + 1));
       var tmp = picked[i]; picked[i] = picked[j]; picked[j] = tmp;
     }
-    var ctrlIdx = Math.floor(Math.random() * 3);
-    picked.forEach(function (t, idx) {
-      t.arm = (idx === ctrlIdx) ? "control" : (Math.random() < 0.5 ? "tactics" : "control");
-    });
-    var fresh = { step: 1, consent: false, confidence: "", habit: "", tasks: picked, taskIdx: 0, startRuns: store("pp_sessions_v1").length };
-    try { localStorage.setItem("pp_onboarding_state", JSON.stringify(fresh)); } catch (e) {}
+    // Visitor practice always includes both versions. Study allocations live elsewhere.
+    var control = Math.floor(Math.random() * 3);
+    picked[control].arm = "control";
+    if (Math.random() < 0.5) picked[(control + 1) % 3].arm = "control";
+    var fresh = { step: 1, consent: !!(previous && previous.consent),
+      confidence: previous ? previous.confidence : "", habit: previous ? previous.habit : "",
+      tasks: picked, taskIdx: 0 };
+    saveOnboardingState(fresh);
     return fresh;
   }
   function saveOnboardingState(st) {
-    try { localStorage.setItem("pp_onboarding_state", JSON.stringify(st)); } catch (e) {}
+    var ok = lsSet("pp_onboarding_state", st);
+    if (!ok) qlToast("Could not save progress. Check available browser storage.", "hot");
+    return ok;
+  }
+
+  function guidedRecord(task, records) {
+    if (!task.savedPid || !task.savedStart) return null;
+    return records.find(function (rec) {
+      return rec && rec.run == null && !(rec.meta && rec.meta.isTestRun) &&
+        rec.scenario === task.id && rec.condition === task.arm &&
+        rec.pid === task.savedPid && rec.startedAt === task.savedStart;
+    }) || null;
   }
 
   function onboardingStartReady(st) {
@@ -1830,35 +1869,33 @@
     var st = getOnboardingState();
     var step = st.step || 1;
     var startReady = onboardingStartReady(st);
-    var stepper =
-      "<div class='ob-stepper'>"
-      + "<div class='ob-step-pill" + (step === 1 ? " active" : (step > 1 ? " done" : "")) + "'><span class='mono'>01</span> Consent &amp; Calibration</div>"
-      + "<div class='ob-step-pill" + (step === 2 ? " active" : (step > 2 ? " done" : "")) + "'><span class='mono'>02</span> 3 Blinded Storefronts</div>"
-      + "<div class='ob-step-pill" + (step === 3 ? " active" : "") + "'><span class='mono'>03</span> Vulnerability Debrief</div>"
-      + "</div>";
+    var stepper = "<div class='ob-stepper' aria-label='Progress'>" +
+      ["Before you start", "Three checkouts", "Your results"].map(function (label, i) {
+        return "<div class='ob-step-pill" + (step === i + 1 ? " active' aria-current='step" : "") +
+          "'>Step " + (i + 1) + " of 3 &middot; " + label + "</div>";
+      }).join("") + "</div>";
 
     var body = "";
     if (step === 1) {
       body =
         "<div class='ob-card'>"
-        + "<div class='kicker' style='margin-bottom:8px'>Plain-English Consent</div>"
-        + "<h3 style='margin:0 0 10px'>What happens in this 3-task check</h3>"
-        + "<p style='font-size:14.5px;margin:0 0 12px'>You will walk through three short, realistic checkout storefronts drawn from different persuasion layers. Some are Persuasive and some are Neutral control arms, blinded so your attention stays natural.</p>"
-        + "<p class='muted' style='font-size:13.5px;margin:0 0 14px'>Runs are saved on this device by default. Account sync is a separate, optional choice. It sends only a small run summary; participant-study records remain separate.</p>"
+        + "<h2 style='font-size:18px;margin:0 0 8px'>What gets saved?</h2>"
+        + "<p style='font-size:15px;margin:0 0 10px'>Each simulation records choices, interaction timing and your answers. Nothing is purchased. You can leave at any time or skip a task without a score.</p>"
+        + "<p class='muted' style='font-size:14px;margin:0 0 14px'>Practice runs stay in this browser by default. You can separately opt in to syncing summaries in Account. Practice is separate from the participant study.</p>"
         + "<label style='display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--head);font-weight:500'>"
         + "<input type='checkbox' id='obConsentChk'" + (st.consent ? " checked" : "") + " style='width:18px;height:18px;accent-color:var(--accent)'>"
-        + "<span>I understand and want to run the 3-task calibration</span>"
+        + "<span>I agree to save my practice runs in this browser.</span>"
         + "</label>"
         + "</div>"
         + "<div class='ob-card'>"
-        + "<div class='kicker' style='margin-bottom:8px'>10-Second 2-Click Calibration</div>"
-        + "<p style='font-size:14px;font-weight:600;color:var(--head);margin:0 0 4px'>1. How confident are you at spotting checkout persuasion?</p>"
+
+        + "<p style='font-size:14px;font-weight:600;color:var(--head);margin:0 0 4px'>How confident are you at spotting sales tactics?</p>"
         + "<div class='ob-choices' id='obConfChoices'>"
         + "<button type='button' class='ob-choice" + (st.confidence === "low" ? " on" : "") + "' data-ob-conf='low'><strong>Low</strong><span>I usually click through quickly</span></button>"
         + "<button type='button' class='ob-choice" + (st.confidence === "moderate" ? " on" : "") + "' data-ob-conf='moderate'><strong>Moderate</strong><span>I catch obvious add-ons</span></button>"
-        + "<button type='button' class='ob-choice" + (st.confidence === "high" ? " on" : "") + "' data-ob-conf='high'><strong>High</strong><span>I rarely fall for dark patterns</span></button>"
+        + "<button type='button' class='ob-choice" + (st.confidence === "high" ? " on" : "") + "' data-ob-conf='high'><strong>High</strong><span>I usually notice small changes</span></button>"
         + "</div>"
-        + "<p style='font-size:14px;font-weight:600;color:var(--head);margin:0 0 4px'>2. Which checkout flow do you use most often?</p>"
+        + "<p style='font-size:14px;font-weight:600;color:var(--head);margin:0 0 4px'>Which checkout do you use most often?</p>"
         + "<div class='ob-choices' id='obHabitChoices'>"
         + "<button type='button' class='ob-choice" + (st.habit === "travel" ? " on" : "") + "' data-ob-habit='travel'><strong>Travel &amp; Tickets</strong><span>Flights, hotels, event seats</span></button>"
         + "<button type='button' class='ob-choice" + (st.habit === "subs" ? " on" : "") + "' data-ob-habit='subs'><strong>Subscriptions</strong><span>Trials, renewals, cancellations</span></button>"
@@ -1866,8 +1903,8 @@
         + "</div>"
         + "<div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap'>"
         + "<div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap'>"
-        + "<button type='button' class='btn-primary' id='obStartBtn'" + (startReady ? "" : " disabled") + ">Begin 3-task sequence</button>"
-        + "<button type='button' class='btn-ghost' id='obReshuffleBtn'>Randomise tasks</button>"
+        + "<button type='button' class='btn-primary' id='obStartBtn' aria-describedby='obStartHint'" + (startReady ? "" : " disabled") + ">Start first task</button>"
+        + "<button type='button' class='btn-ghost' id='obReshuffleBtn'>Shuffle tasks</button>"
         + "</div>"
         + "<span id='obStartHint' class='muted' aria-live='polite' style='font-size:12.5px'>" + onboardingStartHint(st) + "</span>"
         + "</div></div>";
@@ -1880,38 +1917,32 @@
         + "<div><div class='ob-goalbar-title'>Task " + (idx + 1) + " of 3: " + esc(curTask.nm) + " (" + esc(curTask.layerLabel) + ")</div>"
         + "<div style='font-size:13.5px;color:var(--ink);margin-top:2px'>Goal: " + esc(curTask.task) + "</div></div>"
         + "<div class='ob-goalbar-meta'>"
-        + "<span class='cmd-kbd'>Condition: Blinded</span>"
-        + "<span id='obTimer'>00:00</span>"
-        + "<button type='button' class='btn-primary' id='obNextTaskBtn' style='padding:8px 14px;font-size:13px'>" + (idx < 2 ? "Next task" : "Finish &amp; view debrief") + "</button>"
+        + "<span id='obTimer' aria-label='Time on this task'>00:00</span>"
+        + "<button type='button' class='btn-primary' id='obNextTaskBtn' aria-describedby='obSaveStatus' disabled>" + (idx < 2 ? "Next task" : "See results") + "</button>"
         + "</div></div>"
         + "<div class='sim-frame-wrap'>"
         + "<iframe class='simframe' id='obSimFrame' src='/simulator/" + esc(curTask.id) + ".html?c=" + esc(curTask.arm) + tParam + "' title='" + esc(curTask.nm) + "'></iframe>"
         + "</div>"
-        + "<div style='display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:10px'>"
-        + "<span class='muted' style='font-size:13px'>Complete the checkout inside the frame, then click " + (idx < 2 ? "Next task" : "Finish &amp; view debrief") + ".</span>"
-        + "<button type='button' class='btn-ghost' id='obResetBtn' style='padding:7px 12px;font-size:12.5px'>Restart calibration</button>"
+        + "<div class='ob-result'>"
+        + "<p class='ob-status' id='obSaveStatus' role='status'>Finish the checkout and answer the final questions to continue.</p>"
+        + "<button type='button' class='btn-ghost' id='obSkipBtn'>Skip this task</button>"
+        + "<a href='/lab'>Leave for Lab</a>"
         + "</div>";
     } else {
-      var runs = store("pp_sessions_v1").slice(st.startRuns || 0);
-      var exp = visitorExposure();
+      var records = visitorRuns();
+      var results = st.tasks.map(function (task) { return guidedRecord(task, records); });
+      var runs = results.filter(Boolean);
+      var exp = visitorExposure(runs);
       var confMap = { low: "Low confidence", moderate: "Moderate confidence", high: "High confidence" };
       var confTxt = confMap[st.confidence] || "Uncalibrated";
-      var realityTxt = exp.traps > 0
-        ? ("Missed " + exp.misses + " of " + exp.traps + " traps (" + exp.exposurePct + "% exposure), extra spend " + money(exp.overspend))
-        : ("Completed " + runs.length + " onboarding " + (runs.length === 1 ? "run" : "runs") + " (run a Persuasive arm in /lab to score traps)");
-      var gapNote = "";
-      if (st.confidence === "high" && exp.exposurePct != null && exp.exposurePct > 25) {
-        gapNote = "You rated your detection confidence High, yet " + exp.exposurePct + "% of persuasive traps slipped past. That gap is the Quiet Layer effect.";
-      } else if (st.confidence === "low" && exp.exposurePct != null && exp.exposurePct <= 25) {
-        gapNote = "You rated your confidence Low, yet you caught " + (100 - exp.exposurePct) + "% of traps.";
-      } else {
-        gapNote = "Comparing your baseline estimate against live checkout telemetry shows where interface framing changes choices.";
-      }
+      var realityTxt = exp.traps > 0 ?
+        "You spotted " + exp.hits + " of " + exp.traps + " scored tactics. Only persuasive versions contribute to this count." :
+        "There were no scored tactics in the saved tasks. A detection rate is unavailable.";
       var armList = st.tasks.map(function (t, i) {
-        return "<div class='ledger .row' style='display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--rule);font-size:13.5px'>"
-          + "<span><strong>Task " + (i + 1) + ":</strong> " + esc(t.nm) + " (" + esc(t.layerLabel) + ")</span>"
-          + "<span class='mono' style='color:" + (t.arm === "tactics" ? "var(--hot)" : "var(--cool)") + "'>" + (t.arm === "tactics" ? "Persuasive arm" : "Neutral control") + "</span>"
-          + "</div>";
+        var status = t.skipped ? "Skipped" : !results[i] ? "No saved run" :
+          t.arm === "control" ? "Neutral version" : "Persuasive version";
+        return "<div class='ob-result'><strong>" + (i + 1) + ". " + esc(t.nm) +
+          "</strong><small>" + status + "</small></div>";
       }).join("");
       var acc = getStoredAccount();
       var authPrompt = (acc && acc.email)
@@ -1919,16 +1950,9 @@
         : "<button type='button' class='btn-google' id='obGoogleBtn' style='max-width:300px'>Continue with Google to save profile</button>";
       body =
         "<div class='ob-card'>"
-        + "<div class='kicker' style='margin-bottom:8px'>Personal Vulnerability Profile</div>"
-        + "<h3 style='margin:0 0 10px'>Confidence vs. Reality Debrief</h3>"
-        + "<div class='figrow' style='margin:14px 0'>"
-        + "<div class='fig'><span class='n' style='font-size:20px'>" + esc(confTxt) + "</span><span>Self-rated baseline</span></div>"
-        + "<div class='fig hole'><span class='n' style='font-size:20px'>" + (exp.exposurePct != null ? (exp.exposurePct + "%") : "Recorded") + "</span><span>Measured exposure</span></div>"
-        + "<div class='fig'><span class='n' style='font-size:20px'>" + money(exp.overspend) + "</span><span>Extra spend</span></div>"
-        + "<div class='fig'><span class='n' style='font-size:20px'>" + runs.length + " / 3</span><span>Runs logged</span></div>"
-        + "</div>"
-        + "<p style='font-size:14.5px;margin:0 0 12px'>" + esc(gapNote) + "</p>"
-        + "<p class='muted' style='font-size:13px;margin:0 0 14px'>" + esc(realityTxt) + "</p>"
+        + "<h2 style='font-size:18px;margin:0 0 10px'>" + runs.length + " of 3 tasks saved</h2>"
+        + "<p style='font-size:15px;margin:0 0 12px'>" + esc(realityTxt) + "</p>"
+        + "<p class='muted' style='font-size:14px;margin:0 0 16px'>Your starting estimate was " + esc(confTxt.toLowerCase()) + ". This summary covers only this practice set.</p>"
         + "<div style='margin:14px 0'>" + armList + "</div>"
         + "<div style='margin:18px 0 14px'>" + authPrompt + "</div>"
         + "<div style='display:flex;gap:12px;flex-wrap:wrap'>"
@@ -1940,13 +1964,13 @@
 
     var html =
       "<div class='ob-wrap'>"
-      + "<div class='kicker'>Guided Onboarding &middot; Step " + step + " of 3 &middot; ~2 min total</div>"
-      + "<h1>Randomised 3-Task Calibration</h1>"
-      + "<p class='lead'>Measure how much persuasion you notice before seeing the catalogue.</p>"
+      + (step === 2 ? "<h1 class='ob-task-heading'>Guided practice</h1>" :
+        "<h1>" + (step === 1 ? "Try three checkouts" : "What you noticed") + "</h1>")
+      + (step === 1 ? "<p class='lead'>Try three simulated shops, then see which tactics you spotted. Each task takes a few minutes.</p>" : "")
       + stepper
       + body
       + "</div>";
-    return shell({ active: "/", center: true, html: html });
+    return shell({ active: "/onboarding", center: true, html: html });
   }
 
   function wireOnboarding() {
@@ -1954,7 +1978,17 @@
     var chk = document.getElementById("obConsentChk");
     var startBtn = document.getElementById("obStartBtn");
     var startHint = document.getElementById("obStartHint");
+    ["obConfChoices", "obHabitChoices"].forEach(function (id) {
+      var group = document.getElementById(id);
+      if (!group) return;
+      group.previousElementSibling.id = id + "Label";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-labelledby", id + "Label");
+    });
     function updateStartAvailability() {
+      document.querySelectorAll(".ob-choice").forEach(function (choice) {
+        choice.setAttribute("aria-pressed", String(choice.classList.contains("on")));
+      });
       var ready = onboardingStartReady(st);
       if (startBtn) startBtn.disabled = !ready;
       if (startHint) startHint.textContent = onboardingStartHint(st);
@@ -1985,38 +2019,80 @@
       if (!st.confidence || !st.habit) { qlToast("Pick both calibration options (2 clicks)", "hot"); return; }
       st.step = 2;
       st.taskIdx = 0;
-      saveOnboardingState(st);
+      if (!saveOnboardingState(st)) { st.step = 1; return; }
       render("/onboarding");
     });
     updateStartAvailability();
     var reshuffleBtn = document.getElementById("obReshuffleBtn");
     if (reshuffleBtn) reshuffleBtn.addEventListener("click", function () {
-      try { localStorage.removeItem("pp_onboarding_state"); } catch (e) {}
-      qlToast("Randomised 3 new storefronts across layers", "cool");
+      newOnboardingState(st);
       render("/onboarding");
+      document.getElementById("obReshuffleBtn").focus();
+      qlToast("Tasks shuffled. Your answers are unchanged.", "cool");
     });
-    var timerEl = document.getElementById("obTimer");
-    if (timerEl) {
-      var secs = 0;
-      var iv = setInterval(function () {
-        if (!document.getElementById("obTimer")) { clearInterval(iv); return; }
-        secs++;
-        var mm = String(Math.floor(secs / 60)).padStart(2, "0");
-        var ss = String(secs % 60).padStart(2, "0");
-        timerEl.textContent = mm + ":" + ss;
+    var frame = document.getElementById("obSimFrame");
+    if (frame) {
+      var task = st.tasks[st.taskIdx];
+      var next = document.getElementById("obNextTaskBtn");
+      var skip = document.getElementById("obSkipBtn");
+      var status = document.getElementById("obSaveStatus");
+      var timer = document.getElementById("obTimer");
+      var seconds = 0;
+      var timerId = setInterval(function () {
+        if (document.hidden || !next.disabled) return;
+        seconds++;
+        timer.textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
       }, 1000);
-    }
-    var nextBtn = document.getElementById("obNextTaskBtn");
-    if (nextBtn) nextBtn.addEventListener("click", function () {
-      if (st.taskIdx < 2) {
-        st.taskIdx++;
-      } else {
-        st.step = 3;
-        try { localStorage.setItem("pp_onboarding_done", "1"); } catch (e) {}
+      function refreshTask() {
+        var records = visitorRuns();
+        // A storage event may come from another tab. Match only this frame's run.
+        var sim = frame.contentWindow && frame.contentWindow.__HL;
+        var state = sim && sim.state();
+        if (!task.savedPid && state && state.pid && state.startedAt) {
+          var candidate = Object.assign({}, task, { savedPid: state.pid, savedStart: state.startedAt });
+          if (guidedRecord(candidate, records)) {
+            task.savedPid = state.pid;
+            task.savedStart = state.startedAt;
+            saveOnboardingState(st);
+          }
+        }
+        var saved = !!guidedRecord(task, records);
+        next.disabled = !saved;
+        skip.hidden = saved;
+        status.classList.toggle("saved", saved);
+        status.textContent = saved ? "Task saved. You can continue." :
+          "Finish the checkout and answer the final questions to continue.";
       }
-      saveOnboardingState(st);
-      render("/onboarding");
-    });
+      function recordChanged(event) {
+        if (event.key === "pp_sessions_v1" || event.key === null) refreshTask();
+      }
+      window.addEventListener("storage", recordChanged);
+      _cleanupFns.push(function () {
+        clearInterval(timerId);
+        window.removeEventListener("storage", recordChanged);
+      });
+      refreshTask();
+      function advance(skipped) {
+        refreshTask();
+        if ((skipped && !next.disabled) || (!skipped && next.disabled)) return;
+        if (skipped) task.skipped = true;
+        if (st.taskIdx < 2) st.taskIdx++;
+        else st.step = 3;
+        if (!saveOnboardingState(st)) {
+          if (st.step === 3) st.step = 2;
+          else st.taskIdx--;
+          delete task.skipped;
+          return;
+        }
+        if (st.step === 3) {
+          try { localStorage.setItem("pp_onboarding_done", "1"); } catch (e) {}
+        }
+        render("/onboarding");
+        document.getElementById("main-content").focus({ preventScroll: true });
+      }
+      next.addEventListener("click", function () { advance(false); });
+      skip.addEventListener("click", function () { advance(true); });
+    }
     var resetBtn = document.getElementById("obResetBtn");
     if (resetBtn) resetBtn.addEventListener("click", function () {
       try { localStorage.removeItem("pp_onboarding_state"); localStorage.removeItem("pp_onboarding_done"); } catch (e) {}
@@ -2082,15 +2158,34 @@
       { id: "tutoring", nm: "Tutoring platform", task: "Finish the free session", live: true, dur: "3 min", sq: "paper" },
       { id: "ticket", nm: "Ticket booking", task: "Read the queue fee", live: true, dur: "3 min", sq: "paper" },
       { id: "ai_assistant", nm: "AI assistant", task: "Choose a plan without upsell", live: true, dur: "3 min", sq: "cool" },
-      { id: "seat_creep", nm: "Seat creep", task: "Book seats without hidden fees", live: true, dur: "3 min", sq: "cool" },
+      { id: "seat_creep", nm: "Seat creep", task: "Check seat charges and cancel a workspace plan", live: true, dur: "3 min", sq: "cool" },
       { id: "streak_freeze", nm: "Streak freeze", task: "Skip the streak protection upsell", live: true, dur: "3 min", sq: "cool" },
       { id: "consent_maze", nm: "Consent maze", task: "Reject non-essential tracking", live: true, dur: "3 min", sq: "cool" }
     ]}
   ];
 
 
+  // These demos own their mode controls. They never produce a scored run.
+  var DEMO_IDS = ["ai_assistant", "seat_creep", "streak_freeze", "consent_maze"];
+  function scoredTotal() {
+    return SIMS.reduce(function (sum, group) {
+      return sum + group.items.filter(function (s) { return DEMO_IDS.indexOf(s.id) < 0; }).length;
+    }, 0);
+  }
+  function demoPanel(meta, standalone) {
+    var tag = standalone ? "h1" : "h2";
+    var src = "/simulator/" + meta.id + ".html?theme=" + encodeURIComponent(currentTheme());
+    return "<" + tag + ">" + esc(meta.nm) + "</" + tag + ">" +
+      "<p class='lead'>" + esc(meta.task) + ".</p>" +
+      "<p>Use the controls inside this demo to compare versions. It does not count towards scored checkouts.</p>" +
+      "<div class='sim-frame-wrap'><button type='button' class='sim-fs-btn' " +
+      (standalone ? "data-sim-fs" : "data-lab-fs") + "='1' aria-label='Fullscreen' title='Fullscreen'>&#x26F6;</button>" +
+      "<iframe class='simframe' src='" + src + "' title='" + esc(meta.nm) + " demo'></iframe></div>" +
+      "<div class='simctas'><a class='btn ghost' href='" + src + "' target='_blank' rel='noopener'>Open in new tab</a></div>";
+  }
+
   function simLastRunNote(id) {
-    var runs = store("pp_sessions_v1").filter(function (r) { return r && r.scenario === id; });
+    var runs = visitorRuns().filter(function (r) { return r.scenario === id; });
     if (!runs.length) return "";
     var last = runs[runs.length - 1];
     var parts = ["Last run (" + esc(last.condition || "tactics") + " arm): paid " + money(last.total)];
@@ -2116,28 +2211,53 @@
     return cats.join(" ");
   }
 
-  function lab() {
-    var doneSet = {};
-    store("pp_sessions_v1").forEach(function (r) { if (r.scenario) doneSet[r.scenario] = true; });
-    var exp = visitorExposure();
-    var totalSims = SIMS.reduce(function (n, g) { return n + g.items.length; }, 0);
-    var expCell = exp.exposurePct != null ? (exp.exposurePct + "%") : (exp.runs.length ? "Control" : "0%");
+  function labProgressHtml(exp, totalSims) {
+    var expCell = exp.exposurePct != null ? (exp.exposurePct + "%") : "Unscored";
     var expLabel = exp.traps > 0
       ? ("personal exposure (" + exp.misses + " of " + exp.traps + " traps missed)")
-      : (exp.runs.length ? "control baseline recorded" : "personal exposure score");
-    var exposureStrip =
-      "<div class='figrow' style='margin:20px 0 28px'>"
-      + "<div class='fig'><span class='n'>" + exp.distinctSims + " / " + totalSims + "</span><span>storefronts completed</span></div>"
+      : "no scored tactics yet";
+    return "<div class='figrow' style='margin:20px 0 28px'>"
+      + "<div class='fig'><span class='n'>" + exp.distinctSims + " / " + totalSims + "</span><span>scored simulators completed</span></div>"
       + "<div class='fig'><span class='n'>" + exp.runs.length + "</span><span>visitor runs recorded</span></div>"
-      + "<div class='fig hole'><span class='n'>" + expCell + "</span><span>" + esc(expLabel) + "</span></div>"
+      + "<div class='fig'><span class='n'>" + expCell + "</span><span>" + esc(expLabel) + "</span></div>"
       + "<div class='fig'><span class='n'>" + money(exp.overspend) + "</span><span>extra spent above optimal</span></div>"
       + "</div>";
+  }
+
+  function watchLabProgress() {
+    function update(event) {
+      if (event.key !== null && event.key !== "pp_sessions_v1") return;
+      var exp = visitorExposure();
+      var total = scoredTotal();
+      var strip = document.querySelector(".lab-exposure");
+      if (strip) strip.innerHTML = labProgressHtml(exp, total);
+      var count = document.getElementById("labDoneCount");
+      if (count) count.textContent = exp.distinctSims + " / " + total + " completed";
+      document.querySelectorAll("#labList .row[data-sim]").forEach(function (row) {
+        var done = !!exp.lastByScenario[row.dataset.sim];
+        row.classList.toggle("is-done", done);
+        var meta = row.querySelector(".row-meta");
+        var badge = meta && meta.querySelector(".done-pill");
+        if (done && meta && !badge) meta.insertAdjacentHTML("afterbegin", DONE_BADGE_HTML);
+        if (!done && badge) badge.remove();
+      });
+    }
+    window.addEventListener("storage", update);
+    _cleanupFns.push(function () { window.removeEventListener("storage", update); });
+  }
+
+  function lab() {
+    var doneSet = {};
+    visitorRuns().forEach(function (r) { if (r.scenario) doneSet[r.scenario] = true; });
+    var exp = visitorExposure();
+    var totalSims = SIMS.reduce(function (n, g) { return n + g.items.length; }, 0);
+    var exposureStrip = labProgressHtml(exp, scoredTotal());
     var rows = "";
     SIMS.forEach(function (g) {
       rows += "<div class='ghead' data-group='" + esc(g.group) + "'><span class='sq " + (g.group === "Study" ? "cool" : "paper") + "'></span>" + g.group + "</div>";
       g.items.forEach(function (s) {
         var isDone = !!doneSet[s.id];
-        var rightMeta = s.live
+        var rightMeta = DEMO_IDS.indexOf(s.id) >= 0 ? "<span class='dur'>Demo</span>" : s.live
           ? (isDone ? DONE_BADGE_HTML + "<span class='dur'>" + s.dur + "</span>" : "<span class='dur'>" + s.dur + "</span>")
           : "<span class='add'>adding</span>";
         var inner = "<span class='sq " + s.sq + "'></span>"
@@ -2147,7 +2267,7 @@
       });
     });
     var labCats =
-      "<div class='lab-progress-bar'><span class='mono' id='labDoneCount'>" + exp.distinctSims + " / " + totalSims + " completed</span></div>"
+      "<div class='lab-progress-bar'><span class='mono' id='labDoneCount'>" + exp.distinctSims + " / " + scoredTotal() + " completed</span></div>"
       + "<div class='lab-cats' id='labCatChips' role='group' aria-label='Filter by category'>"
       + "<button type='button' class='chip on' data-lab-cat='all'>All</button>"
       + "<button type='button' class='chip' data-lab-cat='pricing'>Pricing</button>"
@@ -2157,12 +2277,12 @@
       + "</div>";
     var html =
       "<div class='kicker'>The lab</div><h1>The storefronts</h1>"
-      + "<p class='lead'>Choose a storefront to open its simulator beside this list. On desktop, the list and simulation scroll independently; switching storefronts keeps unfinished runs open.</p>"
+      + "<p class='lead'>Choose a storefront to open its simulator. Switching storefronts keeps unfinished runs open.</p>"
       + "<div style='display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px'>"
       + "<a class='btn' href='/spot'>Spot the Tactic Challenge</a>"
       + "<a class='btn ghost' href='/quiz'>5-Question Literacy Quiz</a>"
       + "</div>"
-      + exposureStrip
+      + "<div class='lab-page'><div class='lab-exposure'>" + exposureStrip + "</div>"
       + "<div class='lab'><div class='grid'>"
       + "<div class='lab-list-column'>"
       + "<button type='button' class='lab-collapse-btn' id='labCollapseBtn' aria-controls='labList' aria-expanded='true' aria-label='Hide storefront list' title='Hide storefront list'>"
@@ -2172,7 +2292,7 @@
       + "<div class='labSearch'><input id='labSearch' type='search' placeholder='Filter " + totalSims + " storefronts...' aria-label='Filter storefronts'></div>"
       + labCats + rows + "</div>"
       + "</div>"
-      + "<div id='labDetail'></div></div></div>";
+      + "<div id='labDetail'></div></div></div></div>";
     return shell({ active: "/lab", html: html });
   }
 
@@ -2198,6 +2318,7 @@
      link all land on the sim you had open. */
   function simPanelInner(id) {
     var meta = SIM_META[id];
+    if (DEMO_IDS.indexOf(id) >= 0) return demoPanel(meta, false);
     var screens = SIM_SCREENS[id];
     var live = meta.live;
     var armBar = live
@@ -2229,7 +2350,7 @@
     var scr = "<div class='simScr'>" + screens.map(function (s, i) {
         return "<span class='mono'>" + String(i + 1).padStart(2, "0") + "</span>" + s;
       }).join("") + "</div>";
-    var isDoneSim = store("pp_sessions_v1").some(function (r) { return r && r.scenario === id; });
+    var isDoneSim = visitorRuns().some(function (r) { return r && r.scenario === id; });
     return "<div class='kicker'>Simulator, " + (live ? "running" : "adding") + ", " + SIM_BRANDS[id] + (isDoneSim ? " " + DONE_BADGE_HTML : "") + "</div>"
       + "<h2>" + esc(meta.nm) + "</h2>"
       + "<p class='lead'>" + esc(meta.task) + ".</p>"
@@ -2308,6 +2429,7 @@
   function wireLab() {
     var list = document.getElementById("labList");
     if (!list) return;
+    var mobileLayout = window.matchMedia && window.matchMedia("(max-width: 960px)").matches;
     var activeCat = "all";
     var search = document.getElementById("labSearch");
     var catWrap = document.getElementById("labCatChips");
@@ -2332,7 +2454,7 @@
       var b = e.target.closest(".row[data-sim]");
       if (!b) return;
       openSim(b.getAttribute("data-sim"), true);
-      if (currentLabAutoCollapse() === "on") {
+      if (mobileLayout || currentLabAutoCollapse() === "on") {
         setLabListCollapsed(true);
       }
     });
@@ -2360,6 +2482,7 @@
     }
     var q = location.search.match(/[?&]sim=([^&]+)/);
     openSim(q && SIM_META[q[1]] ? q[1] : "flight", true);
+    if (mobileLayout) setLabListCollapsed(true);
   }
 
   /* ---- /sim/:id. The sim, framed, with a numbered screen sidebar. ---- */
@@ -2397,6 +2520,7 @@
   function sim(id) {
     var meta = SIM_META[id];
     var screens = SIM_SCREENS[id];
+    if (DEMO_IDS.indexOf(id) >= 0) return shell({ active: "/lab", center: true, html: demoPanel(meta, true) });
     if (!meta || !screens) return notFound();
     var side = { label: "Screens, " + screens.length, ordered: true, items: screens.map(function (s, i) { return { txt: s, n: String(i + 1) }; }) };
     var live = meta.live;
@@ -2492,16 +2616,18 @@
     // the six study sims carry their traps inline; the 24 visitor sims
     // pull theirs from the spec the sim itself runs on, so the trap list
     // and the cross-link to the catalogue entry never diverge.
+    if (DEMO_IDS.indexOf(id) >= 0) return sim(id);
     var traps = TAPPA[id];
     if (!traps && window.VISITOR_SPECS && window.VISITOR_SPECS[id]) {
       traps = window.VISITOR_SPECS[id].traps;
     }
     if (!traps || !traps.length) return notFound();
-    var last = store("pp_sessions_v1").filter(function (r) { return r.scenario === id; });
+    var last = visitorRuns().filter(function (r) { return r.scenario === id; });
     last = last.length ? last[last.length - 1] : null;
     var rows = traps.map(function (t) {
       var sq = "paper", word = "not run yet";
-      if (last) {
+      if (last && last.condition === "control") word = "neutral version";
+      else if (last) {
         var rep = last.reported || {};
         if (rep[t.id]) { sq = "cool"; word = "noticed"; }
         else { sq = "hot"; word = "missed"; }
@@ -5019,32 +5145,74 @@
     return "Participant #" + (1000 + (Math.abs(seed) % 9000));
   }
 
+  function activityChart(runs) {
+    var latest = runs.slice().reverse().find(function (r) {
+      return Array.isArray(r.secondTicks) && r.secondTicks.some(function (t) {
+        return t && Number.isFinite(t.activeMs) && Number.isFinite(t.frust);
+      });
+    });
+    if (!latest) return "<p class='ws'>No timing samples are available. Finish a checkout to see its timeline.</p>";
+    var rows = latest.secondTicks.slice(0, 60).map(function (tick, i) {
+      var active = tick && Number.isFinite(tick.activeMs) ? Math.round(tick.activeMs / 10) : null;
+      var friction = tick && Number.isFinite(tick.frust) ? tick.frust : null;
+      return { second: tick && Number.isFinite(tick.s) ? tick.s : i + 1, active: active, friction: friction };
+    });
+    function bars(key) {
+      return "<div class='tick-strip " + key + "' aria-hidden='true'>" + rows.map(function (row) {
+        var n = row[key];
+        if (n == null) return "<span class='missing'></span>";
+        return "<span style='height:" + Math.max(0, Math.min(100, n)) + "%'></span>";
+      }).join("") + "</div>";
+    }
+    return "<div id='wrappedSparkline'><p class='ws'>" + esc(latest.scenario || "Checkout") +
+      ", first " + rows.length + " recorded seconds. Tab visibility cannot establish attention.</p>" +
+      "<strong>Tab visible (%)</strong>" + bars("active") +
+      "<strong>Friction score (0 to 100)</strong>" + bars("friction") +
+      "<details><summary>See the values</summary><table><thead><tr><th>Second</th><th>Visible</th><th>Score</th></tr></thead><tbody>" +
+      rows.map(function (row) {
+        return "<tr><td>" + row.second + "</td><td>" + (row.active == null ? "Unknown" : row.active + "%") +
+          "</td><td>" + (row.friction == null ? "Unknown" : row.friction) + "</td></tr>";
+      }).join("") + "</tbody></table></details></div>";
+  }
+
+  function detectionChart(runs) {
+    var scored = runs.filter(function (r) {
+      return r.condition === "tactics" && Number.isFinite(r.hits) && Number.isFinite(r.misses) && r.hits + r.misses > 0;
+    }).slice(-6).reverse();
+    if (!scored.length) return "<p class='ws'>Complete a persuasive checkout to compare what you noticed with what you missed.</p>";
+    return "<div id='wrappedDetectionChart'><p class='ws'>Up to six scored checkouts, most recent first. The filled part shows the share spotted.</p>" +
+      scored.map(function (r) {
+        var total = r.hits + r.misses;
+        var meta = SIM_META[r.scenario];
+        return "<div class='detection-row'><strong>" + esc(meta ? meta.nm : r.scenario || "Checkout") +
+          "</strong><span>" + r.hits + " spotted, " + r.misses + " missed</span>" +
+          "<div aria-hidden='true'><span style='width:" + (100 * r.hits / total) + "%'></span></div></div>";
+      }).join("") + "</div>";
+  }
+
   function wrapped() {
     var exp = visitorExposure();
     var runs = exp.runs || [];
-    var totalSims = SIMS.reduce(function (n, g) { return n + g.items.length; }, 0);
     var anonId = wrappedAnonLabel(runs);
 
-    var totalDurMs = 0, totalActiveMs = 0, hasDwell = false;
+    var totalDurMs = 0, totalActiveMs = 0, measuredMs = 0;
     var frustSum = 0, frustCount = 0;
     var tortSum = 0, tortCount = 0;
     var scrollBacksTotal = 0;
-    var totalPaid = 0, totalOptimal = 0;
+    var totalPaid = 0, totalOptimal = 0, pricedRuns = 0, extraPaid = 0;
 
     runs.forEach(function (r) {
       var dur = Number(r.durationMs || 0);
       totalDurMs += dur;
       var ext = r.telemetryExt || {};
-      if (typeof ext.activeDwellMs === "number") {
-        totalActiveMs += ext.activeDwellMs;
-        hasDwell = true;
-      } else if (dur > 0) {
-        totalActiveMs += dur;
+      if (Number.isFinite(ext.activeDwellMs) && dur > 0) {
+        totalActiveMs += Math.min(dur, ext.activeDwellMs);
+        measuredMs += dur;
       }
       var fs = typeof r.frustrationScore === "number" ? r.frustrationScore
         : (typeof ext.frustrationScore === "number" ? ext.frustrationScore : null);
       if (fs != null) {
-        frustSum += fs <= 1 ? fs * 100 : fs;
+        frustSum += fs;
         frustCount++;
       }
       var tort = typeof r.tortuosity === "number" ? r.tortuosity
@@ -5056,11 +5224,15 @@
       var sb = typeof r.scrollBacks === "number" ? r.scrollBacks
         : (typeof ext.scrollBacks === "number" ? ext.scrollBacks : 0);
       scrollBacksTotal += Number(sb || 0);
-      if (r.total != null) totalPaid += Number(r.total || 0);
-      if (r.optimal != null) totalOptimal += Number(r.optimal || 0);
+      if (r.condition === "tactics" && Number.isFinite(r.total) && Number.isFinite(r.optimal)) {
+        totalPaid += r.total;
+        totalOptimal += r.optimal;
+        extraPaid += Math.max(0, r.total - r.optimal);
+        pricedRuns++;
+      }
     });
 
-    var activePct = totalDurMs > 0 ? Math.min(100, Math.round((totalActiveMs / totalDurMs) * 100)) : null;
+    var activePct = measuredMs > 0 ? Math.round(100 * totalActiveMs / measuredMs) : null;
     var hiddenPct = activePct != null ? Math.max(0, 100 - activePct) : null;
     var activeRatioTxt = activePct != null ? (activePct + "% / " + hiddenPct + "%") : (runs.length ? "N/A" : "No runs yet");
 
@@ -5071,7 +5243,7 @@
     var avgTort = tortCount > 0 ? (tortSum / tortCount).toFixed(2) + "x" : "N/A";
 
     var detRate = exp.detectionPct;
-    var avgOverspend = runs.length > 0 ? Math.round(exp.overspend / runs.length) : null;
+    var avgOverspend = pricedRuns ? Math.round(extraPaid / pricedRuns) : null;
 
     var wTactics = getWatchlist("tactics");
     var wCompanies = getWatchlist("companies");
@@ -5117,13 +5289,13 @@
       + "</div>"
       + renderPlannerCard()
 
-      + "<h2>1. Session &amp; Attention KPIs</h2>"
+      + "<h2>Your checkout activity</h2>"
       + "<div class='wrapped-grid'>"
-      + "<div class='wrapped-card'><div class='wk'>Simulators completed</div><div class='wv'>" + exp.distinctSims + " / " + totalSims + "</div><div class='ws'>" + runs.length + " total runs recorded locally</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>Active vs hidden tab</div><div class='wv'>" + esc(activeRatioTxt) + "</div><div class='ws'>" + (hasDwell ? "Measured from active dwell telemetry" : "Run a storefront to record dwell ratio") + "</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>Avg decision speed</div><div class='wv'>" + esc(avgSpeedTxt) + "</div><div class='ws'>Mean checkout completion time</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Scored simulators completed</div><div class='wv'>" + exp.distinctSims + " / " + scoredTotal() + "</div><div class='ws'>" + runs.length + " total runs recorded locally</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Active vs hidden tab</div><div class='wv'>" + esc(activeRatioTxt) + "</div><div class='ws'>" + (measuredMs > 0 ? "Only runs with recorded tab activity" : "Run a storefront to record dwell ratio") + "</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Time per checkout</div><div class='wv'>" + esc(avgSpeedTxt) + "</div><div class='ws'>Mean checkout completion time</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Frustration score</div><div class='wv'>" + (runs.length ? (avgFrust == null ? "N/A" : avgFrust + " / 100") : "No runs yet") + "</div><div class='ws'>Composite hesitation and friction index</div></div>"
-      + "<div class='wrapped-card'><div class='wk'>Cursor tortuosity</div><div class='wv'>" + esc(avgTort) + "</div><div class='ws'>Path length vs straight-line distance</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Pointer path ratio</div><div class='wv'>" + esc(avgTort) + "</div><div class='ws'>Path length vs straight-line distance</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Scroll-backs</div><div class='wv'>" + (runs.length ? scrollBacksTotal : "No runs yet") + "</div><div class='ws'>Upward re-reads across checkout steps</div></div>"
       + "</div>"
       + (function () {
@@ -5138,48 +5310,49 @@
           var h = (r && r.telemetryExt && r.telemetryExt.hesitation) || {};
           dead += Number(h.deadClicks || 0);
           rage += Number(h.rageClicks || 0);
-          stalls += Number(h.decisionStalls || 0);
+          stalls += Number(h.longHesitationStalls || h.decisionStalls || 0);
           if (h.optionChangesByScreen && typeof h.optionChangesByScreen === "object") {
             Object.keys(h.optionChangesByScreen).forEach(function (k) { osc += Number(h.optionChangesByScreen[k] || 0); });
           }
         });
         var axes = [
-          { lbl: "Dead clicks", val: dead, max: 10 },
-          { lbl: "Rage bursts", val: rage, max: 6 },
-          { lbl: "Option changes", val: osc, max: 12 },
-          { lbl: "Scroll-backs", val: scrollBacksTotal, max: 12 },
-          { lbl: "Decision stalls", val: stalls, max: 6 }
+          { lbl: "Dead clicks", val: dead },
+          { lbl: "Rage bursts", val: rage },
+          { lbl: "Option changes", val: osc },
+          { lbl: "Scroll-backs", val: scrollBacksTotal },
+          { lbl: "Decision stalls", val: stalls }
         ];
         return "<div class='wrapped-card' style='margin-bottom:24px'>"
           + "<div class='wk'>5-Axis Frustration Breakdown</div>"
+          + "<p class='ws'>Bars use the largest count as their scale. These actions alone cannot tell us how you felt.</p>"
           + "<div class='frust-grid'>"
           + axes.map(function (ax) {
-            var pct = Math.min(100, Math.round((ax.val / ax.max) * 100));
-            var lvlCls = ax.val === 0 ? "lvl-0" : (pct >= 60 ? "lvl-high" : "lvl-mid");
+            var peak = Math.max(1, dead, rage, osc, scrollBacksTotal, stalls);
+            var pct = Math.round(100 * ax.val / peak);
             return "<div class='frust-axis'>"
               + "<div class='frust-axis-top'><span style='color:var(--head);font-weight:600'>" + ax.lbl + "</span><span class='mono muted'>" + ax.val + "</span></div>"
-              + "<div class='frust-axis-bar'><div class='frust-axis-fill " + lvlCls + "' style='width:" + pct + "%'></div></div>"
+              + "<div class='frust-axis-bar'><div class='frust-axis-fill signal-count' style='width:" + pct + "%'></div></div>"
               + "</div>";
           }).join("")
           + "</div></div>";
       })()
 
-      + "<h2>2. Spend &amp; Detection Impact</h2>"
+      + "<h2>Spending and recognition</h2>"
       + "<div class='wrapped-grid-2'>"
-      + "<div class='wrapped-card'><div class='wk'>Total paid vs optimal baseline</div>"
-      + "<div class='wv'>" + (runs.length ? money(totalPaid) + " <span class='muted' style='font-size:15px;font-weight:400'>/ " + money(totalOptimal) + "</span>" : "No runs yet") + "</div>"
-      + "<div class='ws'>" + (runs.length ? "Extra spent above neutral baseline: <b>" + money(exp.overspend) + "</b>" : "Complete a storefront to record paid and optimal totals.") + "</div></div>"
+      + "<div class='wrapped-card'><div class='wk'>Simulated total and lowest available price</div>"
+      + "<div class='wv'>" + (pricedRuns ? money(totalPaid) + " <span class='muted' style='font-size:15px;font-weight:400'>/ " + money(totalOptimal) + "</span>" : "No runs yet") + "</div>"
+      + "<div class='ws'>" + (pricedRuns ? "Across " + pricedRuns + " persuasive checkouts with both prices recorded." : "No persuasive checkout with a comparable price yet.") + "</div></div>"
       + "<div class='wrapped-card'><div class='wk'>Tactics spotted vs nudged</div>"
       + "<div class='wv'>" + (runs.length ? exp.hits + " spotted <span class='muted' style='font-size:15px;font-weight:400'>/ " + exp.misses + " missed</span>" : "No runs yet") + "</div>"
       + "<div class='ws'>" + (runs.length ? (exp.traps > 0 ? "Detection rate: <b>" + detRate + "%</b> across " + exp.traps + " encountered traps" : "No persuasive traps recorded in these runs.") : "Complete a persuasive storefront to measure detection.") + "</div></div>"
       + "</div>"
 
-      + "<h2>3. Anonymous Cohort Benchmarks</h2>"
+      + "<h2>Study comparisons</h2>"
       + "<div class='wrapped-card' id='wrappedBenchmarks' style='margin-bottom:28px'>"
       + "<p class='muted' style='font-size:13.5px;margin:0'>No published cohort data is available yet. Study collection is not open, so peer comparisons and percentile claims cannot be shown.</p>"
       + "</div>"
 
-      + "<h2>4. Attention, Frustration &amp; Detection Charts</h2>"
+      + "<h2>Practice and recorded activity</h2>"
       + "<div class='wrapped-grid-2'>"
       + (function () {
         var qd = {};
@@ -5192,7 +5365,7 @@
           var diff = post - pre;
           var sign = diff > 0 ? "+" : "";
           scoreHtml = post + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(" + sign + diff + " vs baseline " + pre + "/5)</span>";
-          subTxt = diff > 0 ? "Measurable literacy gain after running the lab." : "Baseline and post-lab re-test recorded.";
+          subTxt = diff > 0 ? "Your second quiz score was higher." : "Baseline and post-lab re-test recorded.";
         } else if (pre != null) {
           scoreHtml = pre + " / 5 <span class='muted' style='font-size:15px;font-weight:400'>(baseline)</span>";
           subTxt = "Run storefronts in /lab, then take the post-lab re-test to measure your gain.";
@@ -5225,15 +5398,8 @@
 
       + "<div class='wrapped-grid-2'>"
       + "<div class='wrapped-card'>"
-      + "<div class='wk' style='margin-bottom:8px'>Per-Second Attention &amp; Frustration</div>"
-      + "<div class='chart-wrap' style='height:210px'><canvas id='wrappedSparkline'></canvas></div>"
-      + "<p class='muted' id='wrappedSparkNote' style='font-size:12.5px;margin:10px 0 0'>Plots per-second hesitation and attention ticks from your latest recorded simulation.</p>"
-      + "</div>"
-      + "<div class='wrapped-card'>"
-      + "<div class='wk' style='margin-bottom:8px'>Tactics Spotted vs. Missed</div>"
-      + "<div class='chart-wrap' style='height:210px'><canvas id='wrappedDetectionChart'></canvas></div>"
-      + "<p class='muted' id='wrappedDetNote' style='font-size:12.5px;margin:10px 0 0'>Compares noticed persuasive traps against missed nudges across your runs.</p>"
-      + "</div>"
+      + "<h3>Activity by second</h3>" + activityChart(runs) + "</div>"
+      + "<div class='wrapped-card'><h3>Tactics spotted and missed</h3>" + detectionChart(runs) + "</div>"
       + "</div>"
 
       + "<div class='wrapped-grid-2'>"
@@ -5242,7 +5408,7 @@
       + "<div class='wv' id='quietCostAnnual'>" + (avgOverspend == null ? "Not available" : money(avgOverspend * 8 * 12) + " / yr") + "</div>"
       + "<label for='quietCostSlider' class='ws' style='display:block;margin-top:6px'>Monthly online checkouts: <b id='quietCostFreq'>8</b> (adjustable assumption)</label>"
       + "<input type='range' id='quietCostSlider' class='cost-slider' min='1' max='40' value='8' data-avg-delta='" + (avgOverspend == null ? "" : avgOverspend) + "'" + (avgOverspend == null ? " disabled" : "") + ">"
-      + "<div class='ws'>" + (avgOverspend == null ? "Complete a storefront to create a personal estimate." : "Illustrative projection from your local run average; actual spending may differ.") + "</div>"
+      + "<div class='ws'>" + (avgOverspend == null ? "A persuasive checkout with both prices is needed." : "Illustration based on the average extra cost in comparable persuasive checkouts.") + "</div>"
       + "</div>"
       + "<div class='wrapped-card'>"
       + "<div class='wk' style='margin-bottom:10px'>Personal Watchlist / Bookmarks</div>"
@@ -5277,110 +5443,6 @@
       });
     });
 
-    ensureChartLibs(false, function () {
-    var canvas = document.getElementById("wrappedSparkline");
-    if (!canvas) return;
-    if (typeof Chart === "undefined") {
-      canvas.parentNode.innerHTML = "<p class='muted' style='font-size:13px'>Chart.js unavailable offline.</p>";
-      return;
-    }
-    var runs = visitorRuns();
-    if (!runs.length) {
-      canvas.parentNode.innerHTML = "<p class='muted' style='padding:60px 12px;text-align:center;font-size:13px;margin:0'>No attention or frustration data yet. Complete a storefront to create this chart.</p>";
-      var sparkNoteEmpty = document.getElementById("wrappedSparkNote");
-      if (sparkNoteEmpty) sparkNoteEmpty.remove();
-      var emptyDetCanvas = document.getElementById("wrappedDetectionChart");
-      if (emptyDetCanvas) {
-        emptyDetCanvas.parentNode.innerHTML = "<p class='muted' style='padding:60px 12px;text-align:center;font-size:13px;margin:0'>No persuasive run data yet. Complete a Persuasive storefront to compare tactics spotted and missed.</p>";
-      }
-      var emptyDetNote = document.getElementById("wrappedDetNote");
-      if (emptyDetNote) emptyDetNote.remove();
-      return;
-    }
-    var tickRun = null;
-    for (var i = runs.length - 1; i >= 0; i--) {
-      if (runs[i] && Array.isArray(runs[i].secondTicks) && runs[i].secondTicks.length) {
-        tickRun = runs[i];
-        break;
-      }
-    }
-    var labels = [], frustSeries = [], dwellSeries = [];
-    if (tickRun) {
-      tickRun.secondTicks.slice(0, 60).forEach(function (tk, idx) {
-        labels.push((tk.sec != null ? tk.sec : idx + 1) + "s");
-        frustSeries.push(Number(tk.frustration != null ? tk.frustration : (tk.hesitation || 0)));
-        dwellSeries.push(Number(tk.active != null ? (tk.active ? 100 : 0) : (tk.dwellMs ? Math.min(100, Math.round(tk.dwellMs / 10)) : 80)));
-      });
-    } else if (runs.length) {
-      runs.slice(-10).forEach(function (r, idx) {
-        labels.push((r.scenario || "run") + " #" + (idx + 1));
-        var ext = r.telemetryExt || {};
-        var fs = typeof r.frustrationScore === "number" ? r.frustrationScore : (typeof ext.frustrationScore === "number" ? ext.frustrationScore : 20);
-        frustSeries.push(fs <= 1 ? Math.round(fs * 100) : Math.round(fs));
-        var dur = Number(r.durationMs || 1);
-        var act = typeof ext.activeDwellMs === "number" ? ext.activeDwellMs : dur;
-        dwellSeries.push(Math.min(100, Math.round((act / Math.max(1, dur)) * 100)));
-      });
-      var sparkNote = document.getElementById("wrappedSparkNote");
-      if (sparkNote) sparkNote.textContent = "Showing per-run attention & frustration trend across your recent local sessions.";
-    }
-    var isDark = currentTheme() === "dark";
-    var inkCol = isDark ? "#d8d0c2" : "#4a453d";
-    var gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
-    var wAnim = chartAnimOption();
-    registerChart(new Chart(canvas, {
-      type: "line",
-      data: {
-        labels: labels,
-        datasets: [
-          { label: "Frustration (0-100)", data: frustSeries, borderColor: "#c2410c", tension: 0.3, fill: false },
-          { label: "Attention (%)", data: dwellSeries, borderColor: "#0d7a6f", tension: 0.3, fill: false }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: wAnim,
-        plugins: { legend: { labels: { color: inkCol } } },
-        scales: {
-          x: { ticks: { color: inkCol }, grid: { color: gridCol } },
-          y: { beginAtZero: true, max: 100, ticks: { color: inkCol }, grid: { color: gridCol } }
-        }
-      }
-    }));
-
-    var detCanvas = document.getElementById("wrappedDetectionChart");
-    if (detCanvas) {
-      var tacRuns = runs.filter(function (r) { return r && (Number(r.hits || 0) + Number(r.misses || 0)) > 0; }).slice(-6);
-      var detLabels = tacRuns.length ? tacRuns.map(function (r, idx) { return (r.scenario || "run") + " #" + (idx + 1); }) : ["No persuasive runs"];
-      var hitsData = tacRuns.length ? tacRuns.map(function (r) { return Number(r.hits || 0); }) : [0];
-      var missData = tacRuns.length ? tacRuns.map(function (r) { return Number(r.misses || 0); }) : [0];
-      if (!tacRuns.length) {
-        var detNote = document.getElementById("wrappedDetNote");
-        if (detNote) detNote.textContent = "Complete a Persuasive arm in /lab to compare tactics spotted vs. missed.";
-      }
-      registerChart(new Chart(detCanvas, {
-        type: "bar",
-        data: {
-          labels: detLabels,
-          datasets: [
-            { label: "Spotted", data: hitsData, backgroundColor: "#0d7a6f", borderRadius: 3 },
-            { label: "Missed", data: missData, backgroundColor: "#c2410c", borderRadius: 3 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: wAnim,
-          plugins: { legend: { labels: { color: inkCol } } },
-          scales: {
-            x: { stacked: true, ticks: { color: inkCol }, grid: { color: gridCol } },
-            y: { stacked: true, beginAtZero: true, ticks: { color: inkCol, precision: 0 }, grid: { color: gridCol } }
-          }
-        }
-      }));
-    }
-    });
   }
 
   /* ---- /spot. Interactive "Spot the Tactic" Challenge ---- */
@@ -5898,7 +5960,7 @@
   function descFor(path) {
     var exact = {
       "/": "The Quiet Layer studies the persuasion hidden in ordinary checkout screens: a catalogue of 143 methods, 75 company audits, and a set of storefronts that measure how much of it a shopper actually notices.",
-      "/onboarding": "Randomised 3-task calibration and personal vulnerability debrief.",
+      "/onboarding": "Practise three simulated checkouts and review the choices you made.",
       "/lab": "The storefronts. Run a real checkout and watch exactly what the interface did to you.",
       "/spot": "Spot the Tactic: click hidden persuasion tactics on interactive mock checkout screens.",
       "/quiz": "5-question Persuasion Literacy Quiz to measure baseline vs post-lab detection.",
@@ -6036,12 +6098,35 @@
     }
     var app = document.getElementById("app");
     app.innerHTML = res;
+    app.setAttribute("aria-busy", "false");
+    var currentLink = app.querySelector("nav.main a.on");
+    if (currentLink && clean !== "/onboarding") currentLink.setAttribute("aria-current", "page");
+    app.querySelectorAll("nav.main a").forEach(function (link) {
+      link.title = link.getAttribute("aria-label");
+    });
     app.classList.remove("swap");
     void app.offsetWidth;
     app.classList.add("swap");
     document.title = titleFor(clean);
     setMeta();
     document.documentElement.setAttribute("aria-busy", "false");
+    var toolsButton = document.getElementById("moreToolsBtn");
+    if (toolsButton) {
+      var toolsRow = toolsButton.parentElement;
+      function showMoreTools(show) {
+        toolsRow.classList.toggle("expanded", show);
+        toolsButton.setAttribute("aria-expanded", String(show));
+      }
+      toolsButton.addEventListener("click", function () {
+        showMoreTools(!toolsRow.classList.contains("expanded"));
+      });
+      toolsRow.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && toolsRow.classList.contains("expanded")) {
+          showMoreTools(false);
+          toolsButton.focus();
+        }
+      });
+    }
     var tb = document.getElementById("themeBtn");
     if (tb) tb.addEventListener("click", toggleTheme);
     applyTheme(currentThemeSetting(), true);
@@ -6049,20 +6134,22 @@
     var sModal = document.getElementById("settingsModal");
     var sClose = document.getElementById("settingsClose");
     if (sBtn && sModal) {
-      sBtn.addEventListener("click", function () {
-        var open = sModal.hasAttribute("hidden");
-        if (open) { sModal.removeAttribute("hidden"); sBtn.setAttribute("aria-expanded", "true"); }
-        else { sModal.setAttribute("hidden", ""); sBtn.setAttribute("aria-expanded", "false"); }
-      });
-      if (sClose) sClose.addEventListener("click", function () {
+      function closeSettings() {
         sModal.setAttribute("hidden", "");
         sBtn.setAttribute("aria-expanded", "false");
+        sBtn.focus({ preventScroll: true });
+      }
+      sBtn.addEventListener("click", function () {
+        if (!sModal.hidden) { closeSettings(); return; }
+        sModal.hidden = false;
+        sBtn.setAttribute("aria-expanded", "true");
+        var panel = sModal.querySelector(".settings-panel");
+        if (panel) panel.scrollTop = 0;
+        if (sClose) sClose.focus({ preventScroll: true });
       });
+      if (sClose) sClose.addEventListener("click", closeSettings);
       sModal.addEventListener("click", function (e) {
-        if (e.target === sModal) {
-          sModal.setAttribute("hidden", "");
-          sBtn.setAttribute("aria-expanded", "false");
-        }
+        if (e.target === sModal) closeSettings();
       });
     }
     function wireSeg(attr, fn) {
@@ -6106,10 +6193,12 @@
     var sbToggle = document.getElementById("sidebarToggleBtn");
     if (sbToggle) sbToggle.addEventListener("click", function () {
       applySidebarState("collapsed");
+      sbOpen.focus({ preventScroll: true });
     });
     var sbOpen = document.getElementById("sidebarOpenBtn");
     if (sbOpen) sbOpen.addEventListener("click", function () {
       applySidebarState("open");
+      sbToggle.focus({ preventScroll: true });
     });
     var setSearch = document.getElementById("settingsSearchInput");
     var setSearchEmpty = document.getElementById("settingsSearchEmpty");
@@ -6367,10 +6456,12 @@
     var btt = document.getElementById("backToTopBtn");
     if (btt) {
       btt.addEventListener("click", function () {
-        var rmNow = currentMotion() === "reduced";
+        var rmNow = currentMotion() === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var homeLink = document.querySelector(".masthead .name");
+        if (!homeLink || !homeLink.offsetWidth) homeLink = document.getElementById("sidebarOpenBtn");
+        if (homeLink) homeLink.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: rmNow ? "auto" : "smooth" });
       });
-      btt.classList.toggle("show", window.scrollY > 360);
     }
     _hudState.sim = clean.indexOf("/sim/") === 0 ? clean.split("/")[2] : "";
     updateTelemetryHud();
@@ -6458,7 +6549,7 @@
     }
     if (clean === "/") { fillFacts(); wireHome(); }
     if (clean === "/onboarding") wireOnboarding();
-    if (clean === "/lab") wireLab();
+    if (clean === "/lab") { wireLab(); watchLabProgress(); }
     if (clean === "/spot") wireSpotChallenge();
     if (clean === "/quiz") wireLiteracyQuiz();
     if (clean.indexOf("/sim/") === 0 && clean.indexOf("/xray") === -1) {
@@ -6529,6 +6620,7 @@
       window._qlTrack("company", clean.replace("/companies/", ""));
     if (clean.indexOf("/catalog/") === 0 && clean !== "/catalog")
       attachReaderTrack(clean.replace("/catalog/", ""));
+    if (DB.failed) showCatalogueFailure();
     window.scrollTo(0, 0);
   }
 
@@ -7017,7 +7109,7 @@
       var setB = document.getElementById("settingsBtn");
       if (setM && !setM.hasAttribute("hidden")) {
         setM.setAttribute("hidden", "");
-        if (setB) setB.setAttribute("aria-expanded", "false");
+        if (setB) { setB.setAttribute("aria-expanded", "false"); setB.focus({ preventScroll: true }); }
         return;
       }
       var cBar = document.getElementById("clarifyBar");
@@ -7049,10 +7141,6 @@
     }
   });
 
-  window.addEventListener("scroll", function () {
-    var btt = document.getElementById("backToTopBtn");
-    if (btt) btt.classList.toggle("show", window.scrollY > 360);
-  }, { passive: true });
   window.addEventListener("online", function () {
     var ob = document.getElementById("qlOfflineBar");
     if (ob) ob.setAttribute("hidden", "");
@@ -7079,9 +7167,9 @@
         var cntEl = document.getElementById("labDoneCount");
         if (cntEl) {
           var doneSetNow = {};
-          store("pp_sessions_v1").forEach(function (r) { if (r && r.scenario) doneSetNow[r.scenario] = true; });
+          visitorRuns().forEach(function (r) { if (r.scenario) doneSetNow[r.scenario] = true; });
           if (simId) doneSetNow[simId] = true;
-          var totNow = SIMS.reduce(function (n, g) { return n + g.items.length; }, 0);
+          var totNow = scoredTotal();
           cntEl.textContent = Object.keys(doneSetNow).length + " / " + totNow + " completed";
         }
       }
@@ -7107,6 +7195,8 @@
     var _swReloading = false;
     navigator.serviceWorker.addEventListener("controllerchange", function () {
       if (!_hadController || _swReloading) return;
+      // Leave the current task intact when an updated worker takes control.
+      if (document.querySelector("iframe.simframe") || location.pathname === "/study") return;
       _swReloading = true;
       window.location.reload();
     });
@@ -7118,5 +7208,13 @@
   }
 
   flushSyncQueue();
+  // Apply the preference on a fresh launch only. Home and shared links still work.
+  var landing = currentStartRoute();
+  var navigation = window.performance && performance.getEntriesByType &&
+    performance.getEntriesByType("navigation")[0];
+  if (landing !== "/" && location.pathname === "/" && !location.search && !location.hash &&
+      (!navigation || navigation.type === "navigate") && !document.referrer && !returningFromGoogle()) {
+    history.replaceState({}, "", landing);
+  }
   route();
 })();

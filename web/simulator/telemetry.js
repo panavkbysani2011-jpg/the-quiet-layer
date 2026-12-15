@@ -420,6 +420,9 @@ window.TelemetryCollector = (function () {
 
     function onTouchStart() {
       state.context.inputModality = "touch";
+      // Touch often has no preceding mousemove. Record the pause before the
+      // synthesized click resets lastActivityTs.
+      checkIdleGap(Date.now());
     }
 
     function onKeyDown(ev) {
@@ -633,11 +636,20 @@ window.TelemetryCollector = (function () {
       var now = Date.now();
       if (typeof document !== "undefined" && document.hidden) {
         state.context.tabSwitches += 1;
+        flushVisibleElements(now, true);
         hiddenSince = now;
+        // Time away from the task must not become a hesitation on return.
+        lastActivityTs = now;
+        stallCountedForCurrentIdle = false;
         onSignal("tab_switch", { tabSwitches: state.context.tabSwitches });
       } else if (hiddenSince !== null) {
         hiddenMsInTick += Math.max(0, now - hiddenSince);
         hiddenSince = null;
+        if (visibleSinceByEl) visibleSinceByEl.forEach(function (_, el) {
+          visibleSinceByEl.set(el, now);
+        });
+        lastActivityTs = now;
+        stallCountedForCurrentIdle = false;
       }
     }
 
@@ -662,6 +674,10 @@ window.TelemetryCollector = (function () {
 
     function flushVisibleElements(now, keepOpen) {
       if (!visibleSinceByEl) return;
+      if (hiddenSince !== null) {
+        if (!keepOpen) visibleSinceByEl.clear();
+        return;
+      }
       visibleSinceByEl.forEach(function (sinceTs, el) {
         var delta = Math.max(0, now - sinceTs);
         var key = getElementKey(el);
@@ -690,7 +706,7 @@ window.TelemetryCollector = (function () {
             } else if (visibleSinceByEl && visibleSinceByEl.has(el)) {
               var sinceTs = visibleSinceByEl.get(el);
               var key = getElementKey(el);
-              state.elementDwellMs[key] = (state.elementDwellMs[key] || 0) + Math.max(0, now - sinceTs);
+              if (hiddenSince === null) state.elementDwellMs[key] = (state.elementDwellMs[key] || 0) + Math.max(0, now - sinceTs);
               visibleSinceByEl.delete(el);
             }
           }
@@ -741,7 +757,7 @@ window.TelemetryCollector = (function () {
         batPct: state.battery.levelPct,
         chg: state.battery.charging,
         ptrPx: tickPtrPx,
-        idle: (now - lastActivityTs) > 2000,
+        idle: !isHidden && (now - lastActivityTs) > 2000,
         frust: frustNow.score
       });
       tickPtrPx = 0;

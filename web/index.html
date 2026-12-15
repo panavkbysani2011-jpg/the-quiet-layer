@@ -49,11 +49,11 @@
 </script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#faf7f2">
+<meta name="theme-color" content="#fafafa">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Source+Sans+3:wght@400;600&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=22">
+<link rel="stylesheet" href="/assets/site.css?v=23">
 <script>
 (function(){
   try {
@@ -68,7 +68,7 @@
       : ((savedSurface === 'slate' || savedSurface === 'midnight') ? 'dark' : (sysDark ? 'dark' : 'light'));
     d.setAttribute('data-theme', t);
     d.setAttribute('data-surface', savedSurface);
-    d.setAttribute('data-accent', localStorage.getItem('pp_accent') || 'coral');
+    d.setAttribute('data-accent', localStorage.getItem('pp_accent') || 'blue');
     var f = localStorage.getItem('pp_font') || 'sans';
     if (f === 'modern') f = 'sans';
     d.setAttribute('data-font', f);
@@ -95,9 +95,9 @@
     var rm = localStorage.getItem('pp_motion') === 'reduced' ? 'reduced' : 'normal';
     d.setAttribute('data-motion', rm);
     var tc = document.querySelector('meta[name="theme-color"]');
-    var tcMap = { warm: '#faf7f2', daylight: '#ffffff', slate: '#131720', midnight: '#0c0d10' };
+    var tcMap = { warm: '#fafafa', daylight: '#ffffff', slate: '#0f1115', midnight: '#050505' };
     var resolvedSurf = savedSurface === 'system' ? (t === 'dark' ? 'slate' : 'warm') : savedSurface;
-    if (tc) tc.setAttribute('content', tcMap[resolvedSurf] || (t === 'dark' ? '#16130f' : '#faf7f2'));
+    if (tc) tc.setAttribute('content', tcMap[resolvedSurf] || (t === 'dark' ? '#0a0a0a' : '#fafafa'));
   } catch (e) {}
 })();
 </script>
@@ -108,6 +108,6 @@
 <noscript><p style="padding:24px;font-family:monospace">The Quiet Layer needs JavaScript. The catalogue data is plain JSON, and the two working simulations run without a build step.</p></noscript>
 <script src="/assets/simspec.js?v=22" defer></script>
 <script defer src="/assets/firebase-config.js"></script>
-<script src="/assets/app.js?v=22" defer></script>
+<script src="/assets/app.js?v=23" defer></script>
 </body>
 </html>

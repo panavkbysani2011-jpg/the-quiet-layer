@@ -22,8 +22,13 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
      background:var(--sim);color:var(--ink);-webkit-font-smoothing:antialiased}
-button{font:inherit;cursor:pointer;border:0}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px 150px}
+button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px max(150px, env(safe-area-inset-bottom) + 108px)}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--accent,#15399b);outline-offset:3px}
+@media (pointer:coarse){
+  button{min-height:44px}
+  .check input{min-width:20px;min-height:20px}
+}
 
 /* ---------- the storefront, deliberately ordinary ---------- */
 .topbar{background:var(--topbar,#15399b);color:#fff;padding:13px 0}
@@ -42,7 +47,6 @@ p.sub{color:var(--mut);font-size:13.5px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .item{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
 .opt{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;display:block;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s}
-.opt:focus-visible,th.pickc:focus-visible,.add:focus-visible,.go2:focus-visible,.go:focus-visible,.scale button:focus-visible{outline:2px solid var(--accent,#15399b);outline-offset:2px}
 .item .n{font-weight:700;font-size:14.5px}
 .item .d{color:var(--mut);font-size:13px;margin:3px 0 10px}
 .item .row{display:flex;align-items:center;justify-content:space-between}
@@ -68,13 +72,31 @@ p.sub{color:var(--mut);font-size:13.5px;margin-bottom:12px}
    the honest replacement, same as the timer and the counters. */
 button.optlift,th.optlift,.item.optlift{border:2px solid var(--accent,#15399b);box-shadow:0 0 0 3px rgba(21,57,155,.08)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
-     padding:11px 0;box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:9}
+     padding:11px 0 max(11px,env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:9}
 .bar .wrap{display:flex;align-items:center;gap:14px}
 .bar .amt{font-size:21px;font-weight:800}
 .bar .amt.over{color:var(--hot)}
 .bar .lbl{font-size:13px;color:var(--mut)}
 .bar .go2,.bar .pick{margin-left:auto}
-@media(max-width:620px){.bar .go2,.bar .pick{width:100%;text-align:center}}
+@media(max-width:620px){
+  .wrap{padding-left:12px;padding-right:12px}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .bar .wrap{flex-wrap:wrap;gap:6px 12px}
+  .bar .wrap>div:first-child{min-width:0}
+  .bar .amt{font-size:19px}
+  .bar .go2,.bar .pick{width:100%;min-height:44px;text-align:center;margin:2px 0 0;padding:10px 14px}
+  .card,.item,.opt{min-width:0}
+  .rows div{align-items:flex-start}
+  .rows div>*{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+  .wrap{padding-left:10px;padding-right:10px}
+  .topbar .wrap{align-items:flex-start;gap:8px}
+  .logo{font-size:17px}
+  .crumb{max-width:58%;text-align:right;overflow-wrap:anywhere}
+  .card,.item{padding:12px}
+  .rows div{gap:8px}
+}
 
 /* ---------- the research wrapper, the project palette ---------- */
 .lab{background:#faf7f2;min-height:100vh;padding:56px 22px 90px}
@@ -107,6 +129,8 @@ textarea{width:100%;min-height:96px;padding:12px;border:1px solid #d9d1c4;border
 .tally span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:#8a8175;margin-top:7px}
 .adaptive-cue{font-size:13px;color:#5a6573;background:#f4f6f8;border:1px solid #d7dde6;border-radius:4px;padding:8px 12px;margin:8px 0}
 @media(max-width:620px){.tally{grid-template-columns:1fr 1fr}}
+@media(max-width:360px){.lab{padding:32px 14px 72px}.lab h1{font-size:30px}.tally div{padding:12px 9px}.tally b{font-size:23px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* ---------- dark mode ---------- */
 [data-theme="dark"]{
@@ -131,3 +155,17 @@ textarea{width:100%;min-height:96px;padding:12px;border:1px solid #d9d1c4;border
 [data-theme="dark"] .tally{background:var(--line);border-color:var(--line)}
 [data-theme="dark"] .scale button.on,[data-theme="dark"] .go{background:var(--ink);color:#11161f}
 [data-theme="dark"] .adaptive-cue{background:var(--card);border-color:var(--line);color:var(--mut)}
+
+/* Standalone demos use their own mode switch and have no fixed purchase bar. */
+body:has(#btn-baseline) :is(.pill,.badge,.btn,.topbar,.consent-bar,.card,.item,.banner){border-radius:5px}
+body:has(#btn-baseline) :is(.btn,.hidden-toggle){min-height:44px}
+body:has(#btn-baseline) :is(.btn.active,.btn.primary,.msg.user){background:var(--text);color:var(--surface);border-color:var(--text)}
+body:has(#btn-baseline) .telemetry-box{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:480px){
+  body:has(#btn-baseline) .wrap{padding:10px;overflow-wrap:anywhere}
+  body:has(#btn-baseline) :is(.topbar,.card,.consent-bar,.item){padding:12px;min-width:0}
+  body:has(#btn-baseline) :is(.controls,.prompt-row){width:100%;min-width:0}
+  body:has(#btn-baseline) .controls .btn{flex:1 1 110px}
+  body:has(#btn-baseline) .item-head{flex-wrap:wrap}
+  body:has(#btn-baseline) .grid{grid-template-columns:minmax(0,1fr);gap:12px}
+}

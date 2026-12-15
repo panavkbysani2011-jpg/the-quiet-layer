@@ -1,79 +1,55 @@
-/* The Quiet Layer service worker, T58.
-   The catalogue is offline. The shell is network first, the catalogue
-   JSON is cache first, the sims are network first with a cache fall
-   back. Nothing in here writes data. */
-
-var CACHE = "quietlayer-v22";
+/* Cache public app files only. A storefront must never become the SPA fallback. */
+var CACHE = "quietlayer-v24";
 var SHELL = [
-  "/", "/index.html",
-  "/assets/site.css?v=22", "/assets/simspec.js?v=22", "/assets/app.js?v=22",
-  "/icon.svg", "/manifest.webmanifest"
+  "/", "/index.html", "/assets/site.css?v=23", "/assets/simspec.js?v=22",
+  "/assets/app.js?v=23", "/assets/firebase-config.js", "/icon.svg", "/manifest.webmanifest"
 ];
 
-self.addEventListener("install", function (e) {
-  self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
+self.addEventListener("install", function (event) {
+  event.waitUntil(caches.open(CACHE).then(function (cache) {
+    return cache.addAll(SHELL);
+  }).then(function () { return self.skipWaiting(); }));
 });
 
-self.addEventListener("activate", function (e) {
-  e.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; })
-        .map(function (k) { return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
-  );
+self.addEventListener("activate", function (event) {
+  event.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (key) {
+      return key.indexOf("quietlayer-v") === 0 && key !== CACHE;
+    }).map(function (key) { return caches.delete(key); }));
+  }).then(function () { return self.clients.claim(); }));
 });
 
-self.addEventListener("fetch", function (e) {
-  var req = e.request;
-  if (req.method !== "GET") return;
-  var url = new URL(req.url);
-  if (url.origin !== location.origin) return;
+self.addEventListener("fetch", function (event) {
+  var request = event.request;
+  var url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== location.origin) return;
 
-  // Network-first for shell, assets, and catalogue JSON so live browsers stay fresh with clean offline fallback.
-  var isCatalogueJson = url.pathname.indexOf("/catalogue/") === 0 && url.pathname.slice(-5) === ".json";
-  if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname.indexOf("/assets/") === 0 || isCatalogueJson) {
-    e.respondWith(fetch(req).then(function (res) {
-      if (res && res.ok) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+  var path = url.pathname;
+  var publicFile = ["/assets/", "/catalogue/", "/simulator/"].some(function (prefix) {
+    return path.indexOf(prefix) === 0;
+  }) || path === "/manifest.webmanifest" || path === "/icon.svg";
+  var navigation = request.mode === "navigate";
+  var shellPage = navigation && !publicFile &&
+    (path === "/index.html" || !path.split("/").pop().includes("."));
+  if (!publicFile && !shellPage) return;
+  // The simulator reads the condition from location.search. The static file is identical.
+  var key = shellPage ? "/" : (path.indexOf("/simulator/") === 0 ? path : request);
+  var online = fetch(request);
+  var cache = caches.open(CACHE);
+  event.waitUntil(online.then(function (response) {
+    if (!response.ok || response.redirected) return;
+    var copy = response.clone();
+    return cache.then(function (store) { return store.put(key, copy); });
+  }).catch(function () { /* A full cache must not block an online response. */ }));
+  event.respondWith(online.catch(function () {
+    return cache.then(function (store) { return store.match(key); }).then(function (hit) {
+      if (hit) return hit;
+      if (path.endsWith(".json")) {
+        return new Response('{"offline":true}', { status:503, headers:{"Content-Type":"application/json"} });
       }
-      return res;
-    }).catch(function () {
-      return caches.match(req).then(function (hit) {
-        if (hit) return hit;
-        if (isCatalogueJson) {
-          return new Response(JSON.stringify({ offline: true }), {
-            status: 503,
-            headers: { "Content-Type": "application/json" }
-          });
-        }
-        return caches.match("/") || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
+      return new Response("Offline. Reconnect to load this file.", {
+        status:503, headers:{"Content-Type":"text/plain; charset=utf-8"}
       });
-    }));
-    return;
-  }
-
-  // a page. Network first, cache is the offline fallback.
-  if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put("/", copy); });
-      return res;
-    }).catch(function () {
-      return caches.match("/").then(function (hit) { return hit || caches.match(req); });
-    }));
-    return;
-  }
-
-  // the sims and the static catalogue pages
-  if (url.pathname.indexOf("/simulator/") === 0 || url.pathname.indexOf("/catalogue/") === 0) {
-    e.respondWith(fetch(req).then(function (res) {
-      if (res.ok) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
-      }
-      return res;
-    }).catch(function () { return caches.match(req); }));
-  }
+    });
+  }));
 });
