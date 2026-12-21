@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T18:31:48.062394+00:00",
+  "generated_at": "2026-12-21T10:04:50.685339+00:00",
   "count": 5,
   "errors": [
     "CFPB: The read operation timed out"
@@ -9,45 +9,45 @@
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "SCHetch: Benchmarking VLMs for Verifiable PCB Schematic Reconstruction from Images",
-      "finding": "Vision-language models (VLMs) have made promising progress in visual understanding, but it remains under-explored how well they can understand complex visual artifacts and construct practical engineering designs. We introduce SCHetch, a benchmark for verifiable printed circuit board (PCB) schematic reconstruction fr...",
-      "url": "http://arxiv.org/abs/2612.19037v1",
+      "title": "AuroRUA: Training VLMs into Open-Source Robot-Use Agents with Reflective Fine-Tuning",
+      "finding": "While proprietary vision-language models (VLMs) have demonstrated remarkable performance in robot manipulation, the recipe for training a corresponding open-source robot-use agent remains an open question. To this end, we present AuroRUA, a robot-use agent trained with a proper harness and an effective self-training...",
+      "url": "http://arxiv.org/abs/2612.31345v1",
       "grade": "audit"
     },
     {
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "Visual Thought Action Model: Grounding Video Foundation Models for Generalizable Robot Manipulation",
-      "finding": "Powerful general-purpose video foundation models offer a promising source of transferable manipulation knowledge beyond costly robot demonstrations. Yet visual instruction following does not directly translate into effective closed-loop robot control. We introduce Visual Thought Action (VTA), an agentic framework th...",
-      "url": "http://arxiv.org/abs/2612.19032v1",
+      "title": "Flexible quantum error correction in silicon",
+      "finding": "Quantum computers are expected to solve problems intractable for conventional machines, but their information is fragile. Quantum error-correcting codes address this fragility by encoding information redundantly across many physical qubits and repeatedly checking for errors with multi-qubit measurements that leave t...",
+      "url": "http://arxiv.org/abs/2612.31343v1",
       "grade": "audit"
     },
     {
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "Paradifferential Neural Operators: Better Call Bony for Non-Linear PDEs",
-      "finding": "Neural Operators have emerged as powerful architectures for learning mappings between infinite-dimensional function spaces. While predominantly deployed as PDE surrogates, their broader promise in data-driven AI for Science requires models capable of rigorously resolving complex non-linear interactions. To address t...",
-      "url": "http://arxiv.org/abs/2612.19029v1",
+      "title": "Design Debt in Neural Retrieval: Encoders Should Read Like BM25",
+      "finding": "Neural retrievers are typically fine-tuned from general-purpose encoders, thereby inheriting design choices that were not made with retrieval in mind-what we call design debt. Whereas text generation depends on fine-grained linguistic features, we hypothesize that retrieval relies mainly on coarse-grained matching b...",
+      "url": "http://arxiv.org/abs/2612.31336v1",
       "grade": "audit"
     },
     {
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "Multifractality meets Quantum Designs",
-      "finding": "Ensembles of random states that reproduce the first $k$ moments of the Haar measure, known as quantum state $k$-designs, are a central resource in quantum information and a hallmark of ergodicity. In this work, we ask whether multifractal (MF) states can be Haar-like, and show that the answer is controlled by their...",
-      "url": "http://arxiv.org/abs/2612.19025v1",
+      "title": "FrameSig-MMD: an SE(3) signature kernel distributional metric for protein backbones",
+      "finding": "In response to the need for more principled distributional metrics for protein backbone generative models, we propose FrameSig-MMD. It sees a backbone as a path in SE(3) made of the relative motions between consecutive residues, and compares two sets of backbones by the maximum mean discrepancy (MMD) of a signature...",
+      "url": "http://arxiv.org/abs/2612.31333v1",
       "grade": "audit"
     },
     {
       "source_type": "academic",
       "source": "arXiv",
       "year": 2026,
-      "title": "HarnessKG: Evolving Hypergraph Memory for LLM Context Engineering",
-      "finding": "Large language models (LLMs) have demonstrated remarkable capabilities, but continue to exhibit structural limitations. They do not inherently learn continuously or maintain persistent memory, and their reasoning can be limited and difficult to audit. The performance of LLM-based systems depends both on model weight...",
-      "url": "http://arxiv.org/abs/2612.19018v1",
+      "title": "Searching for Ultralight Dark Matter with Pulsar Timing Correlations as a Smoking Gun",
+      "finding": "We present the first dedicated search for pulsar auto- and cross-correlations induced by ultralight axion-like dark matter (ALDM) in timing, using the third data release of the Parkes Pulsar Timing Array (PTA) program. Pulsar correlations capture the spatial and temporal coherence of the macroscopic ALDM wave field,...",
+      "url": "http://arxiv.org/abs/2612.31329v1",
       "grade": "audit"
     }
   ]
