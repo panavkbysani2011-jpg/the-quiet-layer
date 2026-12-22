@@ -355,15 +355,15 @@
   applyLangMode(currentLangMode(), true);
 
   function currentNav() {
-    try { return localStorage.getItem("pp_nav") === "sidebar" ? "sidebar" : "top"; } catch (e) { return "top"; }
+    return "sidebar";
   }
   function applyNav(nav, silent) {
-    var n = nav === "sidebar" ? "sidebar" : "top";
+    var n = "sidebar";
     document.documentElement.setAttribute("data-nav", n);
     try { localStorage.setItem("pp_nav", n); } catch (e) {}
     if (!silent) broadcastPref("pp_nav", n);
   }
-  applyNav(currentNav(), true);
+  applyNav("sidebar", true);
 
   function currentSidebarState() {
     try { return localStorage.getItem("pp_sidebar_state") === "collapsed" ? "collapsed" : "open"; } catch (e) { return "open"; }
@@ -1133,12 +1133,13 @@
       ? "<img class='avatar-img' src='" + esc(acc.photoURL) + "' alt='Account' referrerpolicy='no-referrer'>"
       : "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
     var gearSvg = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg>";
+    var brandMarkSvg = "<svg class='brand-mark' viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><rect x='2' y='2' width='20' height='20' rx='3' fill='none' stroke='currentColor' stroke-width='2'/><rect x='14' y='14' width='4' height='4' fill='var(--accent)'/><line x1='6' y1='13' x2='18' y2='13' stroke='currentColor' stroke-width='1.8'/><line x1='6' y1='9' x2='14' y2='9' stroke='var(--muted)' stroke-width='1.8'/></svg>";
     var mast =
       "<div class='masthead'>"
       + "<div class='masthead-head'>"
       + "<button class='sidebar-toggle-btn' id='sidebarToggleBtn' type='button' aria-controls='primaryNav' aria-expanded='true' aria-label='Collapse sidebar' title='Collapse sidebar'>" + sidebarIconSvg + "</button>"
       + "<button class='sidebar-open-btn' id='sidebarOpenBtn' type='button' aria-controls='primaryNav' aria-expanded='false' aria-label='Open sidebar' title='Open sidebar'>" + sidebarIconSvg + "</button>"
-      + "<a class='name' href='/'>The Quiet Layer</a>"
+      + "<a class='name' href='/'>" + brandMarkSvg + "<span>The Quiet Layer</span></a>"
       + "</div>"
       + "<nav class='main' id='primaryNav' aria-label='Primary'>"
       + "<a href='/' aria-label='Home'" + (opts.active === "/" || opts.active === "" ? " class='on'" : "") + ">" + iconHome + "<span>Home</span></a>"
@@ -1215,12 +1216,7 @@
       + "<div class='settings-section' data-setting-sec='customize rounding corners layout sidebar density'>"
       + "<div style='display:flex;justify-content:space-between;align-items:center'><div class='settings-sec-title' style='margin-bottom:0'>Customize Layout &amp; Rounding</div>"
       + "<button class='settings-action' id='resetLayoutSecBtn' type='button' title='Reset layout section' style='padding:3px 9px;font-size:13px'>&#8634; Reset</button></div>"
-      + "<div class='settings-row' style='margin-top:8px'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or collapsible left sidebar</small></div>"
-      + "<div class='seg-group' role='group' aria-label='Navigation layout'>"
-      + "<button class='seg-btn" + (curN === "top" ? " on" : "") + "' data-set-nav='top' type='button' aria-pressed='" + (curN === "top") + "'>Top Bar</button>"
-      + "<button class='seg-btn" + (curN === "sidebar" ? " on" : "") + "' data-set-nav='sidebar' type='button' aria-pressed='" + (curN === "sidebar") + "'>Left Sidebar</button>"
-      + "</div></div>"
-      + "<div class='settings-row'><div class='settings-label'><strong>Nav label style</strong><small>Full labels or compact icons on desktop</small></div>"
+      + "<div class='settings-row' style='margin-top:8px'><div class='settings-label'><strong>Nav label style</strong><small>Full labels or compact icons on the sidebar</small></div>"
       + "<div class='seg-group' role='group' aria-label='Nav label style'>"
       + "<button class='seg-btn" + (currentNavIcons() === "labels" ? " on" : "") + "' data-set-navicons='labels' type='button' aria-pressed='" + (currentNavIcons() === "labels") + "'>Labels</button>"
       + "<button class='seg-btn" + (currentNavIcons() === "compact" ? " on" : "") + "' data-set-navicons='compact' type='button' aria-pressed='" + (currentNavIcons() === "compact") + "'>Compact</button>"
@@ -1825,8 +1821,8 @@
       + "<div class='bento-hero'>"
       + "<div class='bento-main'>"
       + "<div>"
-      + "<h1 class='thesis'>What changed your mind at checkout?</h1>"
-      + "<p class='lead'>Try three simulated checkouts. See which fees, defaults and offers you noticed, then compare your choices with the design behind them.</p>"
+      + "<h1 class='thesis'>See what online checkouts hide from you.</h1>"
+      + "<p class='lead'>Try three simulated shops with zero real money. Spot every extra fee, pre-ticked option, and urgency trick, then compare your instincts with 75 real company audits.</p>"
       + "</div>"
       + "<div class='onboard-cta'>"
       + "<a class='btn-primary' href='/onboarding'>" + guidedLabel + "</a>"
@@ -1850,9 +1846,9 @@
       + "<p id='exampleHint'>Try removing the preselected extra.</p></div>"
       + "</div>"
       + "<div class='home-how' aria-label='How it works'>"
-      + "<div class='home-how-item'><span class='home-how-num'>1</span><div><strong>Shop 3 demos</strong><span>Spend zero real money. Act like you normally do.</span></div></div>"
-      + "<div class='home-how-item'><span class='home-how-num'>2</span><div><strong>See what slipped past</strong><span>We score every hidden fee, default, and timer.</span></div></div>"
-      + "<div class='home-how-item'><span class='home-how-num'>3</span><div><strong>Compare real audits</strong><span>Check 143 methods across 75 real companies.</span></div></div>"
+      + "<div class='home-how-item'><span class='home-how-num'>STEP 01</span><div><strong>Shop 3 simulated checkouts</strong><span>Spend zero real money. Buy naturally as you would on any site.</span></div></div>"
+      + "<div class='home-how-item'><span class='home-how-num'>STEP 02</span><div><strong>See every trick you missed</strong><span>We score every hidden fee, pre-selected add-on, and countdown pressure.</span></div></div>"
+      + "<div class='home-how-item'><span class='home-how-num'>STEP 03</span><div><strong>Compare 75 real audits</strong><span>Match what caught you out against 143 documented methods and company evidence.</span></div></div>"
       + "</div>"
       + (visitorRuns().length ? renderPlannerCard() : "")
       + "<div class='onboard-steps' aria-label='Explore the project'>"
@@ -5510,13 +5506,13 @@
     var html =
       "<div class='wrapped-hero'>"
       + "<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px'>"
-      + "<div class='wrapped-badge' style='margin-bottom:0'>" + esc(anonId) + " &middot; Privacy-Safe Summary</div>"
+      + "<div class='wrapped-badge' style='margin-bottom:0'>" + esc(anonId) + " &middot; Private Device Summary</div>"
       + renderSyncBadge()
       + "</div>"
       + "<h1 style='margin:4px 0 8px'>Your Quiet Wrapped</h1>"
       + "<p class='lead' style='margin:0 0 14px'>" + (runs.length
-        ? "A zero-PII debrief of your checkout attention and trap detection across " + runs.length + " local session" + (runs.length === 1 ? "" : "s") + "."
-        : "A zero-PII report for checkout attention and trap detection. No local sessions have been recorded yet.") + "</p>"
+        ? "Your personal checkout report across " + runs.length + " completed shop" + (runs.length === 1 ? "" : "s") + ": what extra charges slipped past, where you paused, and how your spotting improved."
+        : "Your personal checkout report. Once you finish a practice checkout in the Lab, this page shows which extra fees caught you out, where you hesitated, and what that would cost over a year.") + "</p>"
       + "<div style='display:flex;gap:8px;flex-wrap:wrap'>"
       + "<button type='button' class='settings-action' id='wrappedCopyMdBtn'>Copy Summary (Markdown)</button>"
       + "<button type='button' class='settings-action' id='wrappedDownloadJsonBtn'>Download Wrapped JSON</button>"

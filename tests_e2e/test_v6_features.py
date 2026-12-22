@@ -206,13 +206,8 @@ def test_v6_companies_sector_filter_and_report_bug(desktop_page, base_url):
     assert desktop_page.locator("text=5-Axis Frustration Breakdown").count() == 1
     assert desktop_page.locator("text=Persuasion Literacy Quiz").count() == 1
 
-    # Verify Left Sidebar mode on /wrapped is 248px wide, has 0px horizontal overflow, and collapses/expands cleanly
-    desktop_page.locator("#settingsBtn").click()
+    # Verify Left Sidebar mode is active on /wrapped (>=230px wide), has <=1px overflow, and collapses/expands cleanly
     desktop_page.wait_for_timeout(150)
-    desktop_page.evaluate("() => document.querySelector(\"[data-set-nav='sidebar']\").scrollIntoView({block:'center'})")
-    desktop_page.locator("[data-set-nav='sidebar']").click()
-    desktop_page.locator("#settingsClose").click()
-    desktop_page.wait_for_timeout(200)
     mast_w = desktop_page.evaluate("() => document.querySelector('.masthead').getBoundingClientRect().width")
     overflow = desktop_page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
     tools_overlap = desktop_page.evaluate(

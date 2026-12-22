@@ -251,7 +251,12 @@ a.fig:hover{outline:1px solid var(--muted);outline-offset:-1px;transition:outlin
   padding:18px var(--gutter);border-bottom:1px solid var(--rule);
   position:sticky;top:0;background:var(--bg);z-index:20;
 }
-.masthead .name{font-family:var(--serif);font-size:23px;font-weight:700;color:var(--head);letter-spacing:-.01em;text-decoration:none;line-height:1.15}
+.masthead .name{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--serif);font-size:21px;font-weight:700;color:var(--head);
+  letter-spacing:-.02em;font-kerning:normal;text-decoration:none;line-height:1.15;
+}
+.brand-mark{width:20px;height:20px;flex-shrink:0;display:block}
 nav.main{display:flex;align-items:center;gap:4px}
 nav.main a{
   display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
@@ -350,7 +355,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     gap:12px;padding:12px 10px;border:0;background:var(--raised);
   }
   [data-nav="sidebar"] .masthead-head{flex:none;gap:6px}
-  [data-nav="sidebar"] .masthead .name{font:600 17px/1.25 var(--sans);letter-spacing:-.03em}
+  [data-nav="sidebar"] .masthead .name{font:700 16.5px/1.2 var(--serif);letter-spacing:-.018em;font-kerning:normal}
   [data-nav="sidebar"] nav.main{
     flex-direction:column;align-items:stretch;gap:4px;flex:1;min-height:0;
     overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
@@ -1708,16 +1713,14 @@ html[data-surface="midnight"] .settings-section[data-setting-sec~="storage"]{
   body{background:#fff !important;color:#000 !important}
 }
 .home-how{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
-  margin:18px 0 22px;padding:14px 16px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;
+  margin:22px 0 26px;padding:18px 20px;
   border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);
 }
-.home-how-item{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.home-how-item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
 .home-how-num{
-  width:26px;height:26px;border-radius:var(--corner);flex:none;
-  display:inline-flex;align-items:center;justify-content:center;
-  font:600 13px/1 var(--mono);background:var(--tint-accent);color:var(--accent-text);
-  border:1px solid var(--accent);
+  font:600 13px/1 var(--mono);letter-spacing:.08em;color:var(--accent-text);
+  font-variant-numeric:tabular-nums;padding:0;margin:0;border:0;background:transparent;
 }
 .home-how-item strong{display:block;font-size:14px;color:var(--head);margin-bottom:2px}
 .home-how-item span{display:block;font-size:13px;color:var(--muted);line-height:1.4}
