@@ -28,9 +28,9 @@ html{scrollbar-gutter:stable}
   --tint-cool:rgba(6,118,71,.05);
   --tint-amber:rgba(161,92,0,.05);
 
-  /* the three faces (Modern Sans-Serif default) */
-  --serif:"Plus Jakarta Sans","Inter","Helvetica Neue",Arial,sans-serif;
-  --sans:"Inter","Plus Jakarta Sans","Helvetica Neue",Arial,sans-serif;
+  /* the three faces (Modern Sans-Serif default, zero generic Inter/Arial) */
+  --serif:"Plus Jakarta Sans","Source Sans 3",system-ui,sans-serif;
+  --sans:"Source Sans 3","Plus Jakarta Sans",system-ui,sans-serif;
   --mono:"JetBrains Mono","Courier New",monospace;
 
   /* the grid */
@@ -45,23 +45,23 @@ html{scrollbar-gutter:stable}
 
 [data-font="sans"],
 [data-font="modern"]{
-  --serif:"Plus Jakarta Sans","Inter","Helvetica Neue",Arial,sans-serif;
-  --sans:"Inter","Plus Jakarta Sans","Helvetica Neue",Arial,sans-serif;
+  --serif:"Plus Jakarta Sans","Source Sans 3",system-ui,sans-serif;
+  --sans:"Source Sans 3","Plus Jakarta Sans",system-ui,sans-serif;
   --mono:"JetBrains Mono","Courier New",monospace;
 }
 [data-font="editorial"]{
   --serif:"Playfair Display",Georgia,"Times New Roman",serif;
-  --sans:"Inter","Helvetica Neue",Arial,sans-serif;
+  --sans:"Source Sans 3","Plus Jakarta Sans",system-ui,sans-serif;
   --mono:"JetBrains Mono","Courier New",monospace;
 }
 [data-font="legible"]{
-  --serif:"Source Sans 3","Inter",sans-serif;
-  --sans:"Source Sans 3","Inter",sans-serif;
+  --serif:"Source Sans 3",system-ui,sans-serif;
+  --sans:"Source Sans 3",system-ui,sans-serif;
   --mono:"JetBrains Mono","Courier New",monospace;
 }
 [data-font="technical"]{
-  --serif:"Plus Jakarta Sans","Source Sans 3",sans-serif;
-  --sans:"Source Sans 3","Inter",sans-serif;
+  --serif:"Plus Jakarta Sans","Source Sans 3",system-ui,sans-serif;
+  --sans:"Source Sans 3","Plus Jakarta Sans",system-ui,sans-serif;
   --mono:"Fira Code","JetBrains Mono",monospace;
 }
 
@@ -159,12 +159,12 @@ body{
    type roles. Inter is the body, the serif is the display, mono is
    the number. The fourth face is not here, that is everywhere.
 ---------------------------------------------------------------- */
-h1,h2,h3{font-family:var(--serif);color:var(--head);font-weight:400;letter-spacing:-.02em}
+h1,h2,h3{font-family:var(--serif);color:var(--head);font-weight:400;letter-spacing:-.02em;text-wrap:balance}
 h1{font-size:clamp(38px,5.5vw,54px);line-height:1.08;margin:0 0 18px;letter-spacing:-.025em}
 h2{font:600 20px/1.35 var(--sans);letter-spacing:-.025em;color:var(--head);margin:0}
 h3{font-size:24px;line-height:1.2;margin:0 0 8px}
-p{margin:0 0 16px;max-width:var(--maxread)}
-a{color:inherit;text-underline-offset:3px}
+p{margin:0 0 16px;max-width:var(--maxread);text-wrap:pretty}
+a{color:inherit;text-underline-offset:.18em;text-decoration-skip-ink:auto}
 h1,h2,h3,section[id]{scroll-margin-top:84px}
 
 .serif{font-family:var(--serif)}
@@ -1852,3 +1852,15 @@ html[data-surface="midnight"] .settings-section[data-setting-sec~="storage"]{
   font-family:var(--mono);font-size:13px;
 }
 .psych-sync-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--muted);margin-top:8px}
+
+/* Optical craft, tabular figures, touch responsiveness & containment */
+button,a,input,select,summary,[role="button"]{touch-action:manipulation}
+.btn-primary,.btn-ghost,.seg-btn,.ob-step-pill,.ob-choice,.action-pill,.chip{user-select:none;-webkit-user-select:none}
+#obTimer,.psych-score,.psych-bar-val,.ob-progress-head,.sync-pill,.ql-sync-pill{font-variant-numeric:tabular-nums}
+.settings-panel,.cmd-panel,#qlCookieBanner,.modal-card,.shortcuts-panel{overscroll-behavior:contain}
+@media (forced-colors:active){
+  button,.btn-primary,.btn-ghost,.seg-btn,.chip{border:1px solid ButtonText}
+}
+@media (prefers-reduced-motion:reduce){
+  .swap,.ob-progress-fill,.psych-bar-fill,.psych-progress-fill,.ql-cookie-banner{animation:none !important;transition:none !important}
+}
