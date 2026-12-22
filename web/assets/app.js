@@ -3276,83 +3276,226 @@
     return shell({ active: "/catalog", side: side, html: html });
   }
 
+  function clipSvg(str, n) {
+    var s = String(str || "").replace(/\s+/g, " ").trim();
+    return s.length > n ? s.slice(0, n - 1).trim() + "..." : s;
+  }
+
+  function tacticDiagramArchetype(t) {
+    var id = String(t.id || "");
+    var layer = String(t.layer || "interface");
+    if (id === "manufactured-tradition" || id === "heritage-anchoring") return "timeline-origin";
+    if (id === "authority-borrowing" || id === "proxy-independence" || id === "citation-laundering" || id === "self-certified-compliance") return "trust-transfer";
+    if (id === "identity-transfer" || id === "idealised-imagery" || id === "surrogate-branding") return "identity-link";
+    if (id === "category-creation" || id === "standard-asymmetry" || id === "rename-retained-product") return "boundary-reframe";
+    if (id === "sensory-signature") return "sensory-loop";
+    if (id === "decoy-option" || id === "per-person-packaging" || id === "consideration-as-discount") return "option-compare";
+    if (id === "charm-pricing" || id === "strikethrough-anchor" || id === "invented-price-rule") return "price-anchor";
+    if (id === "drip-pricing" || id === "fee-laddering" || id === "quick-commerce-fee-stacking" || id === "seat-creep-expansion") return "fee-waterfall";
+    if (id === "virtual-currency" || id === "bnpl-zero-interest-illusion") return "token-mask";
+    if (id === "subscription-trap" || id === "forced-action" || id === "dispute-punishment" || id === "dependence-by-design") return "asymmetric-maze";
+    if (id === "preselected-addon" || id === "unrequested-addition" || id === "ai-agentic-bundling") return "default-fork";
+    if (id === "false-urgency" || id === "temporariness-framing" || id === "pace-manipulation") return "urgency-gauge";
+    if (id === "confirm-shaming" || id === "doubt-manufacturing" || id === "descriptor-softening") return "framing-contrast";
+    if (id === "variable-reward" || id === "gamified-streak-retention" || id === "manufactured-ritual" || id === "manufactured-occasion") return "ritual-loop";
+    if (layer === "brand") return "identity-link";
+    if (layer === "pricing") return "fee-waterfall";
+    if (layer === "structure") return "default-fork";
+    if (layer === "language") return "framing-contrast";
+    if (layer === "story") return "ritual-loop";
+    return "interface-steer";
+  }
+
   function tacticWireframeSvg(t) {
-    var layer = t.layer || "interface";
-    var diagrams = {
-      pricing: {
-        cap: "Pricing layer schematic: base quote expands through late-stage unbundled fees.",
-        inner: "<rect x='20' y='24' width='150' height='112' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
-          + "<text x='36' y='50' fill='var(--muted)' font-size='11' font-family='var(--mono)'>STEP 1: LISTING</text>"
-          + "<text x='36' y='80' fill='var(--head)' font-size='20' font-weight='700' font-family='var(--mono)'>Rs 4,200</text>"
-          + "<text x='36' y='102' fill='var(--cool)' font-size='11' font-family='var(--sans)'>Anchored headline</text>"
-          + "<path d='M178 80 L214 80' stroke='var(--accent)' stroke-width='2' stroke-dasharray='4 3'/>"
-          + "<polygon points='214,75 224,80 214,85' fill='var(--accent)'/>"
-          + "<rect x='232' y='24' width='228' height='112' rx='6' fill='var(--bg)' stroke='var(--accent)'/>"
-          + "<text x='248' y='50' fill='var(--accent)' font-size='11' font-family='var(--mono)'>STEP 4: CHECKOUT TOTAL</text>"
-          + "<text x='248' y='74' fill='var(--ink)' font-size='12' font-family='var(--mono)'>Base: 4,200 + Fee: 890 + Add-on: 499</text>"
-          + "<text x='248' y='106' fill='var(--hot)' font-size='20' font-weight='700' font-family='var(--mono)'>Rs 5,589 (+33%)</text>"
+    var arch = tacticDiagramArchetype(t);
+    var layerName = (typeof LAYERS !== "undefined" && LAYERS[t.layer]) ? LAYERS[t.layer] : String(t.layer || "Mechanism");
+    var tName = clipSvg(t.name || t.id, 30);
+    var yr = t.year ? String(t.year) : "Undated";
+    var anc = (t.ancestor && t.ancestor !== "foundational") ? clipSvg(t.ancestor.replace(/-/g, " "), 20) : "Foundational";
+    var mechShort = clipSvg(t.how || t.mechanism || "", 44);
+    var lawSt = (t.law && t.law.india && t.law.india.status) ? String(t.law.india.status).toUpperCase() : "REVIEW";
+    var citedN = 0;
+    if (typeof DB !== "undefined" && DB.companies && DB.companies.companies) {
+      DB.companies.companies.forEach(function (c) {
+        (c.findings || []).forEach(function (f) { if (f.tactic === t.id) citedN++; });
+      });
+    }
+
+    var node = function (x, y, w, h, kicker, label, strokeVar) {
+      var st = strokeVar || "var(--rule)";
+      return "<rect x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' rx='3' fill='var(--bg)' stroke='" + st + "'/>"
+        + "<text x='" + (x + 12) + "' y='" + (y + 22) + "' fill='var(--muted)' font-size='10.5' font-family='var(--mono)'>" + esc(kicker) + "</text>"
+        + "<text x='" + (x + 12) + "' y='" + (y + 44) + "' fill='var(--head)' font-size='12.5' font-weight='600' font-family='var(--sans)'>" + esc(clipSvg(label, 22)) + "</text>";
+    };
+    var arrow = function (x1, y1, x2, y2, col) {
+      var c = col || "var(--accent)";
+      return "<line x1='" + x1 + "' y1='" + y1 + "' x2='" + (x2 - 6) + "' y2='" + y2 + "' stroke='" + c + "' stroke-width='1.8'/>"
+        + "<polygon points='" + (x2 - 6) + "," + (y2 - 4) + " " + x2 + "," + y2 + " " + (x2 - 6) + "," + (y2 + 4) + "' fill='" + c + "'/>";
+    };
+
+    var map = {
+      "timeline-origin": {
+        label: "Origin & tradition arc",
+        cap: t.name + ": positions a commercial convention launched around " + yr + " as timeless norm, reducing price scrutiny.",
+        svg: node(16, 46, 134, 62, "LAUNCH (" + yr + ")", anc, "var(--rule)")
+          + arrow(150, 77, 174, 77)
+          + node(174, 46, 134, 62, "NARRATIVE", "Framed as timeless", "var(--accent)")
+          + arrow(308, 77, 332, 77, "var(--hot)")
+          + node(332, 46, 132, 62, "BUYER EFFECT", "Norm stops question", "var(--hot)")
+          + "<line x1='32' y1='130' x2='448' y2='130' stroke='var(--rule)' stroke-width='1.5'/>"
+          + "<circle cx='83' cy='130' r='4' fill='var(--head)'/><text x='83' y='148' text-anchor='middle' fill='var(--muted)' font-size='10.5' font-family='var(--mono)'>" + esc(yr) + "</text>"
+          + "<circle cx='241' cy='130' r='4' fill='var(--accent)'/><text x='241' y='148' text-anchor='middle' fill='var(--muted)' font-size='10.5' font-family='var(--mono)'>Repetition</text>"
+          + "<circle cx='398' cy='130' r='4' fill='var(--hot)'/><text x='398' y='148' text-anchor='middle' fill='var(--muted)' font-size='10.5' font-family='var(--mono)'>Today (" + citedN + " audits)</text>"
       },
-      interface: {
-        cap: "Interface layer schematic: visual hierarchy steers clicks toward the seller's preferred choice.",
-        inner: "<rect x='20' y='20' width='440' height='120' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
-          + "<text x='38' y='46' fill='var(--head)' font-size='14' font-weight='600' font-family='var(--sans)'>Add travel protection for Rs 499?</text>"
-          + "<rect x='38' y='62' width='16' height='16' rx='3' fill='var(--accent)'/>"
-          + "<path d='M42 70 L45 73 L51 66' stroke='#fff' stroke-width='2' fill='none'/>"
-          + "<text x='64' y='75' fill='var(--ink)' font-size='12.5' font-family='var(--sans)'>Pre-selected optional add-on (opt-out required)</text>"
-          + "<rect x='38' y='94' width='210' height='32' rx='4' fill='var(--accent)'/>"
-          + "<text x='143' y='114' text-anchor='middle' fill='#fff' font-size='12' font-weight='600' font-family='var(--sans)'>Continue with protection</text>"
-          + "<text x='325' y='114' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--sans)'>No thanks, risk trip</text>"
+      "trust-transfer": {
+        label: "Borrowed authority transfer",
+        cap: t.name + ": transfers credibility from an external signal onto the seller's own claim.",
+        svg: node(16, 48, 134, 64, "EXTERNAL SIGNAL", anc, "var(--cool)")
+          + arrow(150, 80, 174, 80, "var(--cool)")
+          + node(174, 48, 134, 64, "BRIDGE", tName, "var(--accent)")
+          + arrow(308, 80, 332, 80, "var(--hot)")
+          + node(332, 48, 132, 64, "OUTCOME", "Lower scepticism", "var(--hot)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
       },
-      structure: {
-        cap: "Structure layer schematic: asymmetric friction makes entry one click and exit a multi-screen maze.",
-        inner: "<rect x='20' y='26' width='110' height='44' rx='4' fill='var(--cool)' opacity='0.18' stroke='var(--cool)'/>"
-          + "<text x='75' y='52' text-anchor='middle' fill='var(--head)' font-size='12' font-family='var(--sans)'>1-Click Join</text>"
-          + "<rect x='20' y='92' width='90' height='42' rx='4' fill='var(--bg)' stroke='var(--rule)'/>"
-          + "<text x='65' y='117' text-anchor='middle' fill='var(--ink)' font-size='11' font-family='var(--sans)'>Account</text>"
-          + "<path d='M110 113 L134 113' stroke='var(--hot)' stroke-width='1.5'/>"
-          + "<rect x='134' y='92' width='96' height='42' rx='4' fill='var(--bg)' stroke='var(--rule)'/>"
-          + "<text x='182' y='117' text-anchor='middle' fill='var(--ink)' font-size='11' font-family='var(--sans)'>Retention</text>"
-          + "<path d='M230 113 L254 113' stroke='var(--hot)' stroke-width='1.5'/>"
-          + "<rect x='254' y='92' width='96' height='42' rx='4' fill='var(--bg)' stroke='var(--rule)'/>"
-          + "<text x='302' y='117' text-anchor='middle' fill='var(--ink)' font-size='11' font-family='var(--sans)'>Survey</text>"
-          + "<path d='M350 113 L374 113' stroke='var(--hot)' stroke-width='1.5'/>"
-          + "<rect x='374' y='92' width='86' height='42' rx='4' fill='var(--bg)' stroke='var(--hot)'/>"
-          + "<text x='417' y='117' text-anchor='middle' fill='var(--hot)' font-size='11' font-family='var(--sans)'>Confirm</text>"
+      "identity-link": {
+        label: "Identity & brand association",
+        cap: t.name + ": ties a product choice to personal identity rather than unit value.",
+        svg: node(16, 46, 134, 64, "BRAND CUE", tName, "var(--accent)")
+          + arrow(150, 78, 174, 78)
+          + node(174, 46, 134, 64, "SELF-IMAGE", "Who am I buying as?", "var(--rule)")
+          + arrow(308, 78, 332, 78, "var(--hot)")
+          + node(332, 46, 132, 64, "RESULT", "Price feels secondary", "var(--hot)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
       },
-      language: {
-        cap: "Language layer schematic: urgency, social proof, or confirm-shaming copy frames the decision.",
-        inner: "<rect x='20' y='22' width='440' height='116' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
-          + "<rect x='36' y='38' width='175' height='24' rx='3' fill='var(--tint-hot)' stroke='var(--hot)'/>"
-          + "<text x='123' y='54' text-anchor='middle' fill='var(--hot)' font-size='11' font-family='var(--mono)'>ONLY 1 LEFT AT THIS PRICE</text>"
-          + "<text x='36' y='88' fill='var(--head)' font-size='14' font-weight='600' font-family='var(--sans)'>24 shoppers are viewing this item right now</text>"
-          + "<text x='36' y='114' fill='var(--muted)' font-size='12' font-family='var(--sans)'>Loss framing + scarcity pressure before price verification</text>"
+      "boundary-reframe": {
+        label: "Category boundary reframe",
+        cap: t.name + ": reshapes what counts as a fair comparison before the buyer checks alternatives.",
+        svg: node(16, 46, 134, 64, "BEFORE FRAME", "Standard category", "var(--rule)")
+          + arrow(150, 78, 174, 78)
+          + node(174, 46, 134, 64, "REFRAME", tName, "var(--accent)")
+          + arrow(308, 78, 332, 78, "var(--hot)")
+          + node(332, 46, 132, 64, "NEW BENCHMARK", "Harder to compare", "var(--hot)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
       },
-      brand: {
-        cap: "Brand layer schematic: institutional trust cues mask commercial defaults.",
-        inner: "<rect x='20' y='22' width='440' height='116' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
-          + "<circle cx='72' cy='80' r='28' fill='var(--tint-cool)' stroke='var(--cool)' stroke-width='2'/>"
-          + "<text x='72' y='84' text-anchor='middle' fill='var(--cool)' font-size='11' font-family='var(--mono)'>TRUST</text>"
-          + "<text x='118' y='66' fill='var(--head)' font-size='15' font-weight='600' font-family='var(--serif)'>Verified Partner Guarantee</text>"
-          + "<text x='118' y='90' fill='var(--ink)' font-size='12.5' font-family='var(--sans)'>Halo effect lowers scrutiny of fee &amp; data terms</text>"
-          + "<text x='118' y='112' fill='var(--muted)' font-size='11.5' font-family='var(--mono)'>Identity cue -> Reduced comparison shopping</text>"
+      "sensory-loop": {
+        label: "Sensory cue conditioning",
+        cap: t.name + ": repeats a recognisable sensory marker to trigger automatic recall and comfort.",
+        svg: node(16, 48, 134, 62, "CUE", "Repeatable signal", "var(--accent)")
+          + arrow(150, 79, 174, 79)
+          + node(174, 48, 134, 62, "MEMORY", "Instant recognition", "var(--cool)")
+          + arrow(308, 79, 332, 79)
+          + node(332, 48, 132, 62, "SHORTCUT", "Skips comparison", "var(--hot)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
       },
-      story: {
-        cap: "Story & ritual layer schematic: streaks, points, and loss-aversion loops sustain habit.",
-        inner: "<rect x='20' y='22' width='440' height='116' rx='6' fill='var(--bg)' stroke='var(--rule)'/>"
-          + "<circle cx='76' cy='80' r='22' fill='var(--tint-accent)' stroke='var(--accent)' stroke-width='2'/>"
-          + "<text x='76' y='84' text-anchor='middle' fill='var(--head)' font-size='11' font-family='var(--mono)'>STREAK</text>"
-          + "<path d='M104 80 L154 80' stroke='var(--accent)' stroke-width='2'/>"
-          + "<rect x='158' y='52' width='130' height='56' rx='4' fill='var(--raised)' stroke='var(--rule)'/>"
-          + "<text x='223' y='78' text-anchor='middle' fill='var(--head)' font-size='12' font-family='var(--sans)'>Threat of loss</text>"
-          + "<text x='223' y='96' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>Streak freeze upsell</text>"
-          + "<path d='M292 80 L342 80' stroke='var(--accent)' stroke-width='2'/>"
-          + "<rect x='346' y='52' width='96' height='56' rx='4' fill='var(--tint-hot)' stroke='var(--hot)'/>"
-          + "<text x='394' y='84' text-anchor='middle' fill='var(--hot)' font-size='12' font-weight='600' font-family='var(--sans)'>Paid retention</text>"
+      "option-compare": {
+        label: "Asymmetric option matrix",
+        cap: t.name + ": structures alternatives so one seller-favoured tier looks artificially rational.",
+        svg: node(16, 52, 134, 64, "OPTION A", "Low anchor / narrow", "var(--rule)")
+          + node(173, 38, 134, 78, "TARGET TIER", tName, "var(--accent)")
+          + node(330, 52, 134, 64, "DECOY / HIGH", "Pushes middle choice", "var(--hot)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
+      },
+      "price-anchor": {
+        label: "Reference price shift",
+        cap: t.name + ": adjusts the first number seen so the final price appears discounted.",
+        svg: node(16, 46, 134, 64, "FIRST ANCHOR", "Sets mental ceiling", "var(--muted)")
+          + arrow(150, 78, 174, 78)
+          + node(174, 46, 134, 64, "FRAMING", tName, "var(--accent)")
+          + arrow(308, 78, 332, 78, "var(--hot)")
+          + node(332, 46, 132, 64, "PERCEIVED DEAL", "Feels like a saving", "var(--hot)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
+      },
+      "fee-waterfall": {
+        label: "Staged cost escalation",
+        cap: t.name + ": separates headline price from mandatory charges revealed after commitment.",
+        svg: node(16, 70, 124, 52, "STEP 1", "Headline quote", "var(--cool)")
+          + arrow(140, 96, 162, 96)
+          + node(162, 52, 136, 70, "LATE STEPS", "+ Fees / add-ons", "var(--amber)")
+          + arrow(298, 87, 320, 87, "var(--hot)")
+          + node(320, 32, 144, 90, "FINAL TOTAL", tName, "var(--hot)")
+          + "<text x='240' y='144' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
+      },
+      "token-mask": {
+        label: "Price unit abstraction",
+        cap: t.name + ": converts real currency into credits, points, or split instalments to blunt pain of paying.",
+        svg: node(16, 46, 134, 64, "REAL PRICE", "Direct money cost", "var(--rule)")
+          + arrow(150, 78, 174, 78)
+          + node(174, 46, 134, 64, "ABSTRACTION", tName, "var(--accent)")
+          + arrow(308, 78, 332, 78, "var(--hot)")
+          + node(332, 46, 132, 64, "BLUNTED PAIN", "Easier to overspend", "var(--hot)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
+      },
+      "asymmetric-maze": {
+        label: "Entry vs exit friction",
+        cap: t.name + ": lowers friction to enter while adding multi-step hurdles to opt out or cancel.",
+        svg: node(16, 26, 138, 48, "ENTER", "Single click flow", "var(--cool)")
+          + "<rect x='16' y='92' width='102' height='42' rx='3' fill='var(--bg)' stroke='var(--rule)'/><text x='67' y='117' text-anchor='middle' fill='var(--ink)' font-size='11' font-family='var(--sans)'>Account</text>"
+          + arrow(118, 113, 138, 113, "var(--hot)")
+          + "<rect x='138' y='92' width='102' height='42' rx='3' fill='var(--bg)' stroke='var(--rule)'/><text x='189' y='117' text-anchor='middle' fill='var(--ink)' font-size='11' font-family='var(--sans)'>Offer</text>"
+          + arrow(240, 113, 260, 113, "var(--hot)")
+          + "<rect x='260' y='92' width='102' height='42' rx='3' fill='var(--bg)' stroke='var(--rule)'/><text x='311' y='117' text-anchor='middle' fill='var(--ink)' font-size='11' font-family='var(--sans)'>Survey</text>"
+          + arrow(362, 113, 382, 113, "var(--hot)")
+          + "<rect x='382' y='92' width='82' height='42' rx='3' fill='var(--bg)' stroke='var(--hot)'/><text x='423' y='117' text-anchor='middle' fill='var(--hot)' font-size='11' font-family='var(--sans)'>Exit</text>"
+      },
+      "default-fork": {
+        label: "Default choice architecture",
+        cap: t.name + ": pre-sets the seller's preferred branch so inaction selects the higher-cost option.",
+        svg: node(16, 46, 134, 64, "DEFAULT PATH", "Pre-selected", "var(--hot)")
+          + arrow(150, 78, 174, 78, "var(--hot)")
+          + node(174, 46, 134, 64, "MECHANISM", tName, "var(--accent)")
+          + arrow(308, 78, 332, 78)
+          + node(332, 46, 132, 64, "OPT-OUT", "Extra effort needed", "var(--rule)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
+      },
+      "urgency-gauge": {
+        label: "Time & scarcity pressure",
+        cap: t.name + ": compresses decision time so buyers skip comparing alternatives.",
+        svg: "<rect x='24' y='34' width='432' height='18' rx='3' fill='var(--bg)' stroke='var(--rule)'/>"
+          + "<rect x='24' y='34' width='340' height='18' rx='3' fill='var(--tint-hot)' stroke='var(--hot)'/>"
+          + "<text x='24' y='26' fill='var(--hot)' font-size='11' font-family='var(--mono)'>TIME PRESSURE: HIGH</text>"
+          + "<text x='456' y='26' text-anchor='end' fill='var(--muted)' font-size='11' font-family='var(--mono)'>VERIFY WINDOW: LOW</text>"
+          + node(24, 70, 200, 56, "TRIGGER", tName, "var(--accent)")
+          + arrow(224, 98, 256, 98, "var(--hot)")
+          + node(256, 70, 200, 56, "EFFECT", "Skips price check", "var(--hot)")
+          + "<text x='240' y='148' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
+      },
+      "framing-contrast": {
+        label: "Choice wording asymmetry",
+        cap: t.name + ": styles preferred and declined actions unequally to steer attention.",
+        svg: node(16, 46, 198, 64, "PREFERRED BY SELLER", "High contrast + gain framing", "var(--accent)")
+          + "<text x='240' y='84' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>vs</text>"
+          + node(266, 46, 198, 64, "DECLINE / ALTERNATIVE", "Muted or guilt wording", "var(--rule)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
+      },
+      "ritual-loop": {
+        label: "Habit & retention cycle",
+        cap: t.name + ": links recurring occasions or loss aversion to repeated spending.",
+        svg: node(16, 46, 134, 64, "TRIGGER", "Cue or occasion", "var(--accent)")
+          + arrow(150, 78, 174, 78)
+          + node(174, 46, 134, 64, "INVESTMENT", tName, "var(--rule)")
+          + arrow(308, 78, 332, 78, "var(--hot)")
+          + node(332, 46, 132, 64, "RETENTION", "Harder to step back", "var(--hot)")
+          + "<path d='M398 110 L398 134 L83 134 L83 116' fill='none' stroke='var(--muted)' stroke-width='1.4' stroke-dasharray='4 3'/>"
+      },
+      "interface-steer": {
+        label: "Interface visual steering",
+        cap: t.name + ": uses hierarchy, placement, or visual salience to guide the click path.",
+        svg: node(16, 46, 134, 64, "ENTRY", "First glance", "var(--rule)")
+          + arrow(150, 78, 174, 78)
+          + node(174, 46, 134, 64, "STEERING", tName, "var(--accent)")
+          + arrow(308, 78, 332, 78, "var(--hot)")
+          + node(332, 46, 132, 64, "CLICK PATH", "Favoured action", "var(--hot)")
+          + "<text x='240' y='140' text-anchor='middle' fill='var(--muted)' font-size='11' font-family='var(--mono)'>" + esc(mechShort) + "</text>"
       }
     };
-    var d = diagrams[layer] || diagrams.interface;
+
+    var d = map[arch] || map["interface-steer"];
     return "<div class='wireframe-box'>"
-      + "<svg viewBox='0 0 480 160' role='img' aria-label='" + esc(d.cap) + "'>" + d.inner + "</svg>"
+      + "<div class='wireframe-head'>"
+      + "<span class='wireframe-kicker'>" + esc(layerName) + " &middot; " + esc(d.label) + "</span>"
+      + "<span class='wireframe-meta'>Origin " + esc(yr) + " &middot; India: " + esc(lawSt) + " &middot; " + citedN + " " + (citedN === 1 ? "audit" : "audits") + "</span>"
+      + "</div>"
+      + "<svg viewBox='0 0 480 162' role='img' aria-label='" + esc(d.cap) + "'>" + d.svg + "</svg>"
       + "<div class='wireframe-cap'>" + esc(d.cap) + "</div>"
       + "</div>";
   }
@@ -3538,25 +3681,24 @@
       var pKeys = Object.keys(t.perspectives);
       var isLegacy = pKeys.every(function (k) { return k === "seller" || k === "buyer" || k === "author"; });
       var legacyMeta = {
-        seller: { label: "Seller perspective &middot; Commercial rationale", color: "var(--cool)", cls: "seller", detailPrefix: "Tradeoff: " },
-        buyer: { label: "Buyer perspective &middot; Choice architecture", color: "var(--amber)", cls: "buyer", detailPrefix: "Cognitive mechanism: " },
-        author: { label: "Author analysis &middot; Commercial strategy synthesis", color: "var(--hot)", cls: "author", detailPrefix: "" }
+        seller: { label: "Seller rationale", detailPrefix: "Tradeoff: " },
+        buyer: { label: "Buyer experience", detailPrefix: "Mechanism: " },
+        author: { label: "Research synthesis", detailPrefix: "" }
       };
-      var pColors = ["var(--cool)", "var(--amber)", "var(--hot)", "#8b5cf6"];
-      var pContent = "<div class='cmp-grid-3'>" + pKeys.map(function (k, idx) {
+      var pContent = "<div class='persp-list'>" + pKeys.map(function (k, idx) {
         var val = t.perspectives[k] || {};
         var meta = legacyMeta[k];
-        var color = meta ? meta.color : pColors[idx % pColors.length];
-        var cls = meta ? " " + meta.cls : "";
         var label = meta ? meta.label : esc(k);
         var mainText = typeof val === "string" ? val : (val.summary || val.rationale || val.experience || val.synthesis || "");
         var detailText = typeof val === "string" ? "" : (val.detail || val.tradeoffs || val.cognitive_effect || "");
         var detailPrefix = meta ? meta.detailPrefix : "";
-        return "<div class='cmp-card" + cls + "' style='border-top:2px solid " + color + "'>"
-          + "<span class='cmp-lbl' style='color:" + color + "'>" + label + "</span>"
-          + "<p style='margin:6px 0 4px;font-size:14.5px'>" + esc(mainText) + "</p>"
-          + (detailText ? "<p class='muted' style='margin:0;font-size:13px'>" + detailPrefix + esc(detailText) + "</p>" : "")
-          + "</div>";
+        return "<article class='persp-item'>"
+          + "<div class='persp-lens'><span class='persp-num'>0" + (idx + 1) + "</span><span class='persp-name'>" + label + "</span></div>"
+          + "<div class='persp-body'>"
+          + "<p class='persp-summary'>" + esc(mainText) + "</p>"
+          + (detailText ? "<p class='persp-detail'>" + detailPrefix + esc(detailText) + "</p>" : "")
+          + "</div>"
+          + "</article>";
       }).join("") + "</div>";
       persSec = sec("perspectives", isLegacy ? "Three perspectives" : "Perspectives", pContent);
     }
@@ -3903,30 +4045,29 @@
       + "<h2 style='margin:40px 0 8px'>Findings, " + c.findings.length + "</h2>"
       + "<div style='border:1px solid var(--rule);border-radius:4px;background:var(--raised);padding:4px 16px'>" + frows + "</div>"
       + "<h2 style='margin:40px 0 8px'>The reading</h2>"
-      + "<p style='background:var(--raised);padding:18px;border-left:2px solid var(--head);border-radius:4px;color:var(--ink);font-size:15px;max-width:66ch'>" + esc(c.reading) + "</p>"
+      + "<p class='reading-box'>" + esc(c.reading) + "</p>"
       + (c.perspectives && Object.keys(c.perspectives).length > 0 ? (function () {
         var pKeys = Object.keys(c.perspectives);
-        var isLegacy = pKeys.every(function (k) { return k === "seller" || k === "buyer" || k === "author"; });
         var legacyMeta = {
-          seller: { label: "Seller commercial rationale", color: "var(--cool)" },
-          buyer: { label: "Buyer choice architecture", color: "var(--amber)" },
-          author: { label: "Author synthesis", color: "var(--hot)" }
+          seller: { label: "Seller rationale" },
+          buyer: { label: "Buyer experience" },
+          author: { label: "Research synthesis" }
         };
-        var pColors = ["var(--cool)", "var(--amber)", "var(--hot)", "#8b5cf6"];
         return "<h2 style='margin:40px 0 8px'>Perspectives on this commercial stack</h2>"
-          + "<div style='display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px'>"
+          + "<div class='persp-list'>"
           + pKeys.map(function (k, idx) {
             var val = c.perspectives[k] || {};
             var meta = legacyMeta[k];
-            var color = meta ? meta.color : pColors[idx % pColors.length];
             var label = meta ? meta.label : esc(k);
             var mainText = typeof val === "string" ? val : (val.summary || val.rationale || val.experience || val.synthesis || "");
             var detailText = typeof val === "string" ? "" : (val.detail || val.tradeoffs || val.cognitive_effect || "");
-            return "<div class='card' style='border-left:3px solid " + color + ";padding:14px'>"
-              + "<div class='top'><span class='grp' style='color:" + color + "'>" + label + "</span></div>"
-              + "<p style='margin:6px 0 0;font-size:14px'>" + esc(mainText) + "</p>"
-              + (detailText ? "<p class='muted' style='margin:4px 0 0;font-size:13px'>" + esc(detailText) + "</p>" : "")
-              + "</div>";
+            return "<article class='persp-item'>"
+              + "<div class='persp-lens'><span class='persp-num'>0" + (idx + 1) + "</span><span class='persp-name'>" + label + "</span></div>"
+              + "<div class='persp-body'>"
+              + "<p class='persp-summary'>" + esc(mainText) + "</p>"
+              + (detailText ? "<p class='persp-detail'>" + esc(detailText) + "</p>" : "")
+              + "</div>"
+              + "</article>";
           }).join("")
           + "</div>";
       })() : "")

@@ -1128,10 +1128,56 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 /* Wireframe SVG Specimen & Tactic Combo Clusters */
 .wireframe-box{
   border:1px solid var(--rule);border-radius:var(--corner);background:var(--raised);
-  padding:16px;margin:20px 0;
+  padding:18px;margin:20px 0 28px;
+}
+.wireframe-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--rule);
+}
+.wireframe-kicker{
+  font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--accent-text);font-weight:600;
+}
+.wireframe-meta{
+  font-family:var(--mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;
 }
 .wireframe-box svg{width:100%;height:auto;display:block;max-height:240px}
-.wireframe-cap{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:8px}
+.wireframe-cap{font-family:var(--sans);font-size:13.5px;line-height:1.45;color:var(--muted);margin-top:10px}
+
+/* Editorial Perspectives List (clean 2-column reading rail, zero side stripes) */
+.persp-list{
+  display:grid;grid-template-columns:1fr;border:1px solid var(--rule);
+  border-radius:var(--corner);background:var(--raised);margin-top:12px;
+}
+.persp-item{
+  display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:14px 24px;
+  padding:18px 20px;border-bottom:1px solid var(--rule);align-items:start;
+}
+.persp-item:last-child{border-bottom:0}
+.persp-lens{min-width:0}
+.persp-num{
+  display:block;font-family:var(--mono);font-size:13px;color:var(--accent-text);
+  font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:4px;
+}
+.persp-name{
+  display:block;font-family:var(--sans);font-size:14px;font-weight:600;
+  color:var(--head);line-height:1.35;
+}
+.persp-body{min-width:0}
+.persp-summary{
+  margin:0;font-size:15.5px;line-height:1.55;color:var(--head);max-width:64ch;text-wrap:pretty;
+}
+.persp-detail{
+  margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted);max-width:64ch;text-wrap:pretty;
+}
+.reading-box{
+  background:var(--raised);border:1px solid var(--rule);border-radius:var(--corner);
+  padding:18px 20px;color:var(--ink);font-size:15px;line-height:1.6;max-width:68ch;
+  text-wrap:pretty;margin:10px 0 0;
+}
+@media (max-width:720px){
+  .persp-item{grid-template-columns:1fr;gap:8px;padding:16px}
+}
 .combo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 @media (max-width:600px){.combo-grid{grid-template-columns:1fr}}
 .combo-card{
