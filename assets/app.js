@@ -1726,7 +1726,7 @@
       + "<a class='btn-primary' href='/onboarding'>" + guidedLabel + "</a>"
       + "<a class='btn-ghost' href='/lab'>Choose a simulator</a>"
       + "</div>"
-      + "<p class='home-note'>No purchases. No account required.</p>"
+      + "<p class='home-note'>No purchases. No account required. Takes 3 to 5 minutes.</p>"
       + "</div>"
       + "<div class='home-example' aria-label='Example checkout' role='group'>"
       + "<h2>Order summary</h2>"
@@ -1735,6 +1735,11 @@
       + "<label><input type='checkbox' checked id='exampleCover'> Ticket protection <span>₹60</span></label>"
       + "<div class='example-total'><span>Total</span><output for='exampleCover' id='exampleTotal'>₹600</output></div>"
       + "<p id='exampleHint'>Try removing the preselected extra.</p></div>"
+      + "</div>"
+      + "<div class='home-how' aria-label='How it works'>"
+      + "<div class='home-how-item'><span class='home-how-num'>1</span><div><strong>Shop 3 demos</strong><span>Spend zero real money. Act like you normally do.</span></div></div>"
+      + "<div class='home-how-item'><span class='home-how-num'>2</span><div><strong>See what slipped past</strong><span>We score every hidden fee, default, and timer.</span></div></div>"
+      + "<div class='home-how-item'><span class='home-how-num'>3</span><div><strong>Compare real audits</strong><span>Check 143 methods across 75 real companies.</span></div></div>"
       + "</div>"
       + (visitorRuns().length ? renderPlannerCard() : "")
       + "<div class='onboard-steps' aria-label='Explore the project'>"
@@ -1882,18 +1887,26 @@
 
     var body = "";
     if (step === 1) {
+      var taskPreview = (st.tasks || []).map(function (t, i) {
+        return "<span><strong>" + (i + 1) + ".</strong> " + esc(t.nm) + "</span>";
+      }).join("");
       body =
-        "<div class='ob-card'>"
-        + "<h2 style='font-size:18px;margin:0 0 8px'>What gets saved?</h2>"
-        + "<p style='font-size:15px;margin:0 0 10px'>Each simulation records choices, interaction timing and your answers. Nothing is purchased. You can leave at any time or skip a task without a score.</p>"
-        + "<p class='muted' style='font-size:14px;margin:0 0 14px'>Practice runs stay in this browser by default. You can separately opt in to syncing summaries in Account. Practice is separate from the participant study.</p>"
+        "<div class='ob-overview' aria-label='What to expect'>"
+        + "<div class='ob-overview-step'><strong>1. Shop normally</strong><span>3 short checkouts (3 to 5 min total, zero real money).</span></div>"
+        + "<div class='ob-overview-step'><strong>2. Answer recall</strong><span>1 quick question after each checkout receipt.</span></div>"
+        + "<div class='ob-overview-step'><strong>3. View score</strong><span>See traps spotted, missed, and estimated annual cost.</span></div>"
+        + "</div>"
+        + "<div class='ob-card'>"
+        + "<h2 style='font-size:18px;margin:0 0 8px'>1. Browser consent (no name or email)</h2>"
+        + "<p style='font-size:15px;margin:0 0 10px'>Each simulation records your choices, timing, and recall answers so we can score what you noticed. Nothing is purchased, and you can skip any task.</p>"
+        + "<p class='muted' style='font-size:14px;margin:0 0 14px'>Runs stay in this browser by default. Practice is separate from the participant study.</p>"
         + "<label style='display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--head);font-weight:500'>"
         + "<input type='checkbox' id='obConsentChk'" + (st.consent ? " checked" : "") + " style='width:18px;height:18px;accent-color:var(--accent)'>"
         + "<span>I agree to save my practice runs in this browser.</span>"
         + "</label>"
         + "</div>"
         + "<div class='ob-card'>"
-
+        + "<h2 style='font-size:18px;margin:0 0 12px'>2. Quick calibration (2 clicks)</h2>"
         + "<p style='font-size:14px;font-weight:600;color:var(--head);margin:0 0 4px'>How confident are you at spotting sales tactics?</p>"
         + "<div class='ob-choices' id='obConfChoices'>"
         + "<button type='button' class='ob-choice" + (st.confidence === "low" ? " on" : "") + "' data-ob-conf='low'><strong>Low</strong><span>I usually click through quickly</span></button>"
@@ -1906,12 +1919,18 @@
         + "<button type='button' class='ob-choice" + (st.habit === "subs" ? " on" : "") + "' data-ob-habit='subs'><strong>Subscriptions</strong><span>Trials, renewals, cancellations</span></button>"
         + "<button type='button' class='ob-choice" + (st.habit === "retail" ? " on" : "") + "' data-ob-habit='retail'><strong>Retail &amp; Delivery</strong><span>Phones, food, flash sales</span></button>"
         + "</div>"
-        + "<div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap'>"
+        + "<div class='ob-ready-list' aria-label='Readiness checklist'>"
+        + "<span class='ob-ready-pill" + (st.consent ? " done" : "") + "' data-ob-req='consent'>" + (st.consent ? "Done: Consent" : "1. Check consent") + "</span>"
+        + "<span class='ob-ready-pill" + (st.confidence ? " done" : "") + "' data-ob-req='confidence'>" + (st.confidence ? "Done: Confidence" : "2. Pick confidence") + "</span>"
+        + "<span class='ob-ready-pill" + (st.habit ? " done" : "") + "' data-ob-req='habit'>" + (st.habit ? "Done: Checkout habit" : "3. Pick checkout type") + "</span>"
+        + "</div>"
+        + "<div class='ob-task-preview' aria-label='Assigned tasks'><strong>Your 3 checkouts:</strong> " + taskPreview + "</div>"
+        + "<div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px'>"
         + "<div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap'>"
         + "<button type='button' class='btn-primary' id='obStartBtn' aria-describedby='obStartHint'" + (startReady ? "" : " disabled") + ">Start first task</button>"
         + "<button type='button' class='btn-ghost' id='obReshuffleBtn'>Shuffle tasks</button>"
         + "</div>"
-        + "<span id='obStartHint' class='muted' aria-live='polite' style='font-size:12.5px'>" + onboardingStartHint(st) + "</span>"
+        + "<span id='obStartHint' class='muted' aria-live='polite' style='font-size:13px'>" + onboardingStartHint(st) + "</span>"
         + "</div></div>";
     } else if (step === 2) {
       var idx = Math.min(2, Math.max(0, st.taskIdx || 0));
@@ -1925,6 +1944,7 @@
         + "<span id='obTimer' aria-label='Time on this task'>00:00</span>"
         + "<button type='button' class='btn-primary' id='obNextTaskBtn' aria-describedby='obSaveStatus' disabled>" + (idx < 2 ? "Next task" : "See results") + "</button>"
         + "</div></div>"
+        + "<p class='ob-step2-guide'>Shop inside the checkout below (no real money). Once you reach the receipt and answer the final question, Next task unlocks automatically.</p>"
         + "<div class='sim-frame-wrap'>"
         + "<iframe class='simframe' id='obSimFrame' src='/simulator/" + esc(curTask.id) + ".html?c=" + esc(curTask.arm) + tParam + "' title='" + esc(curTask.nm) + "'></iframe>"
         + "</div>"
@@ -1964,6 +1984,11 @@
         + "<button type='button' class='btn-primary' id='obFinishBtn'>Finish &amp; open Lab</button>"
         + "<a class='btn-ghost' href='/quiz' style='text-decoration:none'>Take 5-question literacy quiz</a>"
         + "<button type='button' class='btn-ghost' id='obResetBtn'>Run a new 3-task set</button>"
+        + "</div>"
+        + "<div class='ob-next-grid' aria-label='Recommended next steps'>"
+        + "<a class='ob-next-card' href='/wrapped'><strong>Your Quiet Wrapped</strong><span>Full 5-axis attention &amp; annual cost breakdown.</span></a>"
+        + "<a class='ob-next-card' href='/catalog'><strong>143 Persuasion Methods</strong><span>See the exact tactics you just met and their law status.</span></a>"
+        + "<a class='ob-next-card' href='/companies'><strong>75 Company Audits</strong><span>Compare storefronts with real-world regulatory findings.</span></a>"
         + "</div></div>";
     }
 
@@ -1997,6 +2022,17 @@
       var ready = onboardingStartReady(st);
       if (startBtn) startBtn.disabled = !ready;
       if (startHint) startHint.textContent = onboardingStartHint(st);
+      var reqMap = {
+        consent: { ok: !!st.consent, yes: "Done: Consent", no: "1. Check consent" },
+        confidence: { ok: !!st.confidence, yes: "Done: Confidence", no: "2. Pick confidence" },
+        habit: { ok: !!st.habit, yes: "Done: Checkout habit", no: "3. Pick checkout type" }
+      };
+      Object.keys(reqMap).forEach(function (k) {
+        var pill = document.querySelector('[data-ob-req="' + k + '"]');
+        if (!pill) return;
+        pill.classList.toggle("done", reqMap[k].ok);
+        pill.textContent = reqMap[k].ok ? reqMap[k].yes : reqMap[k].no;
+      });
     }
     if (chk) chk.addEventListener("change", function () {
       st.consent = !!this.checked;
