@@ -548,6 +548,18 @@ window.SimEngine = (function () {
       rec.frustrationScore = 0;
       rec.frustrationTriggers = [];
       rec.frustration = null;
+      rec.hesitationIndex = 0;
+      rec.pauseCount = 0;
+      rec.totalPauseMs = 0;
+      rec.maxPauseMs = 0;
+      rec.clickCount = 0;
+      rec.interactiveClickCount = 0;
+      rec.mouseDistancePx = 0;
+      rec.mouseDitherCount = 0;
+      rec.mouseVelocityAvg = 0;
+      rec.optionReversals = 0;
+      rec.stepTimingMs = {};
+      rec.consentMode = "implicit";
       if (E.telemetry && typeof E.telemetry.snapshot === "function") {
         try {
           var adTrace = (E.adaptive && typeof E.adaptive.summary === "function") ? E.adaptive.summary() : null;
@@ -562,6 +574,18 @@ window.SimEngine = (function () {
           rec.frustrationScore = typeof snap.frustrationScore === "number" ? snap.frustrationScore : 0;
           rec.frustrationTriggers = Array.isArray(snap.frustrationTriggers) ? snap.frustrationTriggers : [];
           rec.frustration = snap.frustration || null;
+          rec.hesitationIndex = typeof snap.hesitationIndex === "number" ? snap.hesitationIndex : 0;
+          rec.pauseCount = typeof snap.pauseCount === "number" ? snap.pauseCount : 0;
+          rec.totalPauseMs = typeof snap.totalPauseMs === "number" ? snap.totalPauseMs : 0;
+          rec.maxPauseMs = typeof snap.maxPauseMs === "number" ? snap.maxPauseMs : 0;
+          rec.clickCount = typeof snap.clickCount === "number" ? snap.clickCount : 0;
+          rec.interactiveClickCount = typeof snap.interactiveClickCount === "number" ? snap.interactiveClickCount : 0;
+          rec.mouseDistancePx = typeof snap.mouseDistancePx === "number" ? snap.mouseDistancePx : 0;
+          rec.mouseDitherCount = typeof snap.mouseDitherCount === "number" ? snap.mouseDitherCount : 0;
+          rec.mouseVelocityAvg = typeof snap.mouseVelocityAvg === "number" ? snap.mouseVelocityAvg : 0;
+          rec.optionReversals = typeof snap.optionReversals === "number" ? snap.optionReversals : 0;
+          rec.stepTimingMs = snap.stepTimingMs || {};
+          rec.consentMode = (snap.consent && snap.consent.mode) || "implicit";
         } catch (err) {}
       }
       if (E.adaptive && typeof E.adaptive.getVector === "function") {
@@ -680,7 +704,17 @@ window.SimEngine = (function () {
         regretFlag: rec.regretFlag,
         tortuosity: rec.tortuosity || 0,
         scrollBacks: rec.scrollBacks || 0,
-        exitIntents: rec.exitIntents || 0
+        exitIntents: rec.exitIntents || 0,
+        hesitationIndex: rec.hesitationIndex || 0,
+        pauseCount: rec.pauseCount || 0,
+        totalPauseMs: rec.totalPauseMs || 0,
+        maxPauseMs: rec.maxPauseMs || 0,
+        clickCount: rec.clickCount || 0,
+        mouseDistancePx: rec.mouseDistancePx || 0,
+        mouseDitherCount: rec.mouseDitherCount || 0,
+        mouseVelocityAvg: rec.mouseVelocityAvg || 0,
+        optionReversals: rec.optionReversals || 0,
+        consentMode: rec.consentMode || "implicit"
       };
       try {
         fetch(url, {

@@ -1214,7 +1214,7 @@
       + "</div>"
       + "<div class='settings-section' data-setting-sec='customize rounding corners layout sidebar density'>"
       + "<div style='display:flex;justify-content:space-between;align-items:center'><div class='settings-sec-title' style='margin-bottom:0'>Customize Layout &amp; Rounding</div>"
-      + "<button class='settings-action' id='resetLayoutSecBtn' type='button' title='Reset layout section' style='padding:3px 9px;font-size:12px'>&#8634; Reset</button></div>"
+      + "<button class='settings-action' id='resetLayoutSecBtn' type='button' title='Reset layout section' style='padding:3px 9px;font-size:13px'>&#8634; Reset</button></div>"
       + "<div class='settings-row' style='margin-top:8px'><div class='settings-label'><strong>Navigation bar</strong><small>Top header or collapsible left sidebar</small></div>"
       + "<div class='seg-group' role='group' aria-label='Navigation layout'>"
       + "<button class='seg-btn" + (curN === "top" ? " on" : "") + "' data-set-nav='top' type='button' aria-pressed='" + (curN === "top") + "'>Top Bar</button>"
@@ -1256,7 +1256,7 @@
       + "</div>"
       + "<div class='settings-section' data-setting-sec='font typography scale line height'>"
       + "<div style='display:flex;justify-content:space-between;align-items:center'><div class='settings-sec-title' style='margin-bottom:0'>Font Customizer</div>"
-      + "<button class='settings-action' id='resetFontSecBtn' type='button' title='Reset font section' style='padding:3px 9px;font-size:12px'>&#8634; Reset</button></div>"
+      + "<button class='settings-action' id='resetFontSecBtn' type='button' title='Reset font section' style='padding:3px 9px;font-size:13px'>&#8634; Reset</button></div>"
       + "<div class='settings-preview-card' style='margin-top:10px'>"
       + "<div class='settings-preview-aa'>Aa</div>"
       + "<div style='flex:1'><strong style='font-size:13.5px;color:var(--head);display:block'>Typeface &amp; number specimen</strong><small class='muted' style='font-size:13px'>How spending is engineered, 0123456789</small></div>"
@@ -1379,7 +1379,7 @@
       + "<option value='other'>Other</option>"
       + "</select></label>"
       + "<label style='font-size:13px'>What happened?<br><textarea id='bugDesc' rows='4' required placeholder='Describe the unexpected behaviour or visual issue...' style='width:100%;margin-top:4px;font-family:inherit;font-size:13.5px;padding:8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)'></textarea></label>"
-      + "<div class='mono muted' id='bugMetaPreview' style='font-size:11.5px'></div>"
+      + "<div class='mono muted' id='bugMetaPreview' style='font-size:13px'></div>"
       + "<div style='display:flex;gap:8px;justify-content:flex-end'>"
       + "<button type='button' class='settings-action' id='bugCancelBtn'>Cancel</button>"
       + "<button type='submit' class='btn' style='padding:8px 14px;font-size:13px'>Save &amp; Copy Report</button>"
@@ -1400,7 +1400,7 @@
       + "<div class='clarify-bar-body'>"
       + "<div class='clarify-bar-title'>Need a clearer view of this checkout?</div>"
       + "<p class='clarify-bar-msg' id='clarifyBarMsg'>We noticed some back-and-forth on this screen. You can switch to the Neutral control arm or inspect the trap breakdown at any time.</p>"
-      + "<p class='muted' id='clarifyWhyDetail' hidden style='font-size:12px;margin:6px 0 0'>Triggered by hesitation signals (scroll-backs, rapid option changes, or screen dwell spikes). Battery data is never used here.</p>"
+      + "<p class='muted' id='clarifyWhyDetail' hidden style='font-size:13px;margin:6px 0 0'>Triggered by hesitation signals (scroll-backs, rapid option changes, or screen dwell spikes). Battery data is never used here.</p>"
       + "<div class='clarify-bar-actions'>"
       + "<a class='settings-action' id='clarifyBarLink' href='/lab' style='text-decoration:none'>View breakdown</a>"
       + "<button type='button' class='settings-action' id='clarifyWhyBtn'>Why?</button>"
@@ -1413,6 +1413,7 @@
       + "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='18 15 12 9 6 15'/></svg>"
       + "</button>";
     var telemetryHud = "<div class='telemetry-hud' id='telemetryHud' aria-live='polite'></div>";
+    var cookieBanner = renderCookieBanner();
     var foot =
       "<footer class='foot'>"
       + "<nav aria-label='Footer'><a href='/lab'>Lab</a><a href='/catalog'>Catalogue</a>"
@@ -1422,7 +1423,106 @@
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
     var offlineBar = "<div class='ql-offline-bar' id='qlOfflineBar'" + (navigator.onLine === false ? "" : " hidden") + ">You are offline. Showing locally cached pages and runs.</div>";
-    return "<div class='" + cls + "'>" + offlineBar + mast + "<main id='main-content' tabindex='-1'>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + telemetryHud + "</div>";
+    return "<div class='" + cls + "'>" + offlineBar + mast + "<main id='main-content' tabindex='-1'>" + opts.html + "</main>" + side + foot + settingsModal + shortcutsModal + bugReportModal + cmdModal + clarifyBar + telemetryHud + cookieBanner + "</div>";
+  }
+
+  /* ---- First-visit cookie & behavioural telemetry consent (pp_cookie_consent) ---- */
+  var COOKIE_CONSENT_KEY = "pp_cookie_consent";
+  function getCookieConsent() {
+    try {
+      var raw = localStorage.getItem(COOKIE_CONSENT_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && parsed.mode) return parsed;
+    } catch (e) {}
+    return null;
+  }
+  function saveCookieConsent(mode, opts) {
+    var payload = {
+      version: 1,
+      mode: mode,
+      essential: true,
+      behavioral: !!(opts && opts.behavioral),
+      analytics: !!(opts && opts.analytics),
+      updatedAt: Date.now()
+    };
+    lsSet(COOKIE_CONSENT_KEY, payload);
+    try {
+      window.dispatchEvent(new CustomEvent("ql:consent-changed", { detail: payload }));
+    } catch (e) {}
+    return payload;
+  }
+  function renderCookieBanner() {
+    var existing = getCookieConsent();
+    var behChecked = !existing || existing.behavioral !== false;
+    var anaChecked = !existing || existing.analytics !== false;
+    return "<aside class='ql-cookie-banner' id='qlCookieBanner' role='region' aria-label='Cookie and telemetry consent'" + (existing ? " hidden" : "") + ">"
+      + "<div class='ql-cookie-inner'>"
+      + "<div class='ql-cookie-copy'>"
+      + "<strong>Cookies &amp; behavioural telemetry</strong>"
+      + "<p>Essential browser storage keeps your theme, local runs, and optional sign-in session working. With your permission, we also measure clicks, pauses, timing, mouse movement, hesitation, and learning progression inside simulated checkouts to build your attention breakdown. Nothing is sold or shared.</p>"
+      + "</div>"
+      + "<div class='ql-cookie-actions'>"
+      + "<button type='button' class='btn-primary' id='qlCookieAcceptAll'>Accept All</button>"
+      + "<button type='button' class='btn-ghost' id='qlCookieEssential'>Essential Only</button>"
+      + "<button type='button' class='settings-action' id='qlCookieCustomizeBtn' aria-expanded='false' aria-controls='qlCookieCustom'>Customize</button>"
+      + "</div>"
+      + "<div class='ql-cookie-custom' id='qlCookieCustom' hidden>"
+      + "<label class='ql-cookie-opt'><input type='checkbox' checked disabled><span><strong>Essential storage</strong> (theme, local simulator runs, auth session if signed in)</span></label>"
+      + "<label class='ql-cookie-opt'><input type='checkbox' id='qlConsentBehavioral'" + (behChecked ? " checked" : "") + "><span><strong>Behavioural telemetry</strong> (clicks, pauses, timing, mouse movement, hesitation)</span></label>"
+      + "<label class='ql-cookie-opt'><input type='checkbox' id='qlConsentAnalytics'" + (anaChecked ? " checked" : "") + "><span><strong>Learning progression</strong> (multi-run improvement and bias profile in Wrapped)</span></label>"
+      + "<div style='display:flex;gap:8px;justify-content:flex-end;margin-top:8px'>"
+      + "<button type='button' class='btn-primary' id='qlCookieSaveCustom'>Save preferences</button>"
+      + "</div></div>"
+      + "</div></aside>";
+  }
+  function wireCookieBanner() {
+    var banner = document.getElementById("qlCookieBanner");
+    if (!banner) return;
+    var acceptAll = document.getElementById("qlCookieAcceptAll");
+    var essentialOnly = document.getElementById("qlCookieEssential");
+    var customizeBtn = document.getElementById("qlCookieCustomizeBtn");
+    var customPanel = document.getElementById("qlCookieCustom");
+    var saveCustom = document.getElementById("qlCookieSaveCustom");
+    var openBtn = document.getElementById("openCookieBannerBtn");
+    if (openBtn) {
+      openBtn.addEventListener("click", function () {
+        banner.removeAttribute("hidden");
+        banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+    if (acceptAll) {
+      acceptAll.addEventListener("click", function () {
+        saveCookieConsent("all", { behavioral: true, analytics: true });
+        banner.setAttribute("hidden", "");
+        qlToast("All telemetry preferences saved", "cool");
+      });
+    }
+    if (essentialOnly) {
+      essentialOnly.addEventListener("click", function () {
+        saveCookieConsent("essential", { behavioral: false, analytics: false });
+        banner.setAttribute("hidden", "");
+        qlToast("Essential-only mode saved", "cool");
+      });
+    }
+    if (customizeBtn && customPanel) {
+      customizeBtn.addEventListener("click", function () {
+        var open = customPanel.hasAttribute("hidden");
+        if (open) customPanel.removeAttribute("hidden");
+        else customPanel.setAttribute("hidden", "");
+        customizeBtn.setAttribute("aria-expanded", String(open));
+      });
+    }
+    if (saveCustom) {
+      saveCustom.addEventListener("click", function () {
+        var beh = !!(document.getElementById("qlConsentBehavioral") && document.getElementById("qlConsentBehavioral").checked);
+        var ana = !!(document.getElementById("qlConsentAnalytics") && document.getElementById("qlConsentAnalytics").checked);
+        var mode = (beh && ana) ? "all" : (!beh && !ana) ? "essential" : "custom";
+        saveCookieConsent(mode, { behavioral: beh, analytics: ana });
+        banner.setAttribute("hidden", "");
+        qlToast("Cookie and telemetry preferences saved", "cool");
+      });
+    }
   }
 
   /* ---- Offline-resilient sync queue (ql_sync_queue) ---- */
@@ -1686,6 +1786,10 @@
     var acc = getStoredAccount();
     var signed = !!(acc && acc.email);
     var guided = lsGet("pp_onboarding_state", null);
+    var obDone = lsGet("pp_onboarding_done", "") === "1";
+    var obStep = obDone || (guided && guided.step === 3) ? 3 : (guided && guided.step === 2 ? 2 : 1);
+    var obTasksDone = obStep === 3 ? 3 : (obStep === 2 ? Math.min(2, Math.max(0, guided.taskIdx || 0)) : 0);
+    var obPct = obStep === 3 ? 100 : (obStep === 2 ? Math.max(33, Math.round((obTasksDone / 3) * 100)) : 12);
     var guidedLabel = guided && guided.step === 2 ? "Resume guided tasks" :
       guided && guided.step === 3 ? "Review your results" : "Try three checkouts";
     var googleLogo = "<svg width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><path fill='#4285F4' d='M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z'/><path fill='#34A853' d='M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z'/><path fill='#FBBC05' d='M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z'/><path fill='#EA4335' d='M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z'/></svg>";
@@ -1697,7 +1801,7 @@
         + "<div class='bento-auth-head'>"
         + "<div class='bento-auth-avatar'>" + avatarEl + "</div>"
         + "<div><strong style='display:block;font-size:14px;color:var(--head)'>" + esc(acc.displayName || acc.email) + "</strong>"
-        + "<span class='mono muted' style='font-size:12px'>" + esc(acc.email) + "</span></div>"
+        + "<span class='mono muted' style='font-size:13px'>" + esc(acc.email) + "</span></div>"
         + "</div>"
         + "<p class='muted' style='font-size:13px;margin:0'>Badges and display preferences sync to your account. Run summaries stay on this device unless you opt in from Account.</p>"
         + "<div style='display:flex;gap:8px;flex-wrap:wrap'>"
@@ -1727,6 +1831,13 @@
       + "<a class='btn-ghost' href='/lab'>Choose a simulator</a>"
       + "</div>"
       + "<p class='home-note'>No purchases. No account required. Takes 3 to 5 minutes.</p>"
+      + "<div class='ob-progress-wrap' role='region' aria-label='Guided progress'>"
+      + "<div class='ob-progress-head'>"
+      + "<span><strong>Step " + obStep + " of 3</strong> &middot; " + obTasksDone + " of 3 checkouts complete</span>"
+      + renderSyncBadge()
+      + "</div>"
+      + "<div class='ob-progress-track'><div class='ob-progress-fill' style='width:" + obPct + "%'></div></div>"
+      + "</div>"
       + "</div>"
       + "<div class='home-example' aria-label='Example checkout' role='group'>"
       + "<h2>Order summary</h2>"
@@ -1881,9 +1992,18 @@
     var startReady = onboardingStartReady(st);
     var stepper = "<div class='ob-stepper' aria-label='Progress'>" +
       ["Before you start", "Three checkouts", "Your results"].map(function (label, i) {
-        return "<div class='ob-step-pill" + (step === i + 1 ? " active' aria-current='step" : "") +
+        return "<div class='ob-step-pill" + (step === i + 1 ? " active' aria-current='step" : (step > i + 1 ? " done" : "")) +
           "'>Step " + (i + 1) + " of 3 &middot; " + label + "</div>";
       }).join("") + "</div>";
+    var completedTasksCount = step === 3 ? 3 : (step === 2 ? Math.min(2, Math.max(0, st.taskIdx || 0)) : 0);
+    var progressPct = step === 3 ? 100 : (step === 2 ? Math.max(33, Math.round((completedTasksCount / 3) * 100)) : 12);
+    var progressBar = "<div class='ob-progress-wrap' aria-label='Task completion'>"
+      + "<div class='ob-progress-head'>"
+      + "<span><strong>Step " + step + " of 3</strong> &middot; " + completedTasksCount + " of 3 checkouts complete</span>"
+      + renderSyncBadge()
+      + "</div>"
+      + "<div class='ob-progress-track'><div class='ob-progress-fill' style='width:" + progressPct + "%'></div></div>"
+      + "</div>";
 
     var body = "";
     if (step === 1) {
@@ -1964,11 +2084,37 @@
         "You spotted " + exp.hits + " of " + exp.traps + " scored tactics. Only persuasive versions contribute to this count." :
         "There were no scored tactics in the saved tasks. A detection rate is unavailable.";
       var armList = st.tasks.map(function (t, i) {
-        var status = t.skipped ? "Skipped" : !results[i] ? "No saved run" :
+        var rec = results[i];
+        var status = t.skipped ? "Skipped" : !rec ? "No saved run" :
           t.arm === "control" ? "Neutral version" : "Persuasive version";
         return "<div class='ob-result'><strong>" + (i + 1) + ". " + esc(t.nm) +
           "</strong><small>" + status + "</small></div>";
       }).join("");
+      var choicesRows = st.tasks.map(function (t, i) {
+        var rec = results[i];
+        if (t.skipped) {
+          return "<div class='ob-compare-item'><strong>" + esc(t.nm) + "</strong><span>Skipped during guided run.</span></div>";
+        }
+        if (!rec) {
+          return "<div class='ob-compare-item'><strong>" + esc(t.nm) + "</strong><span>No saved run recorded.</span></div>";
+        }
+        var extra = rec.overspend != null ? Number(rec.overspend) : (rec.optimal != null && rec.total != null ? Number(rec.total) - Number(rec.optimal) : 0);
+        var outcomeTxt = t.arm === "control"
+          ? "Neutral checkout completed (" + money(rec.total) + ")."
+          : ("Spotted " + Number(rec.hits || 0) + " of " + (Number(rec.hits || 0) + Number(rec.misses || 0)) + " tactics" + (extra > 0 ? ", +" + money(extra) + " above optimal" : ", optimal spend") + ".");
+        return "<div class='ob-compare-item'><strong>" + esc(t.nm) + "</strong><span>" + outcomeTxt + "</span></div>";
+      }).join("");
+      var trapsRows = st.tasks.map(function (t, i) {
+        var trapNote = t.arm === "control"
+          ? "Neutral baseline: hidden fees, defaults, and timers were turned off."
+          : "Persuasive arm: active checkout nudges, defaults, or drip pricing.";
+        return "<div class='ob-compare-item'><strong>" + esc(t.nm) + " (" + (t.arm === "control" ? "Control" : "Persuasive") + ")</strong>"
+          + "<span>" + trapNote + " <a href='/sim/" + esc(t.id) + "/xray'>Inspect X-ray</a></span></div>";
+      }).join("");
+      var compareGrid = "<div class='ob-compare-grid' aria-label='Your choices compared with traps'>"
+        + "<div class='ob-compare-col'><h3>Your choices</h3>" + choicesRows + "</div>"
+        + "<div class='ob-compare-col'><h3>Traps in these checkouts</h3>" + trapsRows + "</div>"
+        + "</div>";
       var acc = getStoredAccount();
       var authPrompt = (acc && acc.email)
         ? "<p class='muted' style='font-size:13.5px;margin:0'>Signed in as <strong>" + esc(acc.email) + "</strong>. Your profile and badges are synced.</p>"
@@ -1979,6 +2125,7 @@
         + "<p style='font-size:15px;margin:0 0 12px'>" + esc(realityTxt) + "</p>"
         + "<p class='muted' style='font-size:14px;margin:0 0 16px'>Your starting estimate was " + esc(confTxt.toLowerCase()) + ". This summary covers only this practice set.</p>"
         + "<div style='margin:14px 0'>" + armList + "</div>"
+        + compareGrid
         + "<div style='margin:18px 0 14px'>" + authPrompt + "</div>"
         + "<div style='display:flex;gap:12px;flex-wrap:wrap'>"
         + "<button type='button' class='btn-primary' id='obFinishBtn'>Finish &amp; open Lab</button>"
@@ -1998,6 +2145,7 @@
         "<h1>" + (step === 1 ? "Try three checkouts" : "What you noticed") + "</h1>")
       + (step === 1 ? "<p class='lead'>Try three simulated shops, then see which tactics you spotted. Each task takes a few minutes.</p>" : "")
       + stepper
+      + progressBar
       + body
       + "</div>";
     return shell({ active: "/onboarding", center: true, html: html });
@@ -2220,7 +2368,7 @@
       "<p class='lead'>" + esc(meta.task) + ".</p>" +
       "<p>Use the controls inside this demo to compare versions. It does not count towards scored checkouts.</p>" +
       "<div class='sim-frame-wrap'><button type='button' class='sim-fs-btn' " +
-      (standalone ? "data-sim-fs" : "data-lab-fs") + "='1' aria-label='Fullscreen' title='Fullscreen'>&#x26F6;</button>" +
+      (standalone ? "data-sim-fs" : "data-lab-fs") + "='1' aria-label='Fullscreen' title='Fullscreen'><svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='15 3 21 3 21 9'/><polyline points='9 21 3 21 3 15'/><line x1='21' y1='3' x2='14' y2='10'/><line x1='3' y1='21' x2='10' y2='14'/></svg></button>" +
       "<iframe class='simframe' src='" + src + "' title='" + esc(meta.nm) + " demo'></iframe></div>" +
       "<div class='simctas'><a class='btn ghost' href='" + src + "' target='_blank' rel='noopener'>Open in new tab</a></div>";
   }
@@ -2372,7 +2520,7 @@
     var tParam = "&theme=" + encodeURIComponent(currentTheme());
     var body = live
       ? "<div class='sim-frame-wrap'>"
-        + "<button type='button' class='sim-fs-btn' data-lab-fs='1' aria-label='Fullscreen' title='Fullscreen'>&#x26F6;</button>"
+        + "<button type='button' class='sim-fs-btn' data-lab-fs='1' aria-label='Fullscreen' title='Fullscreen'><svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='15 3 21 3 21 9'/><polyline points='9 21 3 21 3 15'/><line x1='21' y1='3' x2='14' y2='10'/><line x1='3' y1='21' x2='10' y2='14'/></svg></button>"
         + "<iframe class='simframe' src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " simulation, " + (SIM_BRANDS[id] || "Storefront") + "'></iframe>"
         + "</div>"
         + "<div class='sim-split-wrap' hidden>"
@@ -2577,7 +2725,7 @@
       : "";
     var body = live
       ? "<div class='sim-frame-wrap'>"
-        + "<button type='button' class='sim-fs-btn' data-sim-fs='1' aria-label='Fullscreen' title='Fullscreen'>&#x26F6;</button>"
+        + "<button type='button' class='sim-fs-btn' data-sim-fs='1' aria-label='Fullscreen' title='Fullscreen'><svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='15 3 21 3 21 9'/><polyline points='9 21 3 21 3 15'/><line x1='21' y1='3' x2='14' y2='10'/><line x1='3' y1='21' x2='10' y2='14'/></svg></button>"
         + "<iframe class='simframe' id='simPageFrame' src='/simulator/" + id + ".html?c=tactics" + tParam + "' title='" + esc(meta.nm) + " simulation, " + SIM_BRANDS[id] + "'></iframe>"
         + "</div>"
         + "<div class='sim-split-wrap' id='simPageSplit' hidden>"
@@ -2876,6 +3024,7 @@
       + row("The localStorage flags. Badges, theme, device runs, and the run-sync choice and queue. Not cookies. If you opt in, the queue sends only scenario, condition, total, and time to your account.", "0")
       + row("The study record. One row of numbers, PII free, in the Firestore, not a cookie and not a join to the account.", "0")
       + "</div>"
+      + "<div style='margin:16px 0'><button type='button' class='settings-action' id='openCookieBannerBtn'>Manage cookie &amp; telemetry preferences</button></div>"
       + "<p class='muted' style='font-size:13px;max-width:56ch'>The decline path records nothing and counts as a refusal, and the refusal is on the ethics page. An account that is not signed in sets no cookie at all, because the only cookie is the one the session makes.</p>";
     var side = { label: "Register", items: [
       { txt: "The Firebase auth cookie, 1" },
@@ -3224,9 +3373,9 @@
       return "<a class='combo-card hoverable' href='/catalog/" + esc(p.id) + "'>"
         + "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px'>"
         + "<span style='display:inline-flex;align-items:center;gap:7px'><span class='sq " + sq + "'></span><b style='font-size:14px;color:var(--head)'>" + esc(p.tactic.name) + "</b></span>"
-        + "<span class='mono' style='font-size:12px;color:var(--accent)'>Paired in " + p.n + " " + (p.n === 1 ? "audit" : "audits") + "</span>"
+        + "<span class='mono' style='font-size:13px;color:var(--accent)'>Paired in " + p.n + " " + (p.n === 1 ? "audit" : "audits") + "</span>"
         + "</div>"
-        + "<span class='muted' style='font-size:12.5px'>" + esc(LAYERS[p.tactic.layer] || p.tactic.layer) + "</span>"
+        + "<span class='muted' style='font-size:13px'>" + esc(LAYERS[p.tactic.layer] || p.tactic.layer) + "</span>"
         + "</a>";
     }).join("");
     return "<section class='csec' id='combos'><h2 class='chead'>Often paired with (Combo clusters)</h2>"
@@ -3415,7 +3564,7 @@
       + "<button type='button' class='action-pill" + (isSaved ? " on" : "") + "' data-watch-kind='tactics' data-watch-id='" + esc(t.id) + "' aria-pressed='" + isSaved + "'>"
       + (isSaved ? "Saved to Watchlist" : "Bookmark to Watchlist") + "</button>"
       + "<button type='button' class='action-pill' data-cite-text='" + esc(citeTxt) + "'>Copy citation</button>"
-      + "<select id='citeFormatSelect' aria-label='Citation format' style='padding:5px 9px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--bg);color:var(--head);font:inherit;font-size:12.5px'>"
+      + "<select id='citeFormatSelect' aria-label='Citation format' style='padding:5px 9px;border:1px solid var(--rule);border-radius:var(--corner);background:var(--bg);color:var(--head);font:inherit;font-size:13px'>"
       + "<option value='plain'>Plain</option><option value='apa'>APA</option><option value='bibtex'>BibTeX</option>"
       + "</select>"
       + "</div>";
@@ -3657,25 +3806,25 @@
           if (f.tactic && !otherSet[f.tactic] && !seen[f.tactic]) { seen[f.tactic] = true; uniq.push(f.tactic); }
         });
         var uniqLinks = uniq.slice(0, 6).map(function (tid) {
-          return "<a href='/catalog/" + esc(tid) + "' class='chip' style='font-size:12px;text-decoration:none'>" + esc(tmap[tid] ? tmap[tid].name : tid) + "</a>";
+          return "<a href='/catalog/" + esc(tid) + "' class='chip' style='font-size:13px;text-decoration:none'>" + esc(tmap[tid] ? tmap[tid].name : tid) + "</a>";
         }).join(" ");
         return "<div class='cmp-col'>"
           + "<div class='kicker' style='margin-bottom:4px'>" + esc(c.sector) + ", " + esc(c.founded) + "</div>"
           + "<h3 style='margin:0 0 8px'><a href='/companies/" + esc(c.id) + "'>" + esc(c.name) + "</a></h3>"
-          + "<div class='mono' style='font-size:12.5px;margin-bottom:8px'>" + c.findings.length + " findings (" + court + " court, " + reg + " regulator)</div>"
+          + "<div class='mono' style='font-size:13px;margin-bottom:8px'>" + c.findings.length + " findings (" + court + " court, " + reg + " regulator)</div>"
           + (c.cost && c.cost.headline ? "<p style='font-size:13px;color:var(--hot);margin:0 0 8px'>" + esc(c.cost.headline) + "</p>" : "")
-          + "<div style='font-size:12px;color:var(--muted);margin-bottom:6px'>Unique tactics (" + uniq.length + "):</div>"
-          + "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + (uniqLinks || "<span class='muted' style='font-size:12px'>None</span>") + "</div>"
+          + "<div style='font-size:13px;color:var(--muted);margin-bottom:6px'>Unique tactics (" + uniq.length + "):</div>"
+          + "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + (uniqLinks || "<span class='muted' style='font-size:13px'>None</span>") + "</div>"
           + "</div>";
       }
       var sharedHtml = shared.length
         ? "<div style='margin-top:12px;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg)'>"
-          + "<strong style='font-size:12.5px;color:var(--head)'>Shared tactics (" + shared.length + "): </strong>"
+          + "<strong style='font-size:13px;color:var(--head)'>Shared tactics (" + shared.length + "): </strong>"
           + shared.map(function (tid) {
-            return "<a href='/catalog/" + esc(tid) + "' style='font-size:12.5px;margin-right:8px'>" + esc(tmap[tid] ? tmap[tid].name : tid) + "</a>";
+            return "<a href='/catalog/" + esc(tid) + "' style='font-size:13px;margin-right:8px'>" + esc(tmap[tid] ? tmap[tid].name : tid) + "</a>";
           }).join("")
           + "</div>"
-        : "<div class='muted' style='margin-top:12px;font-size:12.5px'>No overlapping tactics recorded between these two audits.</div>";
+        : "<div class='muted' style='margin-top:12px;font-size:13px'>No overlapping tactics recorded between these two audits.</div>";
       out.innerHTML = "<div class='cmp-table-grid'>" + colHtml(cA, setB) + colHtml(cB, setA) + "</div>" + sharedHtml;
     }
     if (selA) selA.addEventListener("change", renderCompare);
@@ -3762,7 +3911,7 @@
             return "<div class='card' style='border-left:3px solid " + color + ";padding:14px'>"
               + "<div class='top'><span class='grp' style='color:" + color + "'>" + label + "</span></div>"
               + "<p style='margin:6px 0 0;font-size:14px'>" + esc(mainText) + "</p>"
-              + (detailText ? "<p class='muted' style='margin:4px 0 0;font-size:12.5px'>" + esc(detailText) + "</p>" : "")
+              + (detailText ? "<p class='muted' style='margin:4px 0 0;font-size:13px'>" + esc(detailText) + "</p>" : "")
               + "</div>";
           }).join("")
           + "</div>";
@@ -4484,18 +4633,23 @@
       + "<div class='kicker'>The account</div>"
       + "<h1 style='font-size:32px;text-align:center'>" + (signed ? "Signed in as " + esc(acc.displayName || signed) : "An account, one card") + "</h1>"
       + "<div class='card' style='margin:24px auto 0'>"
+      + "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap'>"
+      + "<span class='muted' style='font-size:13px'>Sync status</span>"
+      + renderSyncBadge()
+      + "</div>"
       + (signed
         ? "<p class='mono' style='font-size:14px;color:var(--head);margin-bottom:14px'>" + esc(signed) + "</p>"
         : (hasFb() ? "<button class='btn-google' id='lgGoogleBtn' type='button' style='margin-bottom:14px'>" + googleLogo + "<span>Continue with Google</span></button>" : "")
           + "<div class='field'><label for='lgEmail'>Email</label><input id='lgEmail' type='email' placeholder='you@example.com' autocomplete='email' style='max-width:none'></div>"
           + "<div class='field'><label for='lgPass'>Password</label><input id='lgPass' type='password' placeholder='your password' autocomplete='current-password' style='max-width:none'></div>")
       + "<button class='btn' id='lgBtn' style='width:100%' type='button'>" + (signed ? "Sign out" : "Sign in") + "</button>"
+      + (!signed ? "<a class='btn-ghost' href='/lab' style='width:100%;text-align:center;margin-top:10px;text-decoration:none;display:block'>Continue locally without an account</a>" : "")
       + "<div style='margin-top:20px;padding-top:16px;border-top:1px solid var(--line)'>"
       + "<label for='runSummarySyncChk' style='display:flex;align-items:flex-start;gap:10px;font-weight:600;color:var(--head)'>"
       + "<input id='runSummarySyncChk' type='checkbox'" + (runSyncEnabled ? " checked" : "") + (canManageRunSync ? "" : " disabled") + " style='width:18px;height:18px;margin-top:2px;accent-color:var(--accent)'>"
       + "<span>Sync visitor run summaries for this account</span></label>"
-      + "<p class='muted' style='font-size:12.5px;margin:9px 0'>Off by default. When enabled, scenario, condition, total and time for completed runs may upload to this signed-in account. Turning it on may upload summaries already queued for this account; untagged and other-account queue entries stay local. Turning it off stops future uploads but does not delete summaries already uploaded. Full run records and participant-study records do not sync through this control.</p>"
-      + "<p id='runSummarySyncStatus' class='muted' aria-live='polite' style='font-size:12.5px;margin:0'>" + esc(runSyncStatus) + "</p>"
+      + "<p class='muted' style='font-size:13px;margin:9px 0'>Off by default. When enabled, scenario, condition, total and time for completed runs may upload to this signed-in account. Turning it on may upload summaries already queued for this account; untagged and other-account queue entries stay local. Turning it off stops future uploads but does not delete summaries already uploaded. Full run records and participant-study records do not sync through this control.</p>"
+      + "<p id='runSummarySyncStatus' class='muted' aria-live='polite' style='font-size:13px;margin:0'>" + esc(runSyncStatus) + "</p>"
       + "</div>"
       + "</div>"
       + "<p class='muted' style='max-width:380px;margin:18px auto 0;font-size:13px;text-align:center'>Your account stores badges and display preferences. Visitor run summaries stay local unless you opt in above. Participant-study records remain separate."
@@ -4634,14 +4788,14 @@
       + "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap'>"
       + "<button class='settings-action' id='admExportCsvBtn' type='button'>Export CSV</button>"
       + "</div>"
-      + "<span class='mono muted' id='admSpeedCount' style='font-size:12px'>" + speedCount + " speed-run" + (speedCount === 1 ? "" : "s") + " (&lt;3s) detected locally</span>"
+      + "<span class='mono muted' id='admSpeedCount' style='font-size:13px'>" + speedCount + " speed-run" + (speedCount === 1 ? "" : "s") + " (&lt;3s) detected locally</span>"
       + "</div>";
     var inspectDrawer =
       "<div class='settings-backdrop' id='admInspectModal' hidden role='dialog' aria-modal='true' aria-labelledby='admInspectTitle'>"
       + "<div class='settings-panel' style='max-width:680px'>"
       + "<div class='settings-head'><h2 id='admInspectTitle'>Run JSON Inspector</h2>"
       + "<button type='button' class='settings-close' id='admInspectClose' aria-label='Close JSON inspector'>&times;</button></div>"
-      + "<pre id='admInspectPre' style='max-height:60vh;overflow:auto;padding:12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);font-family:var(--mono);font-size:12px;white-space:pre-wrap;word-break:break-word'></pre>"
+      + "<pre id='admInspectPre' style='max-height:60vh;overflow:auto;padding:12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);font-family:var(--mono);font-size:13px;white-space:pre-wrap;word-break:break-word'></pre>"
       + "</div></div>";
     var html =
       "<div class='kicker'>Admin, key gated, not linked anywhere on the site</div>"
@@ -4973,6 +5127,7 @@
       + "<p class='muted' style='font-size:13.5px;margin-bottom:12px'>Each cell is one method. Colour indicates layer; full opacity marks explored methods. Select a cell to open that method.</p>"
       + mapLegend
       + "<div id='insightsMap' class='insights-map'></div></section>"
+      + "<div id='insightsPsychHost'></div>"
 
       + "<p class='muted' style='font-size:13px'>All calculations run client-side from /assets/catalogue/tactics.json and /assets/catalogue/companies.json at page load.</p>";
 
@@ -5034,6 +5189,11 @@
         frag += "<a class='insights-map-link' href='/catalog/" + esc(t.id) + "' title='" + nm + "' style='--map-color:" + col + ";--map-opacity:" + explored + "' aria-label='" + nm + "'></a>";
       });
       map.innerHTML = frag;
+    }
+
+    var psychHost = document.getElementById("insightsPsychHost");
+    if (psychHost && window.PsychEngine) {
+      psychHost.innerHTML = window.PsychEngine.renderInsightsSection(exp.runs || [], { syncStatus: getSyncStatus() });
     }
 
     var chartsHost = document.getElementById("insightsCharts");
@@ -5314,13 +5474,13 @@
       watchHtml = "<div style='display:grid;gap:8px'>"
         + wTactics.map(function (id) {
           var t = tMap[id];
-          return "<div class='watch-item'><div><span class='mono muted' style='font-size:11px;margin-right:8px'>METHOD</span>"
+          return "<div class='watch-item'><div><span class='mono muted' style='font-size:13px;margin-right:8px'>METHOD</span>"
             + "<a href='/catalog/" + esc(id) + "'>" + esc(t ? t.name : id) + "</a></div>"
             + "<button type='button' class='settings-action' data-watch-remove='tactics' data-watch-id='" + esc(id) + "'>Remove</button></div>";
         }).join("")
         + wCompanies.map(function (id) {
           var c = cMap[id];
-          return "<div class='watch-item'><div><span class='mono muted' style='font-size:11px;margin-right:8px'>COMPANY</span>"
+          return "<div class='watch-item'><div><span class='mono muted' style='font-size:13px;margin-right:8px'>COMPANY</span>"
             + "<a href='/companies/" + esc(id) + "'>" + esc(c ? c.name : id) + "</a></div>"
             + "<button type='button' class='settings-action' data-watch-remove='companies' data-watch-id='" + esc(id) + "'>Remove</button></div>";
         }).join("")
@@ -5401,6 +5561,8 @@
       + "<div class='wv'>" + (runs.length ? exp.hits + " spotted <span class='muted' style='font-size:15px;font-weight:400'>/ " + exp.misses + " missed</span>" : "No runs yet") + "</div>"
       + "<div class='ws'>" + (runs.length ? (exp.traps > 0 ? "Detection rate: <b>" + detRate + "%</b> across " + exp.traps + " encountered traps" : "No persuasive traps recorded in these runs.") : "Complete a persuasive storefront to measure detection.") + "</div></div>"
       + "</div>"
+
+      + (window.PsychEngine ? window.PsychEngine.renderWrappedSection(runs, { syncStatus: getSyncStatus() }) : "")
 
       + "<h2>Study comparisons</h2>"
       + "<div class='wrapped-card' id='wrappedBenchmarks' style='margin-bottom:28px'>"
@@ -5643,7 +5805,7 @@
       return "<div class='spot-explain'>"
         + "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'>"
         + "<strong>" + esc(t.label) + "</strong>"
-        + "<a class='mono' style='font-size:12.5px' href='/catalog/" + esc(t.tacticId) + "'>View in catalogue &rarr;</a>"
+        + "<a class='mono' style='font-size:13px' href='/catalog/" + esc(t.tacticId) + "'>View in catalogue &rarr;</a>"
         + "</div>"
         + "<p class='muted' style='margin:6px 0 0;font-size:13.5px'>" + esc(t.explain) + "</p>"
         + "</div>";
@@ -5661,13 +5823,13 @@
       + tabs
       + "<div class='spot-board'>"
       + "<div class='spot-mock'>"
-      + "<div class='spot-mock-head'><span class='mono' style='font-size:12px'>" + esc(sc.brand) + "</span>"
-      + "<span class='muted' style='font-size:12px'>" + esc(sc.subtitle) + "</span></div>"
+      + "<div class='spot-mock-head'><span class='mono' style='font-size:13px'>" + esc(sc.brand) + "</span>"
+      + "<span class='muted' style='font-size:13px'>" + esc(sc.subtitle) + "</span></div>"
       + mockRows
       + "<div class='spot-targets-wrap'>" + targetBtns + "</div>"
       + "<div class='spot-mock-foot'>"
       + "<button type='button' class='btn' style='pointer-events:none;opacity:0.85'>Complete Checkout</button>"
-      + "<button type='button' class='btn ghost' id='spotResetBtn' style='padding:8px 12px;font-size:12.5px'>Reset score</button>"
+      + "<button type='button' class='btn ghost' id='spotResetBtn' style='padding:8px 12px;font-size:13px'>Reset score</button>"
       + "</div>"
       + "</div>"
       + "<div class='spot-feedback' id='spotFeedback'>"
@@ -5801,7 +5963,7 @@
           + esc(item.why) + " <a href='/catalog/" + esc(item.tacticId) + "'>Read method &rarr;</a></div>"
         : "";
       return "<div class='quiz-card'>"
-        + "<div class='mono muted' style='font-size:12px;margin-bottom:6px'>Question " + (idx + 1) + " of 5</div>"
+        + "<div class='mono muted' style='font-size:13px;margin-bottom:6px'>Question " + (idx + 1) + " of 5</div>"
         + "<div style='font-weight:600;color:var(--head);margin-bottom:10px'>" + esc(item.q) + "</div>"
         + "<div class='quiz-opts'>" + optsHtml + "</div>"
         + fbHtml
@@ -5819,7 +5981,7 @@
       + modeBar
       + "<div class='card' style='padding:14px 16px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>"
       + "<span class='mono' style='font-size:13px'>" + gainTxt + "</span>"
-      + "<a class='btn ghost' href='/wrapped' style='padding:6px 12px;font-size:12.5px'>View in /wrapped</a>"
+      + "<a class='btn ghost' href='/wrapped' style='padding:6px 12px;font-size:13px'>View in /wrapped</a>"
       + "</div>"
       + "<form id='quizForm'>"
       + qCards
@@ -6508,6 +6670,7 @@
       render(clean);
     });
     wireCmdSearch();
+    wireCookieBanner();
     var btt = document.getElementById("backToTopBtn");
     if (btt) {
       btt.addEventListener("click", function () {
@@ -6875,7 +7038,7 @@
       function lawCell(t) {
         return ["india", "eu", "uk", "us"].map(function (j) {
           var st = (t.law && t.law[j] && t.law[j].status) || "legal";
-          return "<div><span class='mono' style='font-size:11.5px;text-transform:uppercase'>" + j + ":</span> " + esc(STATUS_WORD[st] || st) + "</div>";
+          return "<div><span class='mono' style='font-size:13px;text-transform:uppercase'>" + j + ":</span> " + esc(STATUS_WORD[st] || st) + "</div>";
         }).join("");
       }
       tacBody.innerHTML = "<div class='table-scroll'><table class='cmp-table'><tbody>"

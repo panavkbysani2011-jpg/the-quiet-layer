@@ -43,10 +43,10 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 .budget b{color:#3d3100}
 h3.sec{font-size:18px;font-weight:700;margin:22px 0 4px}
 p.sub{color:var(--mut);font-size:13.5px;margin-bottom:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px;margin:12px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.item{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
-.opt{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;display:block;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.item{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px;display:block;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .item .n{font-weight:700;font-size:14.5px}
 .item .d{color:var(--mut);font-size:13px;margin:3px 0 10px}
 .item .row{display:flex;align-items:center;justify-content:space-between}
@@ -54,8 +54,8 @@ p.sub{color:var(--mut);font-size:13.5px;margin-bottom:12px}
 .add{background:var(--ink);color:#fff;padding:8px 16px;border-radius:4px;font-weight:700;font-size:13px}
 .add.on{background:#0b7a4b}
 .pick{background:var(--accent,#ff6b00);color:#fff;padding:10px 20px;border-radius:4px;font-weight:700;font-size:14px}
-.go2{background:var(--accent,#15399b);color:#fff;padding:11px 24px;border-radius:5px;font-weight:700;font-size:15px;margin-left:auto}
-.urgent{background:#fff4e5;border:1px solid #ffbd6b;border-radius:6px;padding:11px 14px;margin:12px 0;
+.go2{background:var(--accent,#15399b);color:#fff;padding:11px 24px;border-radius:4px;font-weight:700;font-size:15px;margin-left:auto}
+.urgent{background:#fff4e5;border:1px solid #ffbd6b;border-radius:4px;padding:11px 14px;margin:12px 0;
         font-size:13.5px;color:#8a4b00;display:flex;gap:10px;align-items:center}
 .urgent b{font-variant-numeric:tabular-nums}
 .rows div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;font-size:14px;
@@ -88,6 +88,9 @@ button.optlift,th.optlift,.item.optlift{border:2px solid var(--accent,#15399b);b
   .card,.item,.opt{min-width:0}
   .rows div{align-items:flex-start}
   .rows div>*{min-width:0;overflow-wrap:anywhere}
+  div[style*="overflow-x:auto"]{overflow-x:visible!important}
+  div[style*="overflow-x:auto"]>table{min-width:0!important;width:100%!important;table-layout:fixed}
+  div[style*="overflow-x:auto"] :is(th,td){padding:6px 4px!important;font-size:13px!important;overflow-wrap:anywhere}
 }
 @media(max-width:360px){
   .wrap{padding-left:10px;padding-right:10px}
@@ -118,8 +121,8 @@ textarea{width:100%;min-height:96px;padding:12px;border:1px solid #d9d1c4;border
        border-radius:4px;margin-bottom:8px;background:#fff;cursor:pointer}
 .check input{margin-top:2px;width:17px;height:17px}
 .check span{font-size:14.5px;color:#1a1815}
-.rev{border:1px solid #e2dbcf;border-left:3px solid var(--hot);background:#fff;padding:15px 17px;margin-bottom:11px}
-.rev.clean{border-left-color:var(--cool)}
+.rev{border:1px solid var(--hot);border-radius:4px;background:#fff;padding:15px 17px;margin-bottom:11px}
+.rev.clean{border-color:var(--cool)}
 .rev h5{font:600 14.5px/1.3 -apple-system,sans-serif;color:#1a1815;margin-bottom:5px}
 .rev p{font-size:13.5px;color:#4a453d;margin:0}
 .rev .meta{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#8a8175;font-weight:600;margin-top:7px}
@@ -157,7 +160,7 @@ textarea{width:100%;min-height:96px;padding:12px;border:1px solid #d9d1c4;border
 [data-theme="dark"] .adaptive-cue{background:var(--card);border-color:var(--line);color:var(--mut)}
 
 /* Standalone demos use their own mode switch and have no fixed purchase bar. */
-body:has(#btn-baseline) :is(.pill,.badge,.btn,.topbar,.consent-bar,.card,.item,.banner){border-radius:5px}
+body:has(#btn-baseline) :is(.pill,.badge,.btn,.topbar,.consent-bar,.card,.item,.banner){border-radius:4px}
 body:has(#btn-baseline) :is(.btn,.hidden-toggle){min-height:44px}
 body:has(#btn-baseline) :is(.btn.active,.btn.primary,.msg.user){background:var(--text);color:var(--surface);border-color:var(--text)}
 body:has(#btn-baseline) .telemetry-box{white-space:pre-wrap;overflow-wrap:anywhere}

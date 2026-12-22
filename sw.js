@@ -1,8 +1,8 @@
 /* Cache public app files only. A storefront must never become the SPA fallback. */
-var CACHE = "quietlayer-v25";
+var CACHE = "quietlayer-v26";
 var SHELL = [
-  "/", "/index.html", "/assets/site.css?v=25", "/assets/simspec.js?v=25",
-  "/assets/app.js?v=25", "/assets/firebase-config.js", "/icon.svg", "/manifest.webmanifest"
+  "/", "/index.html", "/assets/site.css?v=26", "/assets/simspec.js?v=26",
+  "/assets/app.js?v=26", "/assets/firebase-config.js", "/icon.svg", "/manifest.webmanifest"
 ];
 
 self.addEventListener("install", function (event) {

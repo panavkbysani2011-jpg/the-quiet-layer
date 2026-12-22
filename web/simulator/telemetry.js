@@ -58,6 +58,28 @@ window.TelemetryCollector = (function () {
     return "81-100";
   }
 
+  function readBehavioralConsent() {
+    try {
+      if (typeof localStorage === "undefined") {
+        return { hasRecord: false, behavioral: true, analytics: true, mode: "implicit" };
+      }
+      var raw = localStorage.getItem("pp_cookie_consent");
+      if (!raw) {
+        return { hasRecord: false, behavioral: true, analytics: true, mode: "implicit" };
+      }
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") {
+        return { hasRecord: false, behavioral: true, analytics: true, mode: "implicit" };
+      }
+      var behavioral = parsed.behavioral !== false;
+      var analytics = parsed.analytics !== false;
+      var mode = parsed.mode || (behavioral ? "all" : "essential");
+      return { hasRecord: true, behavioral: behavioral, analytics: analytics, mode: mode };
+    } catch (e) {
+      return { hasRecord: false, behavioral: true, analytics: true, mode: "implicit" };
+    }
+  }
+
   function create(opts) {
     opts = opts || {};
     var getScreen = typeof opts.getScreen === "function" ? opts.getScreen : function () { return 0; };
@@ -70,6 +92,13 @@ window.TelemetryCollector = (function () {
     var listeners = [];
     var heartbeatId = null;
     var observer = null;
+    var consentInfo = readBehavioralConsent();
+    var behavioralEnabled = consentInfo.behavioral;
+    var startedAtMs = 0;
+    var stoppedAtMs = 0;
+    var lastHeartbeatTs = 0;
+    var lastStepCheckTs = 0;
+    var lastStepKey = "0";
 
     var state = {
       battery: {
@@ -103,7 +132,15 @@ window.TelemetryCollector = (function () {
       },
       secondTicks: [],
       elementDwellMs: {},
-      activeDwellMs: 0
+      activeDwellMs: 0,
+      clickCount: 0,
+      interactiveClickCount: 0,
+      pauseCount: 0,
+      totalPauseMs: 0,
+      maxPauseMs: 0,
+      mouseDistancePx: 0,
+      mouseDitherCount: 0,
+      stepTimingMs: {}
     };
 
     var lastScrollY = 0;
@@ -133,6 +170,11 @@ window.TelemetryCollector = (function () {
     var lastMoveY = null;
     var tickPtrPx = 0;
     var tickCount = 0;
+    var mouseVelSum = 0;
+    var mouseVelCount = 0;
+    var prevVecX = null;
+    var prevVecY = null;
+    var prevVecTs = 0;
 
     var lastClickPos = null;
     var cumDistSinceLastClick = 0;
@@ -237,9 +279,54 @@ window.TelemetryCollector = (function () {
       };
     }
 
+    function computeHesitationIndex() {
+      var h = state.hesitation;
+      var hoverTotal = 0;
+      var hKeys = Object.keys(h.preClickHoverMsByScreen || {});
+      for (var i = 0; i < hKeys.length; i++) {
+        hoverTotal += Number(h.preClickHoverMsByScreen[hKeys[i]] || 0);
+      }
+      var optChanges = 0;
+      var oKeys = Object.keys(h.optionChangesByScreen || {});
+      for (var j = 0; j < oKeys.length; j++) {
+        optChanges += Number(h.optionChangesByScreen[oKeys[j]] || 0);
+      }
+      var pausePts = Math.min(30, state.pauseCount * 8 + Math.round(state.maxPauseMs / 500));
+      var hoverPts = Math.min(20, Math.round(hoverTotal / 400));
+      var optionPts = Math.min(25, h.optionFlips * 10 + optChanges * 2);
+      var ditherPts = Math.min(15, state.mouseDitherCount * 3);
+      var scrollBackPts = Math.min(10, state.scroll.scrollBacks * 5);
+      return Math.min(100, Math.round(pausePts + hoverPts + optionPts + ditherPts + scrollBackPts));
+    }
+
+    function updateStepTiming(now, isClick) {
+      if (!started) return;
+      var scrKey = String(getScreen() || 0);
+      var isHidden = !!(typeof document !== "undefined" && document.hidden);
+      if (lastStepCheckTs > 0 && lastStepKey !== null) {
+        var dt = Math.max(0, now - lastStepCheckTs);
+        if (!state.stepTimingMs[lastStepKey]) {
+          state.stepTimingMs[lastStepKey] = { totalMs: 0, activeMs: 0, clicks: 0 };
+        }
+        state.stepTimingMs[lastStepKey].totalMs += dt;
+        if (!isHidden) state.stepTimingMs[lastStepKey].activeMs += dt;
+      }
+      if (!state.stepTimingMs[scrKey]) {
+        state.stepTimingMs[scrKey] = { totalMs: 0, activeMs: 0, clicks: 0 };
+      }
+      if (isClick) state.stepTimingMs[scrKey].clicks += 1;
+      lastStepCheckTs = now;
+      lastStepKey = scrKey;
+    }
+
     function checkIdleGap(now) {
       var scr = getScreen();
       var gap = now - lastActivityTs;
+      if (scr > 0 && gap > 1500) {
+        state.pauseCount += 1;
+        state.totalPauseMs += gap;
+        if (gap > state.maxPauseMs) state.maxPauseMs = gap;
+      }
       if (scr > 0 && gap > 2000) {
         state.hesitation.idleGapsOver2s += 1;
         onSignal("hesitation", { idleGaps: 1, screen: scr });
@@ -434,8 +521,10 @@ window.TelemetryCollector = (function () {
     }
 
     function onMouseMove(ev) {
+      if (!behavioralEnabled) return;
       var now = Date.now();
-      if (now - lastMoveTs < 50) return;
+      var dt = now - lastMoveTs;
+      if (dt < 50) return;
       lastMoveTs = now;
       checkIdleGap(now);
       if (ev && typeof ev.clientX === "number" && typeof ev.clientY === "number") {
@@ -443,7 +532,27 @@ window.TelemetryCollector = (function () {
           var dx = ev.clientX - lastMoveX;
           var dy = ev.clientY - lastMoveY;
           var segDist = Math.sqrt(dx * dx + dy * dy);
-          tickPtrPx += Math.round(segDist);
+          var roundedSeg = Math.round(segDist);
+          tickPtrPx += roundedSeg;
+          state.mouseDistancePx += roundedSeg;
+          if (dt > 0 && dt < 2000 && segDist > 0) {
+            mouseVelSum += (segDist / (dt / 1000));
+            mouseVelCount += 1;
+          }
+          if (segDist >= 4) {
+            if (prevVecX !== null && prevVecY !== null && (now - prevVecTs) <= 500) {
+              var prevDist = Math.sqrt(prevVecX * prevVecX + prevVecY * prevVecY);
+              if (prevDist >= 4) {
+                var cos = (dx * prevVecX + dy * prevVecY) / (segDist * prevDist);
+                if (cos < -0.5) {
+                  state.mouseDitherCount += 1;
+                }
+              }
+            }
+            prevVecX = dx;
+            prevVecY = dy;
+            prevVecTs = now;
+          }
           if (lastClickPos !== null) {
             cumDistSinceLastClick += segDist;
           }
@@ -470,11 +579,15 @@ window.TelemetryCollector = (function () {
 
     function onClick(ev) {
       var now = Date.now();
+      state.clickCount += 1;
+      updateStepTiming(now, true);
       checkIdleGap(now);
       var scr = String(getScreen() || 0);
       var rawTarget = ev && ev.target;
       var interactive = findInteractive(rawTarget);
+      if (interactive) state.interactiveClickCount += 1;
       var target = interactive || rawTarget;
+      if (!behavioralEnabled) return;
 
       var hoverMs = 0;
       if (target && hoverStartByEl && hoverStartByEl.has(target)) {
@@ -690,7 +803,7 @@ window.TelemetryCollector = (function () {
     }
 
     function observeElements(selector) {
-      if (!started || typeof IntersectionObserver === "undefined" || typeof document === "undefined") {
+      if (!started || !behavioralEnabled || typeof IntersectionObserver === "undefined" || typeof document === "undefined") {
         return;
       }
       if (!observer) {
@@ -723,6 +836,8 @@ window.TelemetryCollector = (function () {
     function runHeartbeat() {
       if (!started) return;
       var now = Date.now();
+      lastHeartbeatTs = now;
+      updateStepTiming(now, false);
       tickCount += 1;
       var isHidden = !!(typeof document !== "undefined" && document.hidden);
       if (isHidden && hiddenSince !== null) {
@@ -763,35 +878,55 @@ window.TelemetryCollector = (function () {
       tickPtrPx = 0;
     }
 
+    function onConsentChanged() {
+      consentInfo = readBehavioralConsent();
+      behavioralEnabled = consentInfo.behavioral;
+    }
+
     function start() {
       if (started) return;
       started = true;
+      consentInfo = readBehavioralConsent();
+      behavioralEnabled = consentInfo.behavioral;
+      var now = Date.now();
+      startedAtMs = now;
+      stoppedAtMs = 0;
+      lastHeartbeatTs = now;
+      lastStepCheckTs = now;
+      lastStepKey = String(getScreen() || 0);
       lastScrollY = (typeof window !== "undefined" && (window.scrollY || window.pageYOffset)) || 0;
-      lastScrollTs = Date.now();
-      lastActivityTs = Date.now();
-      hiddenSince = (typeof document !== "undefined" && document.hidden) ? Date.now() : null;
+      lastScrollTs = now;
+      lastActivityTs = now;
+      hiddenSince = (typeof document !== "undefined" && document.hidden) ? now : null;
       hiddenMsInTick = 0;
       state.context.viewportBucket = viewportBucket();
       state.context.reducedMotion = reducedMotionPref();
-      updateScrollDepth();
-      probeBattery();
+      if (behavioralEnabled) {
+        updateScrollDepth();
+        probeBattery();
+      }
 
       if (typeof window !== "undefined") {
-        listen(window, "scroll", onScroll, { passive: true });
         listen(window, "resize", onResize, { passive: true });
+        listen(window, "ql:consent-changed", onConsentChanged, false);
+        if (behavioralEnabled) {
+          listen(window, "scroll", onScroll, { passive: true });
+        }
       }
       if (typeof document !== "undefined") {
-        listen(document, "pointerover", onPointerOver, true);
-        listen(document, "pointerenter", onPointerOver, true);
-        listen(document, "focusin", onFocusIn, true);
-        listen(document, "pointerdown", onPointerDown, true);
-        listen(document, "touchstart", onTouchStart, { passive: true, capture: true });
-        listen(document, "keydown", onKeyDown, true);
-        listen(document, "mousemove", onMouseMove, { passive: true });
-        listen(document, "mouseleave", onMouseLeave, false);
         listen(document, "click", onClick, true);
         listen(document, "change", onChange, true);
         listen(document, "visibilitychange", onVisibilityChange, false);
+        if (behavioralEnabled) {
+          listen(document, "pointerover", onPointerOver, true);
+          listen(document, "pointerenter", onPointerOver, true);
+          listen(document, "focusin", onFocusIn, true);
+          listen(document, "pointerdown", onPointerDown, true);
+          listen(document, "touchstart", onTouchStart, { passive: true, capture: true });
+          listen(document, "keydown", onKeyDown, true);
+          listen(document, "mousemove", onMouseMove, { passive: true });
+          listen(document, "mouseleave", onMouseLeave, false);
+        }
       }
 
       if (typeof setInterval !== "undefined") {
@@ -800,11 +935,21 @@ window.TelemetryCollector = (function () {
     }
 
     function stop() {
+      var now = Date.now();
+      if (started && lastHeartbeatTs > 0) {
+        var isHidden = !!(typeof document !== "undefined" && document.hidden);
+        if (!isHidden) {
+          state.activeDwellMs += Math.max(0, Math.min(1000, now - lastHeartbeatTs));
+        }
+        lastHeartbeatTs = now;
+      }
+      updateStepTiming(now, false);
+      if (started) stoppedAtMs = now;
       if (heartbeatId !== null && typeof clearInterval !== "undefined") {
         clearInterval(heartbeatId);
         heartbeatId = null;
       }
-      flushVisibleElements(Date.now(), false);
+      flushVisibleElements(now, false);
       if (observer && typeof observer.disconnect === "function") {
         try { observer.disconnect(); } catch (e) {}
         observer = null;
@@ -844,15 +989,44 @@ window.TelemetryCollector = (function () {
     }
 
     function snapshot(adaptiveTrace) {
-      updateScrollDepth();
-      flushVisibleElements(Date.now(), true);
+      var now = Date.now();
+      if (started) {
+        updateStepTiming(now, false);
+        if (lastHeartbeatTs > 0 && !(typeof document !== "undefined" && document.hidden)) {
+          state.activeDwellMs += Math.max(0, Math.min(1000, now - lastHeartbeatTs));
+          lastHeartbeatTs = now;
+        }
+      }
+      if (behavioralEnabled) {
+        updateScrollDepth();
+        flushVisibleElements(now, true);
+      }
       state.context.viewportBucket = viewportBucket();
       var frust = computeFrustration();
+      var hesIdx = computeHesitationIndex();
       var avgTortuosity = tortuosityCount > 0
         ? Math.round((tortuositySum / tortuosityCount) * 1000) / 1000
         : 0;
+      var mouseVelocityAvg = mouseVelCount > 0 ? Math.round(mouseVelSum / mouseVelCount) : 0;
+      var taskDurationMs = startedAtMs > 0 ? Math.max(0, (stoppedAtMs || now) - startedAtMs) : 0;
       return {
-        battery: getBatterySnapshot(),
+        consent: {
+          mode: consentInfo.mode,
+          behavioral: behavioralEnabled
+        },
+        taskDurationMs: taskDurationMs,
+        clickCount: state.clickCount,
+        interactiveClickCount: state.interactiveClickCount,
+        pauseCount: state.pauseCount,
+        totalPauseMs: state.totalPauseMs,
+        maxPauseMs: state.maxPauseMs,
+        mouseDistancePx: state.mouseDistancePx,
+        mouseDitherCount: state.mouseDitherCount,
+        mouseVelocityAvg: mouseVelocityAvg,
+        optionReversals: state.hesitation.optionFlips,
+        hesitationIndex: hesIdx,
+        stepTimingMs: JSON.parse(JSON.stringify(state.stepTimingMs)),
+        battery: behavioralEnabled ? getBatterySnapshot() : { supported: false, startPct: null, endPct: null, drainDelta: null, levelPct: null, levelBucket: null, charging: null },
         scroll: {
           maxDepthPct: state.scroll.maxDepthPct,
           reversals: state.scroll.reversals,
@@ -864,9 +1038,17 @@ window.TelemetryCollector = (function () {
           preClickHoverMsByScreen: JSON.parse(JSON.stringify(state.hesitation.preClickHoverMsByScreen)),
           optionChangesByScreen: JSON.parse(JSON.stringify(state.hesitation.optionChangesByScreen)),
           optionFlips: state.hesitation.optionFlips,
+          optionReversals: state.hesitation.optionFlips,
           optionOscillation: state.hesitation.optionOscillation,
           idleGapsOver2s: state.hesitation.idleGapsOver2s,
           longHesitationStalls: state.hesitation.longHesitationStalls,
+          pauseCount: state.pauseCount,
+          totalPauseMs: state.totalPauseMs,
+          maxPauseMs: state.maxPauseMs,
+          mouseDistancePx: state.mouseDistancePx,
+          mouseDitherCount: state.mouseDitherCount,
+          mouseVelocityAvg: mouseVelocityAvg,
+          hesitationIndex: hesIdx,
           rageClicks: state.hesitation.rageClicks,
           deadClicks: state.hesitation.deadClicks,
           scrollThrashing: state.hesitation.scrollThrashing,
