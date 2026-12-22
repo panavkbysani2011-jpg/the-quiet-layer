@@ -198,23 +198,24 @@ a.fig:hover{outline:1px solid var(--muted);outline-offset:-1px;transition:outlin
    one hairline, no shadow. 4px is the maximum on the site.
 ---------------------------------------------------------------- */
 .card{
-  display:block;
+  display:flex;
+  flex-direction:column;
   text-decoration:none;
   background:var(--raised);
   border:1px solid var(--rule);
   border-radius:var(--corner);
-  padding:12px;
+  padding:14px;
   position:relative;
 }
 .card .top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:20px}
 .card .grp{font-size:13px;letter-spacing:0;color:var(--muted);font-weight:600}
 .card .nm{font-family:var(--sans);font-size:20px;line-height:1.2;color:var(--head);font-weight:600;margin:10px 0 4px}
 .card .nm.serif{font-family:var(--serif);font-weight:400}
-.card .ln{font-size:15px;line-height:1.5;color:var(--ink);max-width:52ch}
+.card .ln{font-size:15px;line-height:1.5;color:var(--ink);max-width:52ch;margin-bottom:8px}
 .card .num{font-family:var(--mono);font-size:14px;color:var(--head);text-align:right;float:right}
-.card .badge{position:absolute;top:12px;right:12px;width:16px;height:16px}
+.card .badge{position:absolute;top:12px;right:12px;width:16px;height:16px;flex-shrink:0}
 /* the company badge corner. 16px, one stroke weight, the specimen rule. */
-.card .cbadge{position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:5px}
+.card .cbadge{position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:5px;flex-shrink:0}
 .card .cbadge i{width:16px;height:16px;border:1px solid var(--head);border-radius:2px;
   font:600 8px/14px var(--mono);font-style:normal;text-align:center;color:var(--head);flex:none}
 .card .cbadge b{font-family:var(--mono);font-size:13px;color:var(--muted);font-weight:600}
@@ -600,9 +601,11 @@ aside.side{position:sticky;top:88px}
 /* the table, house style, matching the catalogue build. Numbered
    columns right aligned and tabular, so a figure reads as measured. */
 main table{border-collapse:collapse;width:100%;margin:20px 0;font-size:14px}
+main thead th{position:sticky;top:0;z-index:2;background:var(--bg)}
 main th{font-size:13px;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);font-weight:600;
-  text-align:left;padding:0 10px 9px 0;border-bottom:1px solid var(--rule)}
+  text-align:left;padding:8px 10px 9px 0;border-bottom:1px solid var(--rule)}
 main td{padding:10px 10px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink)}
+main tbody tr:hover td{background:var(--raised)}
 main td.y{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--head);text-align:right}
 main th:nth-child(n+3){text-align:right}
 
@@ -1882,3 +1885,89 @@ button,a,input,select,summary,[role="button"]{touch-action:manipulation}
     content:"";position:absolute;inset:-8px;
   }
 }
+
+/* Rich Hover Cards, Viewport-Safe Hover Info Popover & Directional Glide */
+.card-hover-hint{
+  margin-top:auto;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-family:var(--mono);font-size:13px;color:var(--accent-text);opacity:.78;
+  transition:opacity 140ms var(--ease-out),color 140ms var(--ease-out);
+}
+.step-arrow,.btn-arrow{display:inline-block;transition:transform 140ms var(--ease-out)}
+@media (hover:hover) and (pointer:fine){
+  .card.hoverable{
+    transition:border-color 140ms var(--ease-out),box-shadow 180ms var(--ease-out),transform 160ms var(--ease-out);
+  }
+  .card.hoverable:hover,.card.hoverable:focus-visible{
+    border-color:var(--accent);transform:translateY(-2px);
+    box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 20px rgba(0,0,0,.06);
+  }
+  [data-theme="dark"] .card.hoverable:hover,[data-theme="dark"] .card.hoverable:focus-visible{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 24px rgba(0,0,0,.4);
+  }
+  .card.hoverable:hover .card-hover-hint,.card.hoverable:focus-within .card-hover-hint{opacity:1}
+  .card.hoverable:hover .step-arrow,.step-card:hover .step-arrow,.ob-next-card:hover .step-arrow,
+  .btn-primary:hover .btn-arrow,.btn-ghost:hover .btn-arrow,.ob-choice:hover .step-arrow{
+    transform:translateX(3px);
+  }
+  .ob-choice:hover,.ob-next-card:hover,.step-card:hover{
+    border-color:var(--accent);transform:translateY(-1px);
+  }
+}
+
+.ql-hover-pop{
+  position:fixed;z-index:1120;max-width:300px;padding:10px 12px;
+  border:1px solid var(--rule);border-radius:var(--corner);
+  background:var(--head);color:var(--bg);
+  box-shadow:0 2px 6px rgba(0,0,0,.14),0 12px 28px rgba(0,0,0,.22);
+  pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);
+  transition:opacity 120ms var(--ease-out),transform 120ms var(--ease-out),visibility 120ms var(--ease-out);
+}
+.ql-hover-pop.show{opacity:1;visibility:visible;transform:translateY(0)}
+.ql-hover-kicker{
+  font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;
+  opacity:.78;margin-bottom:2px;
+}
+.ql-hover-title{font-weight:600;font-size:13.5px;line-height:1.3;margin-bottom:3px}
+.ql-hover-body{font-size:13px;line-height:1.4;opacity:.92}
+
+/* Onboarding Vertical Fit, Preview Strip, Queue Pills & Reassurance */
+.ob-reassure{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+.ob-preview-strip{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+  margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule);
+}
+.ob-preview-item strong{display:block;font-size:13.5px;color:var(--head);margin-bottom:2px}
+.ob-preview-item span{display:block;font-size:13px;color:var(--muted);line-height:1.35}
+.ob-queue-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ob-q-pill{
+  font-family:var(--mono);font-size:13px;padding:2px 8px;border-radius:var(--corner);
+  border:1px solid var(--rule);background:var(--bg);color:var(--muted);flex-shrink:0;
+}
+.ob-q-pill.cur{border-color:var(--accent);color:var(--head);background:var(--raised);font-weight:600}
+.ob-q-pill.done{border-color:var(--cool);color:var(--cool);background:var(--tint-cool)}
+.ob-reality-box{
+  border:1px solid var(--rule);border-radius:var(--corner);background:var(--bg);
+  padding:14px 16px;margin:14px 0;
+}
+.ob-reality-box strong{display:block;font-size:15px;color:var(--head);margin-bottom:4px}
+
+/* Scaled Windows Laptop Above-the-Fold Vertical Budget (1280x620..760) */
+@media (max-height:760px) and (min-width:860px){
+  .app > main{padding-top:24px;padding-bottom:56px}
+  .home .bento-hero{gap:24px;margin-bottom:18px}
+  .home-how{margin:12px 0 16px;padding:10px 14px}
+  .onboard-steps{margin:22px 0}
+}
+@media (max-width:640px){.ob-preview-strip{grid-template-columns:1fr}}
+
+/* Interactive Plot / Heatmap Zoom Toolbar */
+.ql-zoom-bar{
+  display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:8px;flex-wrap:wrap;
+}
+.ql-zoom-btn{
+  min-height:32px;padding:4px 10px;border:1px solid var(--rule);border-radius:var(--corner);
+  background:var(--bg);color:var(--head);font-family:var(--mono);font-size:13px;cursor:pointer;
+}
+.ql-zoom-btn:hover{border-color:var(--accent)}
+.ql-zoom-stage{transform-origin:top left;transition:transform 160ms var(--ease-out)}
+.modal-card,.shortcuts-panel,.settings-panel{max-height:min(85dvh,720px);display:flex;flex-direction:column}

@@ -97,3 +97,25 @@ def test_v7_mobile_compare_sims_zero_nested_overflow(mobile_page, base_url, sim_
     assert overflow["docOv"] <= 1, f"Document overflow in {sim_file}: {overflow}"
     assert overflow["nested"] == [], f"Nested scrollbars in {sim_file}: {overflow}"
     assert page.page_errors == []
+
+
+@pytest.mark.tier1
+def test_v7_hover_popover_and_plot_zoom(desktop_page, base_url):
+    page = desktop_page
+    page.goto(f"{base_url}/", wait_until="networkidle")
+    _wait_app(page)
+    page.locator("a.step-card[href='/catalog']").hover()
+    pop = page.locator("#qlHoverPopover")
+    expect(pop).to_have_class("ql-hover-pop show")
+    expect(pop).to_be_visible()
+    assert "143" in pop.inner_text()
+    page.keyboard.press("Escape")
+    expect(pop).not_to_have_class("ql-hover-pop show")
+
+    page.goto(f"{base_url}/insights", wait_until="networkidle")
+    _wait_app(page)
+    bar = page.locator(".ql-zoom-bar[data-for='plotScatter']")
+    expect(bar).to_be_visible()
+    bar.locator("[data-z='in']").click()
+    assert "115%" in bar.locator("[data-z='reset']").inner_text()
+    assert page.page_errors == []

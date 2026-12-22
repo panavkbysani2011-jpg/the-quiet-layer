@@ -1754,13 +1754,15 @@
     var doneBadge = o.done ? DONE_BADGE_HTML : "";
     var corner = o.corner ? "<span class='cbadge'>" + o.corner + "</span>" : "";
     var cls = "card hoverable" + (o.corner ? " has-corner" : "") + (o.done ? " is-done" : "");
-    var wrap = o.href ? "<a class='" + cls + "' href='" + o.href + "'" + tint + ">" : "<article class='" + cls + "'" + tint + ">";
+    var hoverAttrs = o.hoverInfo ? " data-hover-info='" + esc(o.hoverInfo) + "'" + (o.hoverTitle ? " data-hover-title='" + esc(o.hoverTitle) + "'" : "") : "";
+    var wrap = o.href ? "<a class='" + cls + "' href='" + o.href + "'" + tint + hoverAttrs + ">" : "<article class='" + cls + "'" + tint + hoverAttrs + ">";
     var end = o.href ? "</a>" : "</article>";
+    var hintHtml = o.href ? "<span class='card-hover-hint'><span>" + esc(o.hoverHint || "Open entry") + "</span><span class='step-arrow' aria-hidden='true'>&rarr;</span></span>" : "";
     var inner =
       "<div class='top'><span class='grp'>" + (o.grp || "") + "</span>"
-      + "<span style='display:flex;align-items:center;gap:8px'>" + doneBadge + sq + num + "</span></div>"
+      + "<span style='display:flex;align-items:center;gap:8px;flex-shrink:0'>" + doneBadge + sq + num + "</span></div>"
       + "<div class='nm " + (o.serif ? "serif" : "") + "'>" + o.nm + "</div>"
-      + "<p class='ln'>" + (o.ln || "") + "</p>" + corner;
+      + "<p class='ln'>" + (o.ln || "") + "</p>" + hintHtml + corner;
     return wrap + inner + end;
   }
 
@@ -1843,7 +1845,7 @@
       + "<h2>Order summary</h2>"
       + "<div><span>Ticket</span><span>₹500</span></div>"
       + "<div><span>Booking fee</span><span>₹40</span></div>"
-      + "<label><input type='checkbox' checked id='exampleCover'> Ticket protection <span>₹60</span></label>"
+      + "<label data-hover-info='Pre-selected extras rely on default inertia, raising opt-in rates by 2x to 4x in audited checkouts.' data-hover-title='Default inertia example'><input type='checkbox' checked id='exampleCover'> Ticket protection <span>₹60</span></label>"
       + "<div class='example-total'><span>Total</span><output for='exampleCover' id='exampleTotal'>₹600</output></div>"
       + "<p id='exampleHint'>Try removing the preselected extra.</p></div>"
       + "</div>"
@@ -1854,16 +1856,16 @@
       + "</div>"
       + (visitorRuns().length ? renderPlannerCard() : "")
       + "<div class='onboard-steps' aria-label='Explore the project'>"
-      + "<a class='step-card' href='/catalog'><span class='step-title'>Catalogue</span><span class='step-desc'>Look up a strategy and see how to recognise it.</span></a>"
-      + "<a class='step-card' href='/companies'><span class='step-title'>Companies</span><span class='step-desc'>Check the evidence behind each company audit.</span></a>"
-      + "<a class='step-card' href='/research'><span class='step-title'>Research</span><span class='step-desc'>See the study design and current collection status.</span></a>"
+      + "<a class='step-card' href='/catalog' data-hover-title='143 catalogued methods' data-hover-info='Filter by layer, regulatory ban status, origin year, and observed visibility rate.'><span class='step-title'>Catalogue</span><span class='step-desc'>Look up a strategy and see how to recognise it.</span><span class='step-link'>Browse methods <span class='step-arrow' aria-hidden='true'>&rarr;</span></span></a>"
+      + "<a class='step-card' href='/companies' data-hover-title='75 company audits' data-hover-info='Evidence graded from court rulings to direct storefront captures across sectors.'><span class='step-title'>Companies</span><span class='step-desc'>Check the evidence behind each company audit.</span><span class='step-link'>Inspect audits <span class='step-arrow' aria-hidden='true'>&rarr;</span></span></a>"
+      + "<a class='step-card' href='/research' data-hover-title='Controlled study protocol' data-hover-info='Compare persuasive vs neutral arms, jurisdictional bans, and detection accuracy.'><span class='step-title'>Research</span><span class='step-desc'>See the study design and current collection status.</span><span class='step-link'>Read protocol <span class='step-arrow' aria-hidden='true'>&rarr;</span></span></a>"
       + "</div>"
       + authCard
       + "<div id='factRow' style='visibility:hidden'><div class='figrow onboard-facts'>"
-      + "<a class='fig' href='/catalog'><span class='n'>0</span><span>methods in the catalogue</span></a>"
-      + "<a class='fig' href='/companies'><span class='n'>0</span><span>company audits</span></a>"
-      + "<a class='fig' href='/scorecard'><span class='n'>0</span><span>findings recorded</span></a>"
-      + "<a class='fig hole' href='/research'><span class='n'>0</span><span>with visibility measured</span></a>"
+      + "<a class='fig' href='/catalog' data-hover-title='143 catalogued methods' data-hover-info='Click to filter by persuasion layer, law status, and visibility score.'><span class='n'>0</span><span>methods in the catalogue</span></a>"
+      + "<a class='fig' href='/companies' data-hover-title='75 company audits' data-hover-info='Court rulings, regulator orders, and observed storefront findings.'><span class='n'>0</span><span>company audits</span></a>"
+      + "<a class='fig' href='/scorecard' data-hover-title='Recorded findings' data-hover-info='Cross-check recorded fees, defaults, and dark patterns on /scorecard.'><span class='n'>0</span><span>findings recorded</span></a>"
+      + "<a class='fig hole' href='/research' data-hover-title='Measured visibility' data-hover-info='See how many users notice each hidden tactic in controlled runs.'><span class='n'>0</span><span>with visibility measured</span></a>"
       + "</div></div>"
       + "</div>";
     return shell({ active: "/", center: true, html: html });
@@ -2029,15 +2031,15 @@
         + "<h2 style='font-size:18px;margin:0 0 12px'>2. Quick calibration (2 clicks)</h2>"
         + "<p style='font-size:14px;font-weight:600;color:var(--head);margin:0 0 4px'>How confident are you at spotting sales tactics?</p>"
         + "<div class='ob-choices' id='obConfChoices'>"
-        + "<button type='button' class='ob-choice" + (st.confidence === "low" ? " on" : "") + "' data-ob-conf='low'><strong>Low</strong><span>I usually click through quickly</span></button>"
-        + "<button type='button' class='ob-choice" + (st.confidence === "moderate" ? " on" : "") + "' data-ob-conf='moderate'><strong>Moderate</strong><span>I catch obvious add-ons</span></button>"
-        + "<button type='button' class='ob-choice" + (st.confidence === "high" ? " on" : "") + "' data-ob-conf='high'><strong>High</strong><span>I usually notice small changes</span></button>"
+        + "<button type='button' class='ob-choice" + (st.confidence === "low" ? " on" : "") + "' data-ob-conf='low' data-hover-title='Baseline comparison' data-hover-info='Measures whether fast clicks expose more hidden add-ons than expected.'><strong>Low</strong><span>I usually click through quickly</span></button>"
+        + "<button type='button' class='ob-choice" + (st.confidence === "moderate" ? " on" : "") + "' data-ob-conf='moderate' data-hover-title='Balanced calibration' data-hover-info='Tests whether subtle drip pricing and opt-out copy still slip past.'><strong>Moderate</strong><span>I catch obvious add-ons</span></button>"
+        + "<button type='button' class='ob-choice" + (st.confidence === "high" ? " on" : "") + "' data-ob-conf='high' data-hover-title='High-vigilance check' data-hover-info='Tests your accuracy against timing pressure and sneaky default tactics.'><strong>High</strong><span>I usually notice small changes</span></button>"
         + "</div>"
         + "<p style='font-size:14px;font-weight:600;color:var(--head);margin:0 0 4px'>Which checkout do you use most often?</p>"
         + "<div class='ob-choices' id='obHabitChoices'>"
-        + "<button type='button' class='ob-choice" + (st.habit === "travel" ? " on" : "") + "' data-ob-habit='travel'><strong>Travel &amp; Tickets</strong><span>Flights, hotels, event seats</span></button>"
-        + "<button type='button' class='ob-choice" + (st.habit === "subs" ? " on" : "") + "' data-ob-habit='subs'><strong>Subscriptions</strong><span>Trials, renewals, cancellations</span></button>"
-        + "<button type='button' class='ob-choice" + (st.habit === "retail" ? " on" : "") + "' data-ob-habit='retail'><strong>Retail &amp; Delivery</strong><span>Phones, food, flash sales</span></button>"
+        + "<button type='button' class='ob-choice" + (st.habit === "travel" ? " on" : "") + "' data-ob-habit='travel' data-hover-title='Pricing & drip fees' data-hover-info='Focuses on seat fees, convenience charges, and urgency timers.'><strong>Travel &amp; Tickets</strong><span>Flights, hotels, event seats</span></button>"
+        + "<button type='button' class='ob-choice" + (st.habit === "subs" ? " on" : "") + "' data-ob-habit='subs' data-hover-title='Obstruction & auto-renew' data-hover-info='Focuses on pre-checked trials, roach-motel flows, and confirmshaming.'><strong>Subscriptions</strong><span>Trials, renewals, cancellations</span></button>"
+        + "<button type='button' class='ob-choice" + (st.habit === "retail" ? " on" : "") + "' data-ob-habit='retail' data-hover-title='Scarcity & social proof' data-hover-info='Focuses on countdown pressure, fake stock badges, and cart add-ons.'><strong>Retail &amp; Delivery</strong><span>Phones, food, flash sales</span></button>"
         + "</div>"
         + "<div class='ob-ready-list' aria-label='Readiness checklist'>"
         + "<span class='ob-ready-pill" + (st.consent ? " done" : "") + "' data-ob-req='consent'>" + (st.consent ? "Done: Consent" : "1. Check consent") + "</span>"
@@ -2047,19 +2049,30 @@
         + "<div class='ob-task-preview' aria-label='Assigned tasks'><strong>Your 3 checkouts:</strong> " + taskPreview + "</div>"
         + "<div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px'>"
         + "<div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap'>"
-        + "<button type='button' class='btn-primary' id='obStartBtn' aria-describedby='obStartHint'" + (startReady ? "" : " disabled") + ">Start first task</button>"
+        + "<button type='button' class='btn-primary' id='obStartBtn' aria-describedby='obStartHint'" + (startReady ? "" : " disabled") + ">Start first task <span class='btn-arrow' aria-hidden='true'>&rarr;</span></button>"
         + "<button type='button' class='btn-ghost' id='obReshuffleBtn'>Shuffle tasks</button>"
         + "</div>"
         + "<span id='obStartHint' class='muted' aria-live='polite' style='font-size:13px'>" + onboardingStartHint(st) + "</span>"
+        + "</div>"
+        + "<p class='ob-reassure'>Takes 3 to 5 minutes · Zero real money · Skip or exit any task anytime.</p>"
+        + "<div class='ob-preview-strip' aria-label='What your debrief unlocks'>"
+        + "<div class='ob-preview-item'><strong>Detection Rate</strong><span>Exact % of persuasive tactics caught.</span></div>"
+        + "<div class='ob-preview-item'><strong>Spend Gap</strong><span>Extra Rupees added above optimal choice.</span></div>"
+        + "<div class='ob-preview-item'><strong>Bias Profile</strong><span>Hesitation, urgency, and default sensitivity.</span></div>"
         + "</div></div>";
     } else if (step === 2) {
       var idx = Math.min(2, Math.max(0, st.taskIdx || 0));
       var curTask = st.tasks[idx];
       var tParam = "&theme=" + encodeURIComponent(currentTheme());
+      var qPills = (st.tasks || []).map(function (qt, qi) {
+        var qCls = qi < idx ? " done" : (qi === idx ? " cur" : "");
+        return "<span class='ob-q-pill" + qCls + "'>" + (qi + 1) + ". " + esc(qt.nm) + "</span>";
+      }).join("");
       body =
         "<div class='ob-goalbar'>"
         + "<div><div class='ob-goalbar-title'>Task " + (idx + 1) + " of 3: " + esc(curTask.nm) + " (" + esc(curTask.layerLabel) + ")</div>"
-        + "<div style='font-size:13.5px;color:var(--ink);margin-top:2px'>Goal: " + esc(curTask.task) + "</div></div>"
+        + "<div style='font-size:13.5px;color:var(--ink);margin-top:2px'>Goal: " + esc(curTask.task) + "</div>"
+        + "<div class='ob-queue-pills'>" + qPills + "</div></div>"
         + "<div class='ob-goalbar-meta'>"
         + "<span id='obTimer' aria-label='Time on this task'>00:00</span>"
         + "<button type='button' class='btn-primary' id='obNextTaskBtn' aria-describedby='obSaveStatus' disabled>" + (idx < 2 ? "Next task" : "See results") + "</button>"
@@ -2122,20 +2135,22 @@
       body =
         "<div class='ob-card'>"
         + "<h2 style='font-size:18px;margin:0 0 10px'>" + runs.length + " of 3 tasks saved</h2>"
-        + "<p style='font-size:15px;margin:0 0 12px'>" + esc(realityTxt) + "</p>"
-        + "<p class='muted' style='font-size:14px;margin:0 0 16px'>Your starting estimate was " + esc(confTxt.toLowerCase()) + ". This summary covers only this practice set.</p>"
+        + "<div class='ob-reality-box'>"
+        + "<strong>Calibration reality check: " + esc(confTxt) + (exp.traps > 0 ? " vs. " + Math.round((exp.hits / exp.traps) * 100) + "% noticed" : "") + "</strong>"
+        + "<p style='font-size:14.5px;margin:0'>" + esc(realityTxt) + "</p>"
+        + "</div>"
         + "<div style='margin:14px 0'>" + armList + "</div>"
         + compareGrid
         + "<div style='margin:18px 0 14px'>" + authPrompt + "</div>"
         + "<div style='display:flex;gap:12px;flex-wrap:wrap'>"
-        + "<button type='button' class='btn-primary' id='obFinishBtn'>Finish &amp; open Lab</button>"
+        + "<button type='button' class='btn-primary' id='obFinishBtn'>Finish &amp; open Lab <span class='btn-arrow' aria-hidden='true'>&rarr;</span></button>"
         + "<a class='btn-ghost' href='/quiz' style='text-decoration:none'>Take 5-question literacy quiz</a>"
         + "<button type='button' class='btn-ghost' id='obResetBtn'>Run a new 3-task set</button>"
         + "</div>"
         + "<div class='ob-next-grid' aria-label='Recommended next steps'>"
-        + "<a class='ob-next-card' href='/wrapped'><strong>Your Quiet Wrapped</strong><span>Full 5-axis attention &amp; annual cost breakdown.</span></a>"
-        + "<a class='ob-next-card' href='/catalog'><strong>143 Persuasion Methods</strong><span>See the exact tactics you just met and their law status.</span></a>"
-        + "<a class='ob-next-card' href='/companies'><strong>75 Company Audits</strong><span>Compare storefronts with real-world regulatory findings.</span></a>"
+        + "<a class='ob-next-card' href='/wrapped' data-hover-title='Full behavioral debrief' data-hover-info='5-axis frustration scores, learning curve, and exportable report.'><strong>Your Quiet Wrapped <span class='step-arrow' aria-hidden='true'>&rarr;</span></strong><span>Full 5-axis attention &amp; annual cost breakdown.</span></a>"
+        + "<a class='ob-next-card' href='/catalog' data-hover-title='143 documented tactics' data-hover-info='See mechanisms, empirical research, and jurisdictional legality.'><strong>143 Persuasion Methods <span class='step-arrow' aria-hidden='true'>&rarr;</span></strong><span>See the exact tactics you just met and their law status.</span></a>"
+        + "<a class='ob-next-card' href='/companies' data-hover-title='75 graded audits' data-hover-info='Court rulings, regulator fines, and captured checkout findings.'><strong>75 Company Audits <span class='step-arrow' aria-hidden='true'>&rarr;</span></strong><span>Compare storefronts with real-world regulatory findings.</span></a>"
         + "</div></div>";
     }
 
@@ -3171,7 +3186,7 @@
         + "<span class='ev-pill ev-" + evCls + "'>" + esc(evLevel) + "</span>"
         + (isConflict ? "<span class='conflict-badge'>Conflict: IN/EU vs US</span>" : "")
         + "</div>";
-      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-id='" + esc(t.id) + "' data-layer-top='" + esc(t.layer) + "' data-idx='" + i + "' data-year='" + (Number(t.year) || 0) + "' data-cited='" + citedN + "' data-law-rank='" + lawRank + "' data-name='" + esc((t.name || "").toLowerCase()) + "' data-status='" + esc(st) + "' data-india-enf='" + (isIndiaEnf ? "1" : "0") + "' data-conflict='" + (isConflict ? "1" : "0") + "' data-evidence='" + esc(evLevel) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
+      return "<a class='card hoverable mcard" + (isDone ? " is-done" : "") + "' href='/catalog/" + t.id + "' data-id='" + esc(t.id) + "' data-layer-top='" + esc(t.layer) + "' data-idx='" + i + "' data-year='" + (Number(t.year) || 0) + "' data-cited='" + citedN + "' data-law-rank='" + lawRank + "' data-name='" + esc((t.name || "").toLowerCase()) + "' data-status='" + esc(st) + "' data-india-enf='" + (isIndiaEnf ? "1" : "0") + "' data-conflict='" + (isConflict ? "1" : "0") + "' data-evidence='" + esc(evLevel) + "' data-hover-title='" + esc(t.name) + "' data-hover-info='" + esc("Cited in " + citedN + " company audits · " + STATUS_WORD[st] + " in India · " + (t.mechanism || t.how || "").slice(0, 120)) + "' data-q='" + esc((t.name + " " + t.how + " " + LAYERS[t.layer]).toLowerCase()) + "'>"
         + "<div class='top'><span class='grp'>" + LAYERS[t.layer] + ", " + t.year + "</span>"
         + "<span style='display:flex;align-items:center;gap:6px'>" + (isDone ? DONE_BADGE_HTML : "") + "<span class='mono' style='font-size:13px;color:var(--muted)'>" + String(i + 1).padStart(3, "0") + "</span></span></div>"
         + "<div class='nm'>" + esc(t.name) + "</div>"
@@ -3665,6 +3680,9 @@
             grp: c.sector, serif: true, nm: c.name,
             ln: c.findings.length + " findings, " + co + " in court. Founded " + c.founded + ".",
             corner: companyCorner(c),
+            hoverTitle: c.name + " (" + c.sector + ")",
+            hoverInfo: c.findings.length + " graded findings (" + co + " court rulings). Click to inspect evidence.",
+            hoverHint: "Inspect audit",
             done: !!openedSet[c.id]
           })
           + "</div>";
@@ -4339,6 +4357,7 @@
     ensureChartLibs(true, function () {
       drawCharts();
       drawHeatmap();
+      wirePlotZoom();
     });
   }
 
@@ -5342,6 +5361,7 @@
           });
           plotEl.innerHTML = "";
           plotEl.appendChild(svg);
+          wirePlotZoom();
         } else {
           plotEl.innerHTML = "<p class='muted' style='font-size:13px'>Observable Plot unavailable offline.</p>";
         }
@@ -6671,6 +6691,8 @@
     });
     wireCmdSearch();
     wireCookieBanner();
+    wireHoverInfo();
+    wirePlotZoom();
     var btt = document.getElementById("backToTopBtn");
     if (btt) {
       btt.addEventListener("click", function () {
@@ -7087,6 +7109,102 @@
       });
     }
     refresh(false);
+  }
+
+  function wireHoverInfo() {
+    var pop = document.getElementById("qlHoverPopover");
+    if (!pop) {
+      pop = document.createElement("div");
+      pop.id = "qlHoverPopover";
+      pop.className = "ql-hover-pop";
+      pop.setAttribute("role", "tooltip");
+      pop.setAttribute("aria-hidden", "true");
+      document.body.appendChild(pop);
+    }
+    var timer = null;
+    var activeTarget = null;
+    function hidePop() {
+      clearTimeout(timer);
+      activeTarget = null;
+      pop.classList.remove("show");
+      pop.setAttribute("aria-hidden", "true");
+    }
+    function showPop(el) {
+      var info = el.getAttribute("data-hover-info") || el.getAttribute("data-tip") || "";
+      if (!info) return;
+      var title = el.getAttribute("data-hover-title") || "";
+      var kicker = el.getAttribute("data-hover-kicker") || "";
+      pop.innerHTML =
+        (kicker ? "<div class='ql-hover-kicker'>" + esc(kicker) + "</div>" : "")
+        + (title ? "<div class='ql-hover-title'>" + esc(title) + "</div>" : "")
+        + "<div class='ql-hover-body'>" + esc(info) + "</div>";
+      pop.classList.add("show");
+      pop.setAttribute("aria-hidden", "false");
+      var r = el.getBoundingClientRect();
+      var pw = pop.offsetWidth || 280;
+      var ph = pop.offsetHeight || 80;
+      var left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left));
+      var top = (r.top - ph - 10 >= 12) ? (r.top - ph - 10) : Math.min(window.innerHeight - ph - 12, r.bottom + 10);
+      pop.style.left = Math.round(left) + "px";
+      pop.style.top = Math.round(top) + "px";
+    }
+    var appEl = document.getElementById("app");
+    if (!appEl || appEl.getAttribute("data-hover-wired") === "1") return;
+    appEl.setAttribute("data-hover-wired", "1");
+    appEl.addEventListener("mouseover", function (e) {
+      var el = e.target && e.target.closest ? e.target.closest("[data-hover-info], .ql-term[data-tip]") : null;
+      if (!el || el === activeTarget) return;
+      var delay = activeTarget ? 0 : 40;
+      clearTimeout(timer);
+      activeTarget = el;
+      timer = setTimeout(function () { if (activeTarget === el) showPop(el); }, delay);
+    });
+    appEl.addEventListener("mouseout", function (e) {
+      if (!activeTarget) return;
+      var next = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest("[data-hover-info], .ql-term[data-tip]") : null;
+      if (next && next === activeTarget) return;
+      hidePop();
+    });
+    appEl.addEventListener("focusin", function (e) {
+      var el = e.target && e.target.closest ? e.target.closest("[data-hover-info], .ql-term[data-tip]") : null;
+      if (el) { activeTarget = el; showPop(el); }
+    });
+    appEl.addEventListener("focusout", function () { hidePop(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") hidePop(); });
+    window.addEventListener("scroll", function () { if (pop.classList.contains("show")) hidePop(); }, { passive: true });
+  }
+
+  function wirePlotZoom() {
+    ["plotScatter", "plotHeatMatrix"].forEach(function (id) {
+      var host = document.getElementById(id);
+      if (!host || !host.parentNode || host.parentNode.querySelector(".ql-zoom-bar[data-for='" + id + "']")) return;
+      var scale = 1;
+      var bar = document.createElement("div");
+      bar.className = "ql-zoom-bar";
+      bar.setAttribute("data-for", id);
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", "Chart zoom controls");
+      bar.innerHTML =
+        "<button type='button' class='ql-zoom-btn' data-z='out' aria-label='Zoom out chart'>-</button>"
+        + "<button type='button' class='ql-zoom-btn' data-z='reset'>100%</button>"
+        + "<button type='button' class='ql-zoom-btn' data-z='in' aria-label='Zoom in chart'>+</button>";
+      host.classList.add("ql-zoom-stage");
+      host.parentNode.insertBefore(bar, host);
+      function applyZ() {
+        host.style.transform = scale === 1 ? "" : ("scale(" + scale.toFixed(2) + ")");
+        var rBtn = bar.querySelector("[data-z='reset']");
+        if (rBtn) rBtn.textContent = Math.round(scale * 100) + "%";
+      }
+      bar.addEventListener("click", function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest("[data-z]") : null;
+        if (!btn) return;
+        var act = btn.getAttribute("data-z");
+        if (act === "in") scale = Math.min(1.6, scale + 0.15);
+        else if (act === "out") scale = Math.max(0.85, scale - 0.15);
+        else scale = 1;
+        applyZ();
+      });
+    });
   }
 
   function wireCmdSearch() {
