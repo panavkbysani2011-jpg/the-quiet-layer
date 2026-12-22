@@ -3651,30 +3651,29 @@
       + "</div>";
 
     var readArr_cid = store("quietlayer-read");
-    var navChips =
-      "<div class='chips' style='margin:14px 0 24px'>"
-      + "<a class='chip' href='#mechshort'>Mechanism</a>"
-      + "<a class='chip' href='#perspectives'>Three perspectives</a>"
-      + "<a class='chip' href='#research'>Research</a>"
-      + "<a class='chip' href='#origin'>Origin</a>"
-      + "<a class='chip' href='#seen'>Seen in audits (" + cited + ")</a>"
-      + "<a class='chip' href='#law'>The law</a>"
-      + "</div>"
-      + (function () {
-        var alreadyRead = readArr_cid.indexOf(id) >= 0;
-        var rCount = Array.isArray(t.research) ? t.research.length : (t.research ? 1 : 0);
-        var cCount = cited || 0;
-        var evLevel = tacticEvidenceLevel(t);
-        var evCls = evLevel.toLowerCase().replace(/[^a-z]/g, "");
-        var isConflict = tacticHasConflict(t);
-        return "<div style='display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px;font-size:13px;align-items:center'>"
-          + "<span class='ev-pill ev-" + evCls + "'>Evidence: " + esc(evLevel) + "</span>"
-          + (isConflict ? "<span class='conflict-badge'>Cross-Jurisdiction Conflict (IN/EU vs US)</span>" : "")
-          + "<span style='background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:4px 10px;color:var(--ink)'>" + rCount + " research " + (rCount === 1 ? "finding" : "findings") + "</span>"
-          + "<span style='background:var(--raised);border:1px solid var(--rule);border-radius:4px;padding:4px 10px;color:var(--ink)'>" + cCount + " company " + (cCount === 1 ? "audit" : "audits") + "</span>"
-          + (alreadyRead ? "<span style='background:var(--tint-cool);border:1px solid var(--cool);color:var(--head);border-radius:4px;padding:4px 10px;font-weight:600'>Explored</span>" : "")
-          + "</div>";
-      })();
+    var rCount_cid = Array.isArray(t.research) ? t.research.length : (t.research ? 1 : 0);
+    var alreadyRead_cid = readArr_cid.indexOf(id) >= 0;
+    var evLevel_cid = tacticEvidenceLevel(t);
+    var evCls_cid = evLevel_cid.toLowerCase().replace(/[^a-z]/g, "");
+    var isConflict_cid = tacticHasConflict(t);
+    var metaStrip =
+      "<div class='detail-meta-strip'>"
+      + "<span class='ev-pill ev-" + evCls_cid + "'>Evidence: " + esc(evLevel_cid) + "</span>"
+      + (isConflict_cid ? "<span class='conflict-badge'>Cross-Jurisdiction Conflict (IN/EU vs US)</span>" : "")
+      + "<span class='detail-meta-pill'>" + rCount_cid + " research " + (rCount_cid === 1 ? "finding" : "findings") + "</span>"
+      + "<span class='detail-meta-pill'>" + (cited || 0) + " company " + ((cited || 0) === 1 ? "audit" : "audits") + "</span>"
+      + (alreadyRead_cid ? "<span class='detail-meta-pill is-read'>Explored</span>" : "")
+      + "</div>";
+
+    var jumpStrip =
+      "<nav class='detail-jump' aria-label='Page chapters'>"
+      + "<a href='#overview'>Overview</a><span class='sep' aria-hidden='true'>&middot;</span>"
+      + "<a href='#visual'>Visual</a><span class='sep' aria-hidden='true'>&middot;</span>"
+      + "<a href='#evidence'>Evidence</a><span class='sep' aria-hidden='true'>&middot;</span>"
+      + "<a href='#perspectives'>Perspectives</a>"
+      + "</nav>";
+
+    var navChips = metaStrip;
 
     var persSec = "";
     if (t.perspectives && Object.keys(t.perspectives).length > 0) {
@@ -3721,25 +3720,98 @@
       + "<option value='plain'>Plain</option><option value='apa'>APA</option><option value='bibtex'>BibTeX</option>"
       + "</select>"
       + "</div>";
+    var diagramHtml = "";
+    try {
+      if (window.TacticDiagrams && typeof window.TacticDiagrams.render === "function") {
+        diagramHtml = window.TacticDiagrams.render(t, {
+          layers: LAYERS,
+          citedCount: cited,
+          ancestorName: ancestor ? ancestor.name : "Foundational",
+          childCount: children.length
+        });
+      }
+    } catch (e) { diagramHtml = ""; }
+    if (!diagramHtml) diagramHtml = tacticWireframeSvg(t);
+
+    var ancestorNodeHtml;
+    if (ancestor) {
+      ancestorNodeHtml = "<a class='lineage-node' href='/catalog/" + esc(ancestor.id) + "'>"
+        + "<span class='lineage-role'>Ancestor</span>"
+        + "<span class='lineage-name'>" + esc(ancestor.name) + "</span></a>";
+    } else {
+      ancestorNodeHtml = "<span class='lineage-node is-muted'>"
+        + "<span class='lineage-role'>Root</span>"
+        + "<span class='lineage-name'>Foundational strategy</span></span>";
+    }
+    var currentNodeHtml = "<span class='lineage-node is-current' aria-current='page'>"
+      + "<span class='lineage-role'>Current</span>"
+      + "<span class='lineage-name'>" + esc(t.name) + "</span></span>";
+    var childrenNodesHtml;
+    if (children.length) {
+      childrenNodesHtml = "<div class='lineage-children'>" + children.map(function (c) {
+        return "<a class='lineage-node' href='/catalog/" + esc(c.id) + "'>"
+          + "<span class='lineage-role'>Descendant</span>"
+          + "<span class='lineage-name'>" + esc(c.name) + "</span></a>";
+      }).join("") + "</div>";
+    } else {
+      childrenNodesHtml = "<span class='lineage-node is-muted'>"
+        + "<span class='lineage-role'>Descendants</span>"
+        + "<span class='lineage-name'>No direct descendants</span></span>";
+    }
+    var lineageMapHtml =
+      "<div class='lineage-map' aria-label='Tactic lineage map'>"
+      + "<div class='lineage-map-head'>Lineage map</div>"
+      + "<div class='lineage-track'>"
+      + ancestorNodeHtml
+      + "<span class='lineage-arrow' aria-hidden='true'>-&gt;</span>"
+      + currentNodeHtml
+      + "<span class='lineage-arrow' aria-hidden='true'>-&gt;</span>"
+      + childrenNodesHtml
+      + "</div>"
+      + (t.ancestor_note ? "<p class='lineage-note'>" + esc(t.ancestor_note) + "</p>" : "")
+      + "</div>";
+
+    function fold(label, meta, innerHtml, open) {
+      if (!innerHtml) return "";
+      return "<details class='detail-fold'" + (open ? " open" : "") + ">"
+        + "<summary><span>" + esc(label) + "</span>"
+        + (meta ? "<span class='detail-fold-meta'>" + esc(meta) + "</span>" : "")
+        + "</summary>"
+        + "<div class='detail-fold-body'>" + innerHtml + "</div>"
+        + "</details>";
+    }
+
+    var deepDiveInner = mechLong + impactBody;
+    var lawCount = ["india", "eu", "uk", "us"].filter(function (j) {
+      var s = t.law[j];
+      return s.status !== "legal" || s.ref;
+    }).length;
     var html =
       breadcrumb
       + "<div class='kicker'>Method, " + LAYERS[t.layer] + ", " + t.year + "</div>"
       + "<h1>" + esc(t.name) + "</h1>"
       + "<p class='lead'>" + annotateGlossaryText(t.how) + "</p>"
       + pageActions
+      + jumpStrip
       + scTxt
+      + "<section id='overview'>"
       + factStrip
-      + tacticWireframeSvg(t)
       + navChips
       + sec("mechshort", "The mechanism", mechBody)
-      + persSec
-      + mechLong
+      + "</section>"
+      + "<section id='visual'>"
+      + diagramHtml
+      + lineageMapHtml
+      + "</section>"
+      + "<section id='evidence'>"
       + sec("research", "The research", researchBody)
-      + impactBody
       + sec(p.summary ? "measured" : "unmeasured", p.summary ? "What was measured" : "What nobody measured yet", potBody)
-      + sec("origin", "Where it comes from", originBody)
-      + sec("seen", "Where it has been seen", exBody)
-      + lawSec
+      + "</section>"
+      + (persSec || "<section id='perspectives'></section>")
+      + fold("Deep dive: mechanism and impact", deepDiveInner ? "Read analysis" : "", deepDiveInner, false)
+      + fold("Origin and historical record", t.year ? String(t.year) : "Foundational", originBody, false)
+      + fold("Where it has been seen", cited ? cited + " audit" + (cited === 1 ? "" : "s") : "Global & India", exBody, false)
+      + (lawSec ? fold("The law across jurisdictions", lawCount + " tracked", lawSec, false) : "")
       + tacticCombosHtml(t)
       + (function() {
           if (!DB.tactics || !DB.tactics.tactics) return "";
@@ -3748,19 +3820,20 @@
           var items = sameLayer.map(function(x) {
             var st = x.law.india.status;
             var sq = st === "banned" ? "hot" : st === "restricted" ? "amber" : st === "legal" ? "cool" : "muted";
-            return "<a href='/catalog/" + esc(x.id) + "' style='display:block;padding:11px 14px;border:1px solid var(--rule);border-radius:4px;text-decoration:none;background:var(--raised)' class='hoverable'>"
-              + "<span class='sq " + sq + "' style='vertical-align:middle;margin-right:8px'></span>"
-              + "<b style='font-size:14px;color:var(--head)'>" + esc(x.name) + "</b>"
-              + " <span class='muted' style='font-size:13px'>" + x.year + "</span>"
-              + "<p style='margin:4px 0 0;font-size:13px;color:var(--muted)'>" + esc(x.how.slice(0, 90)) + (x.how.length > 90 ? "..." : "") + "</p>"
+            return "<a href='/catalog/" + esc(x.id) + "' class='detail-related-card hoverable'>"
+              + "<div class='detail-related-head'>"
+              + "<span class='detail-related-name'><span class='sq " + sq + "' style='vertical-align:middle;margin-right:8px'></span>" + esc(x.name) + "</span>"
+              + "<span class='detail-related-year'>" + x.year + "</span>"
+              + "</div>"
+              + "<p class='detail-related-desc'>" + esc(x.how.slice(0, 90)) + (x.how.length > 90 ? "..." : "") + "</p>"
               + "</a>";
           }).join("");
           return "<section class='csec' id='related'><h2 class='chead'>More from " + LAYERS[t.layer] + "</h2>"
-            + "<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0'>" + items + "</div>"
+            + "<div class='detail-related-grid'>" + items + "</div>"
             + "<a class='chip' href='/catalog#" + t.layer + "' style='margin-top:8px;display:inline-block'>All " + LAYERS[t.layer] + " methods</a>"
             + "</section>";
         })()
-      + "<p class='muted' style='font-size:13px;margin-top:14px'>" + (t.testable ? "Testable in a sim. " + esc(t.testable_note) : "Not testable in a sim. " + esc(t.testable_note || "It operates over a longer run than one session, and that is the honest state.")) + "</p>";
+      + "<p class='co-note'>" + (t.testable ? "Testable in a sim. " + esc(t.testable_note) : "Not testable in a sim. " + esc(t.testable_note || "It operates over a longer run than one session, and that is the honest state.")) + "</p>";
     var ts_cid = (DB.tactics && DB.tactics.tactics) ? DB.tactics.tactics : [];
     var total_cid = ts_cid.length;
     var explored_cid = readArr_cid.length;
@@ -3778,11 +3851,10 @@
     var cidSide = [
       { label: "Your progress", items: progressItems },
       { label: "Quick nav", items: [
-        { txt: "<a href='#mechshort'>Mechanism</a>" },
+        { txt: "<a href='#overview'>Overview</a>" },
+        { txt: "<a href='#visual'>Visual &amp; lineage</a>" },
+        { txt: "<a href='#evidence'>Evidence</a>" },
         { txt: "<a href='#perspectives'>Perspectives</a>" },
-        { txt: "<a href='#research'>Research</a>" },
-        { txt: "<a href='#origin'>Origin</a>" },
-        { txt: "<a href='#law'>The law</a>" },
         { txt: "<a href='#related'>Related</a>" }
       ]}
     ];
@@ -4008,18 +4080,24 @@
     DB.tactics.tactics.forEach(function (t) { tmap[t.id] = t; });
     var frows = c.findings.map(function (f) {
       var t = tmap[f.tactic];
-      var g = { court: "hot", regulator: "amber", audit: "cool", observed: "muted" }[f.grade] || "muted";
-      return "<div style='display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;padding:13px 0;border-bottom:1px solid var(--rule)'>"
-        + "<div><a href='/catalog/" + esc(f.tactic) + "' style='text-decoration:none;color:inherit'><b style='font-family:var(--sans);font-size:14px;color:var(--head);font-weight:600'>" + (t ? esc(t.name) : esc(f.tactic)) + "</b></a>"
-        + "<div class='muted' style='font-size:13px;margin-top:3px'>" + esc(f.evidence) + ". <span class='mono' style='font-size:13px'>Source: " + esc(f.source) + "</span></div></div>"
-        + "<span class='sq " + g + "' style='margin-top:6px' title='grade: " + f.grade + "'></span>"
+      var g = { court: "hot", regulator: "amber", documented: "cool", audit: "cool", observed: "muted", alleged: "muted" }[f.grade] || "muted";
+      return "<div class='co-finding-row'>"
+        + "<div><a class='co-finding-title' href='/catalog/" + esc(f.tactic) + "'>" + (t ? esc(t.name) : esc(f.tactic)) + "</a>"
+        + "<div class='co-finding-meta'>" + esc(f.evidence) + ". <span class='co-finding-source'>Source: " + esc(f.source) + "</span></div></div>"
+        + "<span class='co-finding-grade' title='grade: " + esc(f.grade) + "'><span class='sq " + g + "'></span>" + esc(f.grade) + "</span>"
         + "</div>";
     }).join("");
+    var coVisualHtml = "";
+    try {
+      if (window.CompanyVisuals && typeof window.CompanyVisuals.renderStack === "function") {
+        coVisualHtml = window.CompanyVisuals.renderStack(c, tmap, LAYERS);
+      }
+    } catch (e) { coVisualHtml = ""; }
     var side = { label: "Sections", items: [
-      { txt: "Findings, " + c.findings.length }, { txt: "Law status" }, { txt: "The reading" }, { txt: "Company badge" }
+      { txt: "Overview" }, { txt: "Findings, " + c.findings.length }, { txt: "The reading" }, { txt: "Company badge" }
     ]};
     var cost = c.cost
-      ? "<div class='tint-hot' style='border:1px solid var(--rule);border-radius:4px;padding:18px;margin:0 0 32px'><b class='serif' style='font-size:20px;color:var(--head);display:block;margin-bottom:6px'>" + esc(c.cost.headline) + "</b><p style='margin:0;color:var(--ink);font-size:14px'>" + esc(c.cost.detail) + "</p></div>"
+      ? "<div class='tint-hot co-cost-card'><b class='serif co-cost-headline'>" + esc(c.cost.headline) + "</b><p class='co-cost-detail'>" + esc(c.cost.detail) + "</p></div>"
       : "";
     var isSavedCo = isWatchlisted("companies", c.id);
     var citeCoTxt = "The Quiet Layer (2026). " + c.name + " Company Audit (" + c.findings.length + " findings). https://project-773ba.web.app/companies/" + c.id;
@@ -4042,9 +4120,10 @@
       + "<p class='lead'>" + annotateGlossaryText(c.why_here) + "</p>"
       + coActions
       + cost
-      + "<h2 style='margin:40px 0 8px'>Findings, " + c.findings.length + "</h2>"
-      + "<div style='border:1px solid var(--rule);border-radius:4px;background:var(--raised);padding:4px 16px'>" + frows + "</div>"
-      + "<h2 style='margin:40px 0 8px'>The reading</h2>"
+      + coVisualHtml
+      + "<h2 class='detail-section-h2'>Findings, " + c.findings.length + "</h2>"
+      + "<div class='co-findings-list'>" + frows + "</div>"
+      + "<h2 class='detail-section-h2'>The reading</h2>"
       + "<p class='reading-box'>" + esc(c.reading) + "</p>"
       + (c.perspectives && Object.keys(c.perspectives).length > 0 ? (function () {
         var pKeys = Object.keys(c.perspectives);
@@ -4053,7 +4132,7 @@
           buyer: { label: "Buyer experience" },
           author: { label: "Research synthesis" }
         };
-        return "<h2 style='margin:40px 0 8px'>Perspectives on this commercial stack</h2>"
+        return "<h2 class='detail-section-h2'>Perspectives on this commercial stack</h2>"
           + "<div class='persp-list'>"
           + pKeys.map(function (k, idx) {
             var val = c.perspectives[k] || {};
@@ -4071,14 +4150,14 @@
           }).join("")
           + "</div>";
       })() : "")
-      + "<div class='card' style='position:relative;max-width:280px;margin-top:22px'>"
+      + "<div class='card co-badge-card'>"
       + "<div class='top'><span class='grp'>Company badge, earned</span></div>"
       + "<div class='nm serif'>" + esc(c.name) + "</div>"
       + "<p class='ln'>" + c.findings.length + " findings. "
       + c.findings.filter(function (f) { return f.grade === "court"; }).length
       + " established in court.</p>"
       + "<span class='cbadge'>" + companyCorner(c) + "</span></div>"
-      + "<p class='muted' style='font-size:13px;margin-top:14px'>Opened audits earn the company badge, " + c.findings.length + " findings, in /badges.</p>";
+      + "<p class='co-note'>Opened audits earn the company badge, " + c.findings.length + " findings, in /badges.</p>";
     return shell({ active: "/companies", side: [side], html: html });
   }
 

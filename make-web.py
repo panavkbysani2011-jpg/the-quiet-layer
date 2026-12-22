@@ -40,6 +40,8 @@ ASSETS = [
     ("assets/site.css", "assets/site.css"),
     ("assets/app.js", "assets/app.js"),
     ("assets/psych_engine.js", "assets/psych_engine.js"),
+    ("assets/tactic_diagrams.js", "assets/tactic_diagrams.js"),
+    ("assets/company_visuals.js", "assets/company_visuals.js"),
     ("assets/firebase-config.js", "assets/firebase-config.js"),
     ("assets/og-card.png", "assets/og-card.png"),
     ("simulator/simspec.js", "assets/simspec.js"),
