@@ -191,7 +191,7 @@
     if (tc) tc.setAttribute("content", tcMap[resolvedSurf] || (resolved === "dark" ? "#16130f" : "#faf7f2"));
     var b = document.getElementById("themeBtn");
     if (b) {
-      b.innerHTML = themeIconSvg(resolved);
+      b.innerHTML = themeIconSvg(resolved) + "<span class='tool-label'>" + (resolved === "dark" ? "Light theme" : "Dark theme") + "</span>";
       b.setAttribute("aria-label", "Switch to " + (resolved === "dark" ? "light" : "dark") + " theme");
     }
     var frames = document.querySelectorAll("iframe.simframe");
@@ -1152,12 +1152,12 @@
       + "<a href='/research' aria-label='Research'" + (opts.active === "/research" ? " class='on'" : "") + ">" + iconResearch + "<span>Research</span></a>"
       + "</nav>"
       + "<div class='header-tools'>"
-      + "<button class='toggle' id='cmdSearchBtn' type='button' aria-label='Search catalogue, companies, and simulators (Ctrl+K)' title='Search (Ctrl+K)'>" + searchSvg + "</button>"
-      + "<button class='toggle' id='settingsBtn' type='button' aria-label='Settings' aria-haspopup='dialog' aria-expanded='false' title='Settings'>" + gearSvg + "</button>"
+      + "<button class='toggle' id='cmdSearchBtn' type='button' aria-label='Search catalogue, companies, and simulators (Ctrl+K)' title='Search (Ctrl+K)'>" + searchSvg + "<span class='tool-label'>Search</span></button>"
+      + "<button class='toggle' id='settingsBtn' type='button' aria-label='Settings' aria-haspopup='dialog' aria-expanded='false' title='Settings'>" + gearSvg + "<span class='tool-label'>Settings</span></button>"
       + "<button class='toggle' type='button' id='moreToolsBtn' aria-label='More tools' aria-expanded='false' aria-controls='shortcutsBtn themeBtn accountLink' title='More tools'><svg width='18' height='18' viewBox='0 0 18 18' fill='currentColor' aria-hidden='true'><circle cx='3' cy='9' r='1.5'/><circle cx='9' cy='9' r='1.5'/><circle cx='15' cy='9' r='1.5'/></svg></button>"
-      + "<button class='toggle' id='shortcutsBtn' type='button' aria-label='Keyboard shortcuts (?)' title='Keyboard shortcuts (?)'>" + helpSvg + "</button>"
-      + "<button class='toggle' id='themeBtn' type='button' aria-label='Switch to " + (curT === "dark" ? "light" : "dark") + " theme' title='Toggle theme'>" + themeIconSvg(curT) + "</button>"
-      + "<a id='accountLink' href='/login' class='toggle nav-account" + (opts.active === "/login" ? " on" : "") + "' aria-label='" + (acc.email ? "Account: " + esc(acc.email) : "Account sign in") + "' title='" + (acc.email ? esc(acc.email) : "Account") + "'>" + avatarSvg + "</a>"
+      + "<button class='toggle' id='shortcutsBtn' type='button' aria-label='Keyboard shortcuts (?)' title='Keyboard shortcuts (?)'>" + helpSvg + "<span class='tool-label'>Shortcuts</span></button>"
+      + "<button class='toggle' id='themeBtn' type='button' aria-label='Switch to " + (curT === "dark" ? "light" : "dark") + " theme' title='Toggle theme'>" + themeIconSvg(curT) + "<span class='tool-label'>" + (curT === "dark" ? "Light theme" : "Dark theme") + "</span></button>"
+      + "<a id='accountLink' href='/login' class='toggle nav-account" + (opts.active === "/login" ? " on" : "") + "' aria-label='" + (acc.email ? "Account: " + esc(acc.email) : "Account sign in") + "' title='" + (acc.email ? esc(acc.email) : "Account") + "'>" + avatarSvg + "<span class='tool-label'>Account</span></a>"
       + "</div>"
       + "</div>";
     var accentMeta = [
@@ -1414,7 +1414,7 @@
       "<footer class='foot'>"
       + "<nav aria-label='Footer'><a href='/lab'>Lab</a><a href='/catalog'>Catalogue</a>"
       + "<a href='/ethics'>Ethics</a><a href='/login'>Account</a></nav>"
-      + "<div class='line'>Participant-study records use run codes and stay separate. Run-summary sync is optional and off by default.</div>"
+      + "<div class='line'>Your simulation activity stays private and anonymous on this device. Cloud syncing is turned off by default.</div>"
       + backTopBtn
       + "</footer>";
     var cls = "app " + (opts.center ? "center" : (opts.side ? "wide" : "nowide"));
@@ -1831,7 +1831,7 @@
       + "<p class='home-note'>No purchases. No account required. Takes 3 to 5 minutes.</p>"
       + "<div class='ob-progress-wrap' role='region' aria-label='Guided progress'>"
       + "<div class='ob-progress-head'>"
-      + "<span><strong>Step " + obStep + " of 3</strong> &middot; " + obTasksDone + " of 3 checkouts complete</span>"
+      + "<span><strong>Step " + obStep + " of 3</strong> &middot; " + obTasksDone + " of 3 completed</span>"
       + renderSyncBadge()
       + "</div>"
       + "<div class='ob-progress-track'><div class='ob-progress-fill' style='width:" + obPct + "%'></div></div>"
@@ -1861,7 +1861,7 @@
       + "<a class='fig' href='/catalog' data-hover-title='143 catalogued methods' data-hover-info='Click to filter by persuasion layer, law status, and visibility score.'><span class='n'>0</span><span>methods in the catalogue</span></a>"
       + "<a class='fig' href='/companies' data-hover-title='75 company audits' data-hover-info='Court rulings, regulator orders, and observed storefront findings.'><span class='n'>0</span><span>company audits</span></a>"
       + "<a class='fig' href='/scorecard' data-hover-title='Recorded findings' data-hover-info='Cross-check recorded fees, defaults, and dark patterns on /scorecard.'><span class='n'>0</span><span>findings recorded</span></a>"
-      + "<a class='fig hole' href='/research' data-hover-title='Measured visibility' data-hover-info='See how many users notice each hidden tactic in controlled runs.'><span class='n'>0</span><span>with visibility measured</span></a>"
+      + "<a class='fig hole' href='/research' data-hover-title='Measured visibility' data-hover-info='See how many users notice each hidden tactic in controlled runs.'><span class='n'>0</span><span>audits measuring dark patterns</span></a>"
       + "</div></div>"
       + "</div>";
     return shell({ active: "/", center: true, html: html });
@@ -1918,6 +1918,8 @@
     cells[1].textContent = String(nco);
     cells[2].textContent = String(nf);
     cells[3].textContent = String(nvis);
+    var holeCard = cells[3].closest(".fig");
+    if (holeCard) holeCard.classList.toggle("has-data", nvis > 0);
   }
 
   /* ---- /onboarding. Randomised 3-task calibration & debrief ---- */

@@ -1,9 +1,9 @@
 /* Cache public app files only. A storefront must never become the SPA fallback. */
-var CACHE = "quietlayer-v32";
+var CACHE = "quietlayer-v33";
 var SHELL = [
-  "/", "/index.html", "/assets/site.css?v=32", "/assets/simspec.js?v=32",
-  "/assets/psych_engine.js?v=32", "/assets/tactic_diagrams.js?v=32",
-  "/assets/company_visuals.js?v=32", "/assets/app.js?v=32",
+  "/", "/index.html", "/assets/site.css?v=33", "/assets/simspec.js?v=33",
+  "/assets/psych_engine.js?v=33", "/assets/tactic_diagrams.js?v=33",
+  "/assets/company_visuals.js?v=33", "/assets/app.js?v=33",
   "/assets/firebase-config.js", "/icon.svg", "/manifest.webmanifest"
 ];
 
